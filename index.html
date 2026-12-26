@@ -2960,6 +2960,11 @@
             <span>✉</span>
             <span>Góp ý</span>
           </button>
+          <button type="button" class="auth-btn" id="openInboxBtn" title="Hộp thư thông báo riêng từ Admin" style="position:relative;">
+            <span>🔔</span>
+            <span>Hộp thư</span>
+            <span id="inboxUnreadDot" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#b91c1c; color:#fff; font-size:0.65rem; font-weight:800; line-height:17px; text-align:center; border:1.5px solid var(--paper);">0</span>
+          </button>
           <button type="button" class="auth-btn" id="navSoundBtn" title="Bật/Tắt nhạc nền & âm thanh">
             <span id="navSoundIcon">♪</span>
             <span id="navSoundLabel">Tắt tiếng</span>
@@ -3173,10 +3178,96 @@
         <!-- Upload Studio (demo tabs removed; focus mode holds all 3 study modes) -->
         <div class="glass-card glass-sweep studio-panel reveal" id="luyen-tap">
           <div class="studio-header">
-            <div class="studio-tabs" role="tablist" aria-label="Chế độ tải đề">
-              <button class="tab-btn active" data-tab="upload" role="tab" aria-selected="true">Tải đề & Tạo phần học</button>
+            <div class="studio-tabs" role="tablist" aria-label="Chế độ học tập">
+              <button class="tab-btn active" data-tab="upload" role="tab" aria-selected="true">Tải đề &amp; Tạo đề</button>
+              <button class="tab-btn" data-tab="flashcard-studio" role="tab" aria-selected="false">Flashcard tự tạo</button>
+              <button class="tab-btn" data-tab="exam-builder" role="tab" aria-selected="false">Thi thử ngẫu nhiên</button>
             </div>
             <div class="score-badge" id="studioStatus">Sẵn sàng tải đề</div>
+          </div>
+
+          <!-- TAB: FLASHCARD TỰ TẠO (TRANG CHỦ) -->
+          <div class="studio-view" id="view-flashcard-studio" role="tabpanel">
+            <div class="upload-box" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <div>
+                  <div class="font-serif" style="font-size:1.22rem; font-weight:700;">Tạo bộ Flashcard riêng (Mặt trước / Mặt sau)</div>
+                  <div class="font-mono" style="font-size:0.74rem; color:var(--ink-muted); margin-top:2px;">
+                    Tải file text (.txt/.md) hoặc dán nội dung theo mẫu <code>Mặt trước: ...</code> / <code>Mặt sau: ...</code> — đồng bộ thẳng sang chế độ lật thẻ 3D.
+                  </div>
+                </div>
+                <span class="score-badge" id="homeFcCountBadge">0 thẻ</span>
+              </div>
+              <div class="mini-btn-row" style="gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <input type="file" id="homeFcFileInput" accept=".txt,.md,text/plain" style="display:none;" />
+                <button type="button" class="mini-btn" id="homeFcUploadBtn">↑ Tải file text (.txt / .md)</button>
+                <button type="button" class="mini-btn" id="homeFcCopyPromptBtn">⧉ Sao chép Prompt Flashcard</button>
+                <button type="button" class="mini-btn" id="homeFcTogglePromptBtn">Xem Prompt mẫu</button>
+                <button type="button" class="mini-btn" id="homeFcClearBtn" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa bộ thẻ</button>
+              </div>
+              <div class="prompt-preview" id="homeFcPromptPreview" style="display:none; margin-bottom:10px; white-space:pre-wrap; font-size:0.78rem;"></div>
+              <textarea
+                class="studio-textarea"
+                id="homeFcRawInput"
+                style="min-height:170px;"
+                placeholder="Mặt trước: Đạo hàm của y = x² là gì?&#10;Mặt sau: y' = 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong hệ SI?&#10;Mặt sau: Newton (N)"
+              ></textarea>
+              <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                <button type="button" class="btn btn-secondary" id="homeFcSaveBtn" style="padding:10px 18px; font-size:0.88rem;">Tạo &amp; Lưu bộ Flashcard</button>
+                <button type="button" class="btn btn-primary" id="homeFcStartBtn" style="padding:10px 20px; font-size:0.88rem;">Bắt đầu lật Flashcard →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB: THI THỬ NGẪU NHIÊN (TRANG CHỦ) -->
+          <div class="studio-view" id="view-exam-builder" role="tabpanel">
+            <div class="upload-box" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div>
+                  <div class="font-serif" style="font-size:1.22rem; font-weight:700;">Thi thử ngẫu nhiên từ bộ đề</div>
+                  <div class="font-mono" style="font-size:0.74rem; color:var(--ink-muted); margin-top:2px;">
+                    Chọn phần học, nhập số câu Trắc nghiệm &amp; Đúng/Sai muốn bốc ngẫu nhiên rồi bắt đầu thi có đồng hồ đếm ngược.
+                  </div>
+                </div>
+                <button type="button" class="mini-btn" id="examRefreshSourcesBtn">↻ Làm mới danh sách đề</button>
+              </div>
+
+              <div style="margin-bottom:12px;">
+                <label class="field-label" for="examSourceSelect" style="display:block; margin-bottom:6px;">Chọn bộ đề / phần học</label>
+                <select id="examSourceSelect" class="studio-input" style="width:100%; padding:10px 12px;"></select>
+              </div>
+
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
+                <div style="border:1.5px solid var(--ink); border-radius:12px; padding:12px; background:var(--paper);">
+                  <div class="font-mono" style="font-size:0.74rem; color:var(--ink-muted); margin-bottom:6px;">SỐ CÂU TRẮC NGHIỆM</div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="number" id="examMcqCount" class="studio-input" min="0" value="0" style="width:92px; padding:7px 10px; font-weight:700; text-align:center;" />
+                    <span class="font-mono" style="font-size:0.86rem; font-weight:700;">/ <span id="examMcqMax">0</span> câu</span>
+                  </div>
+                </div>
+
+                <div style="border:1.5px solid var(--ink); border-radius:12px; padding:12px; background:var(--paper);">
+                  <div class="font-mono" style="font-size:0.74rem; color:var(--ink-muted); margin-bottom:6px;">SỐ CÂU ĐÚNG / SAI</div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="number" id="examTfCount" class="studio-input" min="0" value="0" style="width:92px; padding:7px 10px; font-weight:700; text-align:center;" />
+                    <span class="font-mono" style="font-size:0.86rem; font-weight:700;">/ <span id="examTfMax">0</span> câu</span>
+                  </div>
+                </div>
+
+                <div style="border:1.5px solid var(--ink); border-radius:12px; padding:12px; background:var(--paper);">
+                  <div class="font-mono" style="font-size:0.74rem; color:var(--ink-muted); margin-bottom:6px;">THỜI GIAN LÀM BÀI</div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <input type="number" id="examDurationMins" class="studio-input" min="1" max="180" value="45" style="width:92px; padding:7px 10px; font-weight:700; text-align:center;" />
+                    <span class="font-mono" style="font-size:0.86rem; font-weight:700;">phút</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <span class="font-mono" id="examBuilderSummary" style="font-size:0.78rem; color:var(--ink-muted);">Chế độ Thi thử tự động xáo trộn câu hỏi &amp; đáp án.</span>
+                <button type="button" class="btn btn-primary" id="examStartNowBtn" style="padding:11px 22px; font-size:0.9rem;">◷ Bắt đầu thi ngay</button>
+              </div>
+            </div>
           </div>
 
           <!-- TAB 1: MULTIPLE CHOICE QUIZ -->
@@ -3949,6 +4040,21 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
         <span class="font-mono" id="settingsAutoSaveStatus" style="font-size:0.74rem; color:#1f6f3d;">✓ Mọi thay đổi được tự động lưu</span>
         <button type="button" class="btn btn-primary" id="saveUserSettingsBtn" style="padding:9px 18px;">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT INBOX MODAL (Nhận thông báo riêng từ Admin) -->
+  <div class="modal-backdrop" id="studentInboxModal" role="dialog" aria-modal="true" aria-labelledby="studentInboxTitle">
+    <div class="modal-card" style="max-width:500px;">
+      <button type="button" class="modal-close" id="closeInboxModalBtn" aria-label="Đóng">×</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-right:28px;">
+        <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Thông báo riêng</span>
+        <button type="button" class="mini-btn" id="refreshInboxBtn">↻ Làm mới</button>
+      </div>
+      <h3 class="font-serif" id="studentInboxTitle" style="margin:10px 0 10px; font-size:1.45rem;">Hộp thư từ Admin</h3>
+      <div id="studentInboxList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+        <div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; padding:18px;">Đang tải hộp thư...</div>
       </div>
     </div>
   </div>
@@ -8580,6 +8686,385 @@ Yêu cầu:
           submitBtn.textContent = "Gửi góp ý";
         }
       });
+    })();
+
+
+    // ============================================================
+    // 24. HOME FLASHCARD STUDIO + RANDOM EXAM BUILDER + STUDENT INBOX
+    // ============================================================
+    (function initHomeFlashcardStudio() {
+      const rawEl = document.getElementById("homeFcRawInput");
+      const badgeEl = document.getElementById("homeFcCountBadge");
+      const promptBox = document.getElementById("homeFcPromptPreview");
+      if (!rawEl || !badgeEl) return;
+
+      function refreshBadge() {
+        const cards = loadCustomFlashcards();
+        badgeEl.textContent = `${cards.length} thẻ`;
+      }
+      refreshBadge();
+
+      if (promptBox) promptBox.textContent = FLASHCARD_PROMPT_TEMPLATE;
+
+      document.getElementById("homeFcTogglePromptBtn")?.addEventListener("click", (e) => {
+        const show = promptBox.style.display !== "block";
+        promptBox.style.display = show ? "block" : "none";
+        e.currentTarget.textContent = show ? "Ẩn Prompt mẫu" : "Xem Prompt mẫu";
+      });
+
+      document.getElementById("homeFcCopyPromptBtn")?.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(FLASHCARD_PROMPT_TEMPLATE);
+          showToast("Đã sao chép Prompt tạo Flashcard (Mặt trước / Mặt sau)!");
+        } catch (err) {
+          const ta = document.createElement("textarea");
+          ta.value = FLASHCARD_PROMPT_TEMPLATE;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          ta.remove();
+          showToast("Đã sao chép Prompt tạo Flashcard!");
+        }
+      });
+
+      document.getElementById("homeFcUploadBtn")?.addEventListener("click", () => {
+        document.getElementById("homeFcFileInput").click();
+      });
+
+      document.getElementById("homeFcFileInput")?.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || "");
+          rawEl.value = content;
+          const parsed = parseFlashcardsFromText(content);
+          if (parsed.length > 0) {
+            saveCustomFlashcards(parsed);
+            refreshBadge();
+            fcIndex = 0; fcFlipped = false;
+            showToast(`Đã tải & tạo ${parsed.length} thẻ Flashcard từ "${file.name}"!`);
+          } else {
+            showToast("Chưa nhận dạng được cặp Mặt trước / Mặt sau. Hãy xem Prompt mẫu.");
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("homeFcSaveBtn")?.addEventListener("click", () => {
+        const parsed = parseFlashcardsFromText(rawEl.value);
+        if (!parsed.length) {
+          showToast("Không tìm thấy thẻ nào. Hãy dùng định dạng: Mặt trước: ... / Mặt sau: ...");
+          return;
+        }
+        saveCustomFlashcards(parsed);
+        refreshBadge();
+        fcIndex = 0; fcFlipped = false;
+        showToast(`Đã lưu bộ ${parsed.length} thẻ Flashcard tự tạo!`);
+      });
+
+      document.getElementById("homeFcClearBtn")?.addEventListener("click", () => {
+        if (!confirm("Xóa toàn bộ bộ Flashcard tự tạo trên máy này?")) return;
+        saveCustomFlashcards([]);
+        rawEl.value = "";
+        refreshBadge();
+        fcIndex = 0; fcFlipped = false;
+        showToast("Đã xóa bộ Flashcard tự tạo.");
+      });
+
+      document.getElementById("homeFcStartBtn")?.addEventListener("click", () => {
+        const rawText = rawEl.value.trim();
+        if (rawText && loadCustomFlashcards().length === 0) {
+          const parsed = parseFlashcardsFromText(rawText);
+          if (parsed.length) {
+            saveCustomFlashcards(parsed);
+            refreshBadge();
+          }
+        }
+        if (loadCustomFlashcards().length === 0) {
+          showToast("Hãy tạo hoặc tải lên ít nhất 1 thẻ Flashcard trước khi bắt đầu lật thẻ.");
+          return;
+        }
+        openFocusMode();
+        if (isStudentLoggedIn()) {
+          switchFocusTab("flashcard");
+        }
+      });
+    })();
+
+    // Random Exam Builder (Trang chủ)
+    (function initHomeExamBuilder() {
+      const srcSel = document.getElementById("examSourceSelect");
+      const mcqIn = document.getElementById("examMcqCount");
+      const mcqMaxEl = document.getElementById("examMcqMax");
+      const tfIn = document.getElementById("examTfCount");
+      const tfMaxEl = document.getElementById("examTfMax");
+      const durIn = document.getElementById("examDurationMins");
+      const sumEl = document.getElementById("examBuilderSummary");
+      if (!srcSel || !mcqIn || !tfIn) return;
+
+      let examSourceCache = [];
+      let cachedSharedSets = {};
+
+      function normalizeSet(key, label, s, badge) {
+        const quiz = Array.isArray(s.quizData) ? s.quizData : (Array.isArray(s.mcqs) ? s.mcqs : (Array.isArray(s.questions) ? s.questions : []));
+        const tf = Array.isArray(s.tfGroups) ? s.tfGroups : (Array.isArray(s.tfs) ? s.tfs : (Array.isArray(s.trueFalse) ? s.trueFalse : []));
+        return { key, label: `${badge ? badge + " · " : ""}${label}`, rawName: label, quiz, tf };
+      }
+
+      async function refreshExamSources(fetchOnline = false) {
+        if (fetchOnline) {
+          try {
+            const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL.replace(/\/+$/, "") : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+            const r = await fetch(`${dbBase}/shared_sets.json`);
+            if (r.ok) {
+              const data = await r.json();
+              if (data && typeof data === "object") cachedSharedSets = data;
+            }
+          } catch (e) {}
+        }
+
+        const list = [];
+        // 1. Local saved sets
+        const localSets = (typeof loadSavedSets === "function") ? loadSavedSets() : [];
+        (localSets || []).forEach((s, idx) => {
+          const item = normalizeSet(`local:${s.id || idx}`, s.name || `Bộ đề máy #${idx + 1}`, s, "Trên máy");
+          if (item.quiz.length > 0 || item.tf.length > 0) list.push(item);
+        });
+        // 2. Online shared sets from Admin
+        Object.entries(cachedSharedSets || {}).forEach(([k, s]) => {
+          if (!s || typeof s !== "object") return;
+          const item = normalizeSet(`shared:${k}`, s.name || s.title || k, s, "Đề Admin");
+          if (item.quiz.length > 0 || item.tf.length > 0) list.push(item);
+        });
+        // 3. Currently loaded active set fallback if not already in list
+        const curQuiz = (typeof getActiveQuizData === "function") ? getActiveQuizData() : [];
+        const curTf = (typeof getActiveTfGroups === "function") ? getActiveTfGroups() : [];
+        if ((curQuiz.length > 0 || curTf.length > 0) && !list.some((x) => x.rawName === (typeof activeStudySetName !== "undefined" ? activeStudySetName : ""))) {
+          list.unshift(normalizeSet("active:current", (typeof activeStudySetName !== "undefined" && activeStudySetName) ? activeStudySetName : "Đề đang mở", { quizData: curQuiz, tfGroups: curTf }, "Đang mở"));
+        }
+
+        examSourceCache = list;
+        const prevVal = srcSel.value;
+        if (!list.length) {
+          srcSel.innerHTML = `<option value="">Chưa có bộ đề nào (hãy tải đề ở tab Tải đề & Tạo đề)</option>`;
+          updateMaxCounts();
+          return;
+        }
+        srcSel.innerHTML = list.map((it) =>
+          `<option value="${escapeHtml(it.key)}">${escapeHtml(it.label)} (${it.quiz.length} TN · ${it.tf.length} Đ/S)</option>`
+        ).join("");
+        if (list.some((x) => x.key === prevVal)) srcSel.value = prevVal;
+        updateMaxCounts();
+      }
+
+      function getSelectedSource() {
+        return examSourceCache.find((x) => x.key === srcSel.value) || examSourceCache[0] || null;
+      }
+
+      function updateMaxCounts() {
+        const src = getSelectedSource();
+        const maxMcq = src ? src.quiz.length : 0;
+        const maxTf = src ? src.tf.length : 0;
+        mcqMaxEl.textContent = String(maxMcq);
+        tfMaxEl.textContent = String(maxTf);
+        mcqIn.max = String(maxMcq);
+        tfIn.max = String(maxTf);
+        // Set helpful defaults when switching sets
+        mcqIn.value = String(maxMcq > 0 ? Math.min(maxMcq, 40) : 0);
+        tfIn.value = String(maxTf > 0 ? Math.min(maxTf, 4) : 0);
+        updateSummary();
+      }
+
+      function updateSummary() {
+        const src = getSelectedSource();
+        const maxMcq = src ? src.quiz.length : 0;
+        const maxTf = src ? src.tf.length : 0;
+        const qVal = Math.max(0, Math.min(maxMcq, Number(mcqIn.value) || 0));
+        const tVal = Math.max(0, Math.min(maxTf, Number(tfIn.value) || 0));
+        if (sumEl) {
+          sumEl.textContent = `Sẽ bốc ngẫu nhiên: ${qVal}/${maxMcq} Trắc nghiệm + ${tVal}/${maxTf} Đúng/Sai · Tự động xáo trộn câu & đáp án.`;
+        }
+      }
+
+      srcSel.addEventListener("change", updateMaxCounts);
+      [mcqIn, tfIn].forEach((el) => {
+        el.addEventListener("input", () => {
+          const maxV = Number(el.max) || 0;
+          if (Number(el.value) > maxV) el.value = String(maxV);
+          if (Number(el.value) < 0) el.value = "0";
+          updateSummary();
+        });
+      });
+      document.getElementById("examRefreshSourcesBtn")?.addEventListener("click", async () => {
+        await refreshExamSources(true);
+        showToast("Đã làm mới danh sách bộ đề!");
+      });
+
+      document.querySelectorAll('.tab-btn[data-tab="exam-builder"]').forEach((btn) => {
+        btn.addEventListener("click", () => refreshExamSources(true));
+      });
+
+      document.getElementById("examStartNowBtn")?.addEventListener("click", () => {
+        if (!isStudentLoggedIn()) {
+          showLoginRequiredAlert();
+          return;
+        }
+        const src = getSelectedSource();
+        if (!src) {
+          showToast("Chưa có bộ đề nào để thi thử. Hãy tải đề hoặc chọn đề Admin.");
+          return;
+        }
+        const qWant = Math.max(0, Math.min(src.quiz.length, Number(mcqIn.value) || 0));
+        const tWant = Math.max(0, Math.min(src.tf.length, Number(tfIn.value) || 0));
+        if (qWant === 0 && tWant === 0) {
+          showToast("Hãy chọn ít nhất 1 câu Trắc nghiệm hoặc Đúng/Sai!");
+          return;
+        }
+        const mins = Math.max(1, Math.min(180, Number(durIn.value) || 45));
+        const examMinsInput = document.getElementById("focusExamMinutes");
+        if (examMinsInput) examMinsInput.value = String(mins);
+
+        // Open focus overlay first, then populate random subset & activate Exam Mode countdown
+        openFocusMode();
+        if (!isStudentLoggedIn()) return;
+
+        isExamMode = true;
+        isShuffleEnabled = true;
+        const pickedMcq = shuffleArray(src.quiz.map((q, i) => ({ ...q, _origIdx: i }))).slice(0, qWant);
+        const pickedTf = shuffleArray(src.tf.map((g, i) => ({ ...g, _origIdx: i }))).slice(0, tWant);
+        focusMcqPool = pickedMcq;
+        focusTfPool = pickedTf;
+        applyShuffleToMcqPool();
+        focusMcqIdx = 0;
+        focusTfIdx = 0;
+        focusMcqChoices = {};
+        focusMcqAnswered = {};
+        focusTfSelections = {};
+        focusTfChecked = {};
+        document.getElementById("focusSetTitle").textContent = `Thi thử: ${src.rawName}`;
+
+        if (pickedMcq.length > 0) {
+          switchFocusTab("quiz");
+          renderFocusQuiz();
+        } else {
+          switchFocusTab("truefalse");
+          renderFocusTf();
+        }
+        startExamCountdown();
+        updateShuffleExamUI();
+        showToast(`Bắt đầu thi thử: ${qWant}/${src.quiz.length} TN + ${tWant}/${src.tf.length} Đ/S (${mins} phút)!`);
+      });
+
+      refreshExamSources(true);
+    })();
+
+    // Student Inbox (reads /inbox/{lbKey}.json & /inbox/{deviceId}.json)
+    (function initStudentInbox() {
+      const openBtn = document.getElementById("openInboxBtn");
+      const modal = document.getElementById("studentInboxModal");
+      const closeBtn = document.getElementById("closeInboxModalBtn");
+      const refreshBtn = document.getElementById("refreshInboxBtn");
+      const listEl = document.getElementById("studentInboxList");
+      const dotEl = document.getElementById("inboxUnreadDot");
+      if (!openBtn || !modal || !listEl) return;
+
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL.replace(/\/+$/, "") : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      async function collectTargetKeys() {
+        const keys = new Set();
+        if (typeof deviceId !== "undefined" && deviceId) keys.add(deviceId);
+        const myEmail = (typeof currentGoogleUser !== "undefined" && currentGoogleUser && currentGoogleUser.email) ? currentGoogleUser.email.toLowerCase() : "";
+        const myName = (typeof getDisplayName === "function") ? (getDisplayName() || "").trim().toLowerCase() : "";
+        try {
+          const r = await fetch(`${dbBase}/leaderboard.json`);
+          if (r.ok) {
+            const data = await r.json();
+            if (data && typeof data === "object") {
+              Object.entries(data).forEach(([k, row]) => {
+                if (!row || typeof row !== "object") return;
+                const matchDev = (typeof deviceId !== "undefined" && deviceId && row.deviceId === deviceId);
+                const matchEmail = (myEmail && row.email && String(row.email).toLowerCase() === myEmail);
+                const matchName = (myName && myName !== "khách" && row.name && String(row.name).trim().toLowerCase() === myName);
+                if (matchDev || matchEmail || matchName) keys.add(k);
+              });
+            }
+          }
+        } catch (e) {}
+        return Array.from(keys);
+      }
+
+      async function fetchInboxMessages() {
+        const keys = await collectTargetKeys();
+        const msgs = [];
+        const seen = new Set();
+        await Promise.all(keys.map(async (uid) => {
+          try {
+            const r = await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}.json`);
+            if (!r.ok) return;
+            const data = await r.json();
+            if (!data || typeof data !== "object") return;
+            Object.entries(data).forEach(([mk, m]) => {
+              if (!m || typeof m !== "object") return;
+              const sig = `${m.ts || ""}_${m.title || ""}_${m.body || ""}`;
+              if (seen.has(sig)) return;
+              seen.add(sig);
+              msgs.push({ uid, key: mk, ...m });
+            });
+          } catch (e) {}
+        }));
+        msgs.sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+        return msgs;
+      }
+
+      async function renderInbox(showLoading = false) {
+        if (showLoading) listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; padding:18px;">Đang tải hộp thư...</div>`;
+        const msgs = await fetchInboxMessages();
+        const unread = msgs.filter((m) => !m.read).length;
+        if (dotEl) {
+          dotEl.style.display = unread > 0 ? "inline-block" : "none";
+          dotEl.textContent = unread > 9 ? "9+" : String(unread);
+        }
+        if (!msgs.length) {
+          listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; padding:18px;">Chưa có thông báo riêng nào từ Admin.</div>`;
+          return;
+        }
+        listEl.innerHTML = msgs.map((m) => `
+          <div style="border:1.5px solid var(--ink); border-radius:10px; padding:11px 12px; background:${m.read ? "var(--paper)" : "rgba(255,244,214,0.85)"};">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <strong style="font-size:0.92rem;">${!m.read ? "● " : ""}${escapeHtml(m.title || "Thông báo")}</strong>
+              <span class="font-mono" style="font-size:0.7rem; color:var(--ink-muted); white-space:nowrap;">${escapeHtml(m.dateStr || "")}</span>
+            </div>
+            <div style="font-size:0.85rem; margin-top:6px; line-height:1.5; white-space:pre-wrap;">${escapeHtml(m.body || "")}</div>
+            ${!m.read ? `<div style="display:flex; justify-content:flex-end; margin-top:8px;">
+              <button type="button" class="mini-btn" data-mark-read-uid="${escapeHtml(m.uid)}" data-mark-read-key="${escapeHtml(m.key)}">✓ Đánh dấu đã đọc</button>
+            </div>` : ""}
+          </div>
+        `).join("");
+        listEl.querySelectorAll("[data-mark-read-key]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.dataset.markReadUid;
+            const mk = btn.dataset.markReadKey;
+            await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}/${encodeURIComponent(mk)}.json`, {
+              method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read: true })
+            }).catch(() => {});
+            renderInbox(false);
+          });
+        });
+      }
+
+      openBtn.addEventListener("click", () => {
+        modal.classList.add("open");
+        renderInbox(true);
+      });
+      closeBtn?.addEventListener("click", () => modal.classList.remove("open"));
+      refreshBtn?.addEventListener("click", () => renderInbox(true));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+      // Check unread badge silently on load & every 45s
+      setTimeout(() => renderInbox(false), 1800);
+      setInterval(() => renderInbox(false), 45000);
     })();
 
   </script>

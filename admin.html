@@ -825,10 +825,22 @@
       sel.value = cur;
     }
 
+    function getAntiCheatClearedMap() {
+      return (settingsMap && settingsMap.antiCheatCleared && typeof settingsMap.antiCheatCleared === "object") ? settingsMap.antiCheatCleared : {};
+    }
+    function isAntiCheatFlagged(r, thresh) {
+      const pts = getPts(r);
+      if (pts < thresh) return false;
+      const cleared = getAntiCheatClearedMap();
+      const clearedAt = Number(cleared[r._key]);
+      if (Number.isFinite(clearedAt) && pts <= clearedAt) return false;
+      return true;
+    }
+
     function renderOverview() {
       const sorted = [...lbRows].sort((a, b) => getPts(b) - getPts(a));
       const thresh = Number(document.getElementById("antiCheatThreshold").value) || 500;
-      const alertCount = sorted.filter((r) => getPts(r) >= thresh).length;
+      const alertCount = sorted.filter((r) => isAntiCheatFlagged(r, thresh)).length;
       document.getElementById("ovStudents").textContent = sorted.length;
       document.getElementById("ovBestPts").textContent = sorted.length ? getPts(sorted[0]) : 0;
       document.getElementById("ovSets").textContent = Object.keys(sharedSets).length;
@@ -839,7 +851,7 @@
         const rk = getRank(pts);
         return `<tr>
           <td class="font-mono"><strong>#${i + 1}</strong></td>
-          <td><strong>${escapeHtml(r.name || "HS")}</strong></td>
+          <td><strong>${escapeHtml(r.name || r.studentName || r.from || "HS")}</strong></td>
           <td><span class="rank-pill ${rk.cls}">${escapeHtml(rk.label)}</span></td>
           <td class="font-mono"><strong>${pts}</strong> điểm</td>
           <td class="font-mono">${Number(r.streak || 0)} ngày</td>
@@ -1283,7 +1295,7 @@
       if (!entries.length) { body.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có báo lỗi câu hỏi nào.</td></tr>`; return; }
       body.innerHTML = entries.map(([k, r]) => `<tr>
         <td><strong>${escapeHtml(r.name || "HS")}</strong></td>
-        <td class="font-mono" style="font-size:0.76rem;">${escapeHtml(r.setName || "")} ${r.questionLabel ? "· " + escapeHtml(r.questionLabel) : ""}</td>
+        <td class="font-mono" style="font-size:0.76rem;">${escapeHtml(r.setName || r.setTitle || r.type || "")} ${r.questionLabel ? "· " + escapeHtml(r.questionLabel) : ""}</td>
         <td>${escapeHtml(r.message || "")}</td>
         <td>${r.resolved ? `<span class="rank-pill tier-3">Đã xử lý</span>` : `<span class="rank-pill tier-4">Chờ xử lý</span>`}</td>
         <td><div class="row-actions">
@@ -1411,17 +1423,61 @@
     // Anti-cheat (#10) & Ban list
     function renderAntiCheat() {
       const thresh = Number(document.getElementById("antiCheatThreshold").value) || 500;
-      const flagged = lbRows.filter((r) => getPts(r) >= thresh).sort((a, b) => getPts(b) - getPts(a));
+      const cleared = getAntiCheatClearedMap();
+      const flagged = lbRows.filter((r) => isAntiCheatFlagged(r, thresh)).sort((a, b) => getPts(b) - getPts(a));
+      const pardoned = lbRows.filter((r) => getPts(r) >= thresh && !isAntiCheatFlagged(r, thresh)).sort((a, b) => getPts(b) - getPts(a));
       document.getElementById("antiCheatSummary").textContent = flagged.length ? `Phát hiện ${flagged.length} tài khoản >= ${thresh} điểm` : "Không có tài khoản bất thường.";
-      document.getElementById("antiCheatList").innerHTML = flagged.map((r) =>
-        `<div style="display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border:1px solid var(--bad); border-radius:8px; background:var(--bad-bg); margin-bottom:6px;">
+
+      let outHtml = flagged.map((r) =>
+        `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 10px; border:1px solid var(--bad); border-radius:8px; background:var(--bad-bg); margin-bottom:6px;">
           <span><strong>${escapeHtml(r.name || "HS")}</strong> — <strong class="font-mono">${getPts(r)} điểm</strong></span>
-          <button type="button" class="btn btn-sm btn-danger" data-quick-ban="${escapeHtml(r.deviceId || r.email || r.name)}">Chặn nhanh</button>
+          <div class="row-actions" style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-sm btn-ok" data-clear-anti="${escapeHtml(r._key)}" data-clear-pts="${getPts(r)}" data-clear-name="${escapeHtml(r.name || "HS")}">✓ Xóa lỗi (Trắng án)</button>
+            <button type="button" class="btn btn-sm btn-danger" data-quick-ban="${escapeHtml(r.deviceId || r.email || r.name)}">Chặn nhanh</button>
+          </div>
         </div>`
       ).join("");
+
+      if (pardoned.length) {
+        outHtml += `<div style="margin-top:10px; padding-top:8px; border-top:1px dashed var(--ink-muted);">
+          <div class="font-mono" style="font-size:0.74rem; color:var(--ok); margin-bottom:6px;">Đã trắng án (${pardoned.length} tài khoản — chỉ cảnh báo lại nếu vượt mức điểm đã duyệt):</div>` +
+          pardoned.map((r) =>
+            `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:6px 10px; border:1px solid var(--ok); border-radius:8px; margin-bottom:4px; font-size:0.84rem;">
+              <span>✓ <strong>${escapeHtml(r.name || "HS")}</strong> — ${getPts(r)}đ (duyệt đến ${Number(cleared[r._key] || getPts(r))}đ)</span>
+              <button type="button" class="btn btn-sm" data-undo-clear="${escapeHtml(r._key)}">Hoàn tác</button>
+            </div>`
+          ).join("") + `</div>`;
+      }
+
+      document.getElementById("antiCheatList").innerHTML = outHtml || `<div style="color:var(--ink-muted); font-size:0.84rem; padding:6px 0;">Không có tài khoản nào vượt ngưỡng ${thresh} điểm.</div>`;
+
       document.querySelectorAll("[data-quick-ban]").forEach((btn) => btn.addEventListener("click", () => {
         document.getElementById("banValueInput").value = btn.dataset.quickBan;
         document.getElementById("banReasonInput").value = "Điểm bất thường (Anti-cheat)";
+      }));
+      document.querySelectorAll("[data-clear-anti]").forEach((btn) => btn.addEventListener("click", async () => {
+        const key = btn.dataset.clearAnti;
+        const pts = Number(btn.dataset.clearPts) || 0;
+        const name = btn.dataset.clearName || key;
+        await fetch(`${FB_ROOT}/settings/antiCheatCleared/${encodeURIComponent(key)}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pts)
+        });
+        if (!settingsMap.antiCheatCleared || typeof settingsMap.antiCheatCleared !== "object") settingsMap.antiCheatCleared = {};
+        settingsMap.antiCheatCleared[key] = pts;
+        await addAuditLog("Trắng án Anti-cheat", `${name} (đã duyệt đến ${pts} điểm)`);
+        renderAntiCheat();
+        renderOverview();
+        renderLeaderboard();
+        showToast(`Đã trắng án cho "${name}" (mức ${pts} điểm)!`);
+      }));
+      document.querySelectorAll("[data-undo-clear]").forEach((btn) => btn.addEventListener("click", async () => {
+        const key = btn.dataset.undoClear;
+        await fetch(`${FB_ROOT}/settings/antiCheatCleared/${encodeURIComponent(key)}.json`, { method: "DELETE" });
+        if (settingsMap.antiCheatCleared) delete settingsMap.antiCheatCleared[key];
+        renderAntiCheat();
+        renderOverview();
+        renderLeaderboard();
+        showToast("Đã hoàn tác trắng án.");
       }));
     }
     document.getElementById("recheckAntiCheatBtn").addEventListener("click", () => { renderAntiCheat(); renderLeaderboard(); renderOverview(); });
