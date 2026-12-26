@@ -551,7 +551,7 @@
         <div class="form-2col">
           <div class="field">
             <label for="editScoreTen">Điểm (/10)</label>
-            <input type="number" step="0.1" min="0" max="10" class="input" id="editScoreTen" required />
+            <input type="number" step="1" min="0" max="10" class="input" id="editScoreTen" required />
           </div>
           <div class="field">
             <label for="editElapsed">Thời gian (giây)</label>
@@ -703,7 +703,7 @@
             if (val && typeof val === "object") lbRows.push({ key, ...val });
           });
         }
-        lbRows.sort((a, b) => (Number(b.scoreTen) - Number(a.scoreTen)) || ((Number(a.elapsedSec) || 9999) - (Number(b.elapsedSec) || 9999)));
+        lbRows.sort((a, b) => ((Number(b.points ?? b.scoreTen) || 0) - (Number(a.points ?? a.scoreTen) || 0)) || ((Number(a.elapsedSec) || 9999) - (Number(b.elapsedSec) || 9999)));
 
         currentAnn = annData && typeof annData === "object" ? annData : { title: "", text: "", enabled: false };
         sharedSetsMap = setsData && typeof setsData === "object" ? setsData : {};
@@ -728,8 +728,8 @@
 
     function renderOverview() {
       const total = lbRows.length;
-      const avg = total > 0 ? lbRows.reduce((s, r) => s + (Number(r.scoreTen) || 0), 0) / total : 0;
-      const best = total > 0 ? Math.max(...lbRows.map((r) => Number(r.scoreTen) || 0)) : 0;
+      const avg = total > 0 ? lbRows.reduce((s, r) => s + (Number(r.points ?? r.scoreTen) || 0), 0) / total : 0;
+      const best = total > 0 ? Math.max(...lbRows.map((r) => Number(r.points ?? r.scoreTen) || 0)) : 0;
       const setsCount = Object.keys(sharedSetsMap).length;
 
       document.getElementById("kpiTotal").textContent = String(total);
@@ -757,7 +757,7 @@
           <td class="font-mono"><strong>${i === 0 ? "★ #1" : `#${i + 1}`}</strong></td>
           <td><strong>${escapeHtml(r.name || "Học sinh")}</strong></td>
           <td>${escapeHtml(r.setName || "")}</td>
-          <td class="font-mono"><strong>${Number(r.scoreTen || 0).toFixed(1)}</strong></td>
+          <td class="font-mono"><strong>${Math.round(Number(r.points ?? r.scoreTen) || 0)}</strong></td>
           <td class="font-mono">${formatMMSS(r.elapsedSec)}</td>
         </tr>
       `).join("");
@@ -785,7 +785,7 @@
           <td class="font-mono">#${i + 1}</td>
           <td><strong>${escapeHtml(r.name || "")}</strong></td>
           <td>${escapeHtml(r.setName || "")}</td>
-          <td class="font-mono"><strong>${Number(r.scoreTen || 0).toFixed(1)}</strong></td>
+          <td class="font-mono"><strong>${Math.round(Number(r.points ?? r.scoreTen) || 0)}</strong></td>
           <td class="font-mono">${r.correct ?? 0}/${r.total ?? 0}</td>
           <td class="font-mono">${r.elapsedSec ?? 0}s</td>
           <td class="font-mono">${escapeHtml(r.dateStr || "")}</td>
@@ -833,7 +833,7 @@
       document.getElementById("editFbKey").value = row ? row.key : "";
       document.getElementById("editName").value = row ? (row.name || "") : "";
       document.getElementById("editSetName").value = row ? (row.setName || "") : "Đề tổng hợp";
-      document.getElementById("editScoreTen").value = row ? (row.scoreTen ?? 10) : 10;
+      document.getElementById("editScoreTen").value = row ? (row.points ?? row.scoreTen ?? 0) : 0;
       document.getElementById("editElapsed").value = row ? (row.elapsedSec ?? 0) : 60;
       document.getElementById("editCorrect").value = row ? (row.correct ?? 0) : 10;
       document.getElementById("editTotal").value = row ? (row.total ?? 0) : 10;
@@ -852,6 +852,7 @@
       const payload = {
         name: document.getElementById("editName").value.trim(),
         setName: document.getElementById("editSetName").value.trim(),
+        points: Number(document.getElementById("editScoreTen").value),
         scoreTen: Number(document.getElementById("editScoreTen").value),
         elapsedSec: Number(document.getElementById("editElapsed").value),
         correct: Number(document.getElementById("editCorrect").value),
@@ -913,7 +914,7 @@
       const header = ["Hạng", "Học sinh", "Bộ đề", "Điểm (/10)", "Đúng", "Tổng", "Thời gian (s)", "Ngày", "ID máy"];
       const csvRows = [header.join(",")];
       lbRows.forEach((r, i) => {
-        const vals = [i + 1, r.name || "", r.setName || "", Number(r.scoreTen || 0).toFixed(1), r.correct ?? 0, r.total ?? 0, r.elapsedSec ?? 0, r.dateStr || "", r.deviceId || ""];
+        const vals = [i + 1, r.name || "", r.setName || "", Math.round(Number(r.points ?? r.scoreTen) || 0), r.correct ?? 0, r.total ?? 0, r.elapsedSec ?? 0, r.dateStr || "", r.deviceId || ""];
         csvRows.push(vals.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
       });
       const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });

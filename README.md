@@ -1,25 +1,33 @@
-# STUDY WITH GIAHUNG — GitHub Pages Package
+# STUDY WITH GIAHUNG (GitHub Pages)
 
-Gồm đầy đủ trang học sinh (`index.html`) và trang quản trị (`admin.html`) kết nối trực tiếp **Firebase Realtime Database**.
+- **Trang học sinh:** `https://ghung000.github.io/studywithgiahungnha/`
+- **Trang quản trị (Admin):** `https://ghung000.github.io/studywithgiahungnha/admin.html`
+- **Mật khẩu Admin:** `Ht-231123` (lưu dưới dạng mã băm SHA-256 trong `admin.html`).
 
-## Các file trong gói
-- `index.html`: Trang học sinh (Tải đề, Prompt 8 bước, Màn hình học tập trung, Nhạc nền, Bảng xếp hạng online, Thông báo & Kho đề chung).
-- `admin.html`: Trang quản trị (Thống kê, Sửa/Thêm/Xóa điểm, Xuất CSV, Thông báo toàn trang, Kho đề chung Online, Khóa/Mở bảng điểm).
-- `.nojekyll`: Đảm bảo GitHub Pages phục vụ file tĩnh sạch.
+## 1. Firebase Realtime Database Rules
+Vào Firebase Console (`study-with-giahung` -> **Realtime Database** -> **Rules**), dán nội dung sau và bấm **Publish**:
 
-## Quyền Firebase Rules (bắt buộc để Admin hoạt động đủ 5 tính năng)
-Vào **Firebase → Realtime Database → Rules**, dán đoạn này rồi bấm **Publish**:
 ```json
 {
   "rules": {
     "leaderboard": { ".read": true, ".write": true },
     "announcement": { ".read": true, ".write": true },
     "shared_sets": { ".read": true, ".write": true },
-    "settings": { ".read": true, ".write": true }
+    "settings": { ".read": true, ".write": true },
+    "schedules": { ".read": true, ".write": true }
   }
 }
 ```
 
-## Đường dẫn sau khi tải lên GitHub Pages
-- Trang học sinh: `https://<ten-github>.github.io/<ten-repo>/`
-- Trang Admin: `https://<ten-github>.github.io/<ten-repo>/admin.html`
+## 2. Bật Đăng nhập Gmail (Firebase Authentication)
+1. Vào Firebase Console -> **Security / Build** -> **Authentication** -> **Get started**.
+2. Chọn **Sign-in method** -> **Google** -> Bật **Enable**, chọn email hỗ trợ rồi bấm **Save**.
+3. Chuyển sang tab **Settings** -> **Authorized domains** -> thêm `ghung000.github.io`.
+4. Vào **Project Settings** -> **General** -> **Your apps** -> thêm Web App (`</>`) để lấy `apiKey`.
+5. Mở `index.html`, tìm `FIREBASE_AUTH_CONFIG` và dán `apiKey` của bạn vào.
+
+## 3. Tự động gửi email nhắc lịch học (Google Apps Script — Chống spam)
+1. Truy cập https://script.google.com/ -> **New project**.
+2. Dán mã `sendStudyReminders()` được cung cấp trong hướng dẫn vào `Code.gs`.
+3. Vào biểu tượng đồng hồ **Triggers** -> **Add Trigger** -> chọn hàm `sendStudyReminders`, loại **Time-driven** -> **Hour timer** -> **Every hour**.
+4. Mỗi học sinh chỉ nhận **tối đa 1 email tổng hợp/ngày** cho các lịch học trong ngày hôm đó.

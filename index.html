@@ -2435,6 +2435,175 @@
       }
       html { scroll-behavior: auto; }
     }
+
+    /* ===== V2: Rank Badges, Daily Quests, Schedule, Pomodoro, Google Auth ===== */
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #fff;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .rank-pill.tier-2 { background: #eef6ff; border-color: #1d4ed8; color: #1d4ed8; }
+    .rank-pill.tier-3 { background: #f0fdf4; border-color: #15803d; color: #15803d; }
+    .rank-pill.tier-4 { background: #fef3c7; border-color: #b45309; color: #b45309; }
+    .rank-pill.tier-5 { background: var(--ink); border-color: var(--ink); color: #faf9f5; }
+
+    .quest-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .quest-card {
+      background: rgba(255,255,255,0.88);
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 3px 3px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .quest-card.claimed {
+      opacity: 0.68;
+      background: #f3f4f6;
+      box-shadow: 2px 2px 0 rgba(17,17,17,0.35);
+    }
+    .quest-title { font-weight: 700; font-size: 0.88rem; color: var(--ink); margin: 0; }
+    .quest-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
+    .quest-bar {
+      height: 7px;
+      border-radius: 999px;
+      border: 1px solid var(--ink);
+      background: #faf9f5;
+      overflow: hidden;
+    }
+    .quest-bar > span {
+      display: block;
+      height: 100%;
+      background: var(--ink);
+      transition: width 0.25s ease;
+    }
+
+    .planner-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .schedule-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .schedule-item {
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .schedule-item-title { font-weight: 700; font-size: 0.92rem; margin: 0 0 3px; }
+    .schedule-item-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-muted); }
+
+    .pomo-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .pomo-clock {
+      font-family: var(--font-mono);
+      font-size: clamp(2.6rem, 6vw, 3.6rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 18px 26px;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      background: #faf9f5;
+      box-shadow: 5px 5px 0 var(--ink);
+      min-width: 210px;
+    }
+    .pomo-mode-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .pomo-mode-btn {
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #fff;
+      cursor: pointer;
+    }
+    .pomo-mode-btn.active {
+      background: var(--ink);
+      color: #faf9f5;
+    }
+    .google-signin-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .google-signin-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+    .google-profile-chip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      background: #f0fdf4;
+      font-size: 0.82rem;
+    }
+    .google-profile-chip img {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--ink);
+      object-fit: cover;
+    }
+    @media (max-width: 900px) {
+      .quest-grid { grid-template-columns: 1fr; }
+      .planner-grid { grid-template-columns: 1fr; }
+      .schedule-form-grid { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -2464,6 +2633,7 @@
         <nav class="nav-links" aria-label="Điều hướng chính">
           <a href="#luyen-tap">Tải đề</a>
           <a href="#xep-hang">Xếp hạng</a>
+          <a href="#lich-hoc">Lịch học</a>
           <a href="#faq">FAQ</a>
           <a href="#loi-ich">Lợi ích</a>
         </nav>
@@ -2930,11 +3100,11 @@
     <section id="xep-hang">
       <div class="container">
         <div class="section-head reveal">
-          <span class="eyebrow">03 · Bảng xếp hạng &amp; Chuỗi học</span>
-          <h2>Theo dõi điểm số, chuỗi ngày học và thi đua cùng lớp.</h2>
+          <span class="eyebrow">03 · Bảng xếp hạng &amp; Điểm vô cực</span>
+          <h2>Tích lũy điểm không giới hạn, thăng cấp và thi đua cùng lớp.</h2>
           <p>
-            Mặc định bảng xếp hạng lưu ngay trên thiết bị của bạn. Khi đăng lên GitHub Pages cho cả lớp,
-            bạn chỉ cần dán link <strong>Google Apps Script</strong> hoặc <strong>Firebase Realtime DB (.json)</strong> ở bên dưới để đồng bộ online.
+            Mỗi câu chọn <strong>đúng lần đầu</strong> trong bộ đề do Admin giao sẽ được cộng ngay <strong>+2 điểm</strong>.
+            Điểm tích lũy tối đa là <strong>∞ (vô cực)</strong> — học càng đều, cấp bậc càng cao.
           </p>
         </div>
 
@@ -2945,8 +3115,8 @@
               <span>Chuỗi ngày học liên tiếp</span>
             </div>
             <div class="lb-stat-card">
-              <strong id="statBestScore">0.0 / 10</strong>
-              <span>Điểm cao nhất đã đạt</span>
+              <strong id="statBestScore">0 điểm</strong>
+              <span id="statRankLabel">Tổng điểm tích lũy (∞) · Tân Binh</span>
             </div>
             <div class="lb-stat-card">
               <strong id="statTotalAttempts">0 lượt</strong>
@@ -2958,7 +3128,6 @@
             <span class="field-label" id="lbModeBadge">Bảng xếp hạng ONLINE (đang kết nối...)</span>
             <div class="mini-btn-row">
               <button type="button" class="mini-btn" id="refreshLbBtn">Làm mới bảng</button>
-              <button type="button" class="mini-btn" id="clearLocalLbBtn">Xóa lịch sử máy</button>
             </div>
           </div>
 
@@ -2968,35 +3137,109 @@
                 <tr>
                   <th>Hạng</th>
                   <th>Học sinh</th>
-                  <th>Bộ đề</th>
-                  <th>Điểm</th>
-                  <th>Thời gian</th>
+                  <th>Cấp bậc</th>
+                  <th>Điểm tích lũy</th>
+                  <th>Bộ đề gần nhất</th>
                   <th>Ngày</th>
                 </tr>
               </thead>
               <tbody id="leaderboardBody">
                 <tr>
                   <td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">
-                    Chưa có lượt nộp bài nào. Hãy bấm <strong>Bắt đầu học</strong> và hoàn thành 1 đề để lên bảng xếp hạng!
+                    Chưa có lượt cộng điểm nào. Hãy làm bộ đề Admin giao hoặc hoàn thành 1 nhiệm vụ ngày!
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
 
-          <div class="lb-online-bar">
-            <input
-              type="url"
-              class="studio-input"
-              id="onlineLbUrlInput"
-              style="flex: 1; min-width: 240px;"
-              placeholder="Tùy chọn: Dán URL Google Apps Script / Firebase .json để bật online"
-            />
-            <button type="button" class="btn btn-primary" id="saveOnlineLbUrlBtn" style="padding: 9px 16px; font-size: 0.85rem;">Lưu &amp; Kết nối</button>
-            <button type="button" class="btn btn-secondary" id="disconnectOnlineLbBtn" style="padding: 9px 14px; font-size: 0.85rem; display:none;">Ngắt kết nối</button>
+          <!-- Daily Quests -->
+          <div style="margin-top:22px;">
+            <div class="field-label-row" style="margin:0;">
+              <span class="field-label">✦ Nhiệm vụ mỗi ngày (tự làm mới 00:00)</span>
+              <span class="font-mono" style="font-size:0.75rem; color:var(--ink-muted);" id="questDateLabel"></span>
+            </div>
+            <div class="quest-grid" id="dailyQuestGrid"></div>
           </div>
-          <div id="onlineLbHint" style="margin-top: 8px; font-size: 0.76rem; color: var(--ink-muted);">
-            ✦ Để trống nếu chỉ muốn lưu cục bộ trên máy. Hỗ trợ JSON GET/POST tương thích trực tiếp với Google Apps Script &amp; Firebase RTDB.
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STUDY SCHEDULE & POMODORO SECTION (#lich-hoc)
+         ============================================================ -->
+    <section id="lich-hoc">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">04 · Lịch học &amp; Pomodoro 25/5</span>
+          <h2>Tự soạn lịch học, nhận nhắc qua Gmail và giữ nhịp tập trung.</h2>
+          <p>
+            Lịch học lưu theo tài khoản của bạn để hệ thống nhắc nhở tối đa <strong>1 email tổng hợp/ngày</strong> (chống spam).
+            Bạn cũng có thể bấm 1 chạm để thêm trực tiếp vào Google Calendar.
+          </p>
+        </div>
+
+        <div class="planner-grid reveal">
+          <!-- Study Schedule Card -->
+          <div class="glass-card glass-sweep studio-panel">
+            <div class="field-label-row" style="margin-top:0;">
+              <span class="field-label">Lịch học tự soạn của bạn</span>
+              <span class="font-mono" style="font-size:0.74rem; color:var(--ink-muted);" id="scheduleSyncBadge">Chưa có lịch nào</span>
+            </div>
+
+            <form id="scheduleForm" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+              <div class="schedule-form-grid">
+                <div>
+                  <label class="field-label" for="schedTitleInput" style="display:block; margin-bottom:4px;">Nội dung buổi học</label>
+                  <input type="text" class="studio-input" id="schedTitleInput" placeholder="VD: Ôn Lịch sử Chương 1" required />
+                </div>
+                <div>
+                  <label class="field-label" for="schedSubjectInput" style="display:block; margin-bottom:4px;">Môn học / Ghi chú</label>
+                  <input type="text" class="studio-input" id="schedSubjectInput" placeholder="VD: Lịch sử 12 · 30 câu TN" />
+                </div>
+              </div>
+              <div class="schedule-form-grid">
+                <div>
+                  <label class="field-label" for="schedDateInput" style="display:block; margin-bottom:4px;">Ngày học</label>
+                  <input type="date" class="studio-input" id="schedDateInput" required />
+                </div>
+                <div>
+                  <label class="field-label" for="schedTimeInput" style="display:block; margin-bottom:4px;">Giờ bắt đầu</label>
+                  <input type="time" class="studio-input" id="schedTimeInput" value="19:30" required />
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="schedEmailInput" style="display:block; margin-bottom:4px;">Gmail nhận nhắc lịch (không spam)</label>
+                <input type="email" class="studio-input" id="schedEmailInput" placeholder="tenban@gmail.com" />
+              </div>
+              <label class="note-check" style="font-size:0.84rem;">
+                <input type="checkbox" id="schedNotifyGmail" checked />
+                <span>Bật nhắc nhở về Gmail (tối đa 1 email/ngày cho tất cả lịch trong ngày)</span>
+              </label>
+              <button type="submit" class="btn btn-primary" style="align-self:flex-start; padding:10px 18px; font-size:0.88rem;">
+                + Thêm vào lịch học
+              </button>
+            </form>
+
+            <div class="schedule-list" id="scheduleListBox"></div>
+          </div>
+
+          <!-- Pomodoro 25/5 Card -->
+          <div class="glass-card glass-sweep studio-panel pomo-box">
+            <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Góc tập trung</span>
+            <h3 class="font-serif" style="margin:0; font-size:1.35rem;">Đồng hồ Pomodoro</h3>
+            <div class="pomo-mode-row">
+              <button type="button" class="pomo-mode-btn active" id="pomoFocusBtn">Tập trung 25'</button>
+              <button type="button" class="pomo-mode-btn" id="pomoBreakBtn">Nghỉ ngắn 5'</button>
+            </div>
+            <div class="pomo-clock" id="pomoClockDisplay">25:00</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+              <button type="button" class="btn btn-primary" id="pomoStartBtn" style="padding:10px 18px; font-size:0.88rem;">Bắt đầu</button>
+              <button type="button" class="btn btn-secondary" id="pomoResetBtn" style="padding:10px 16px; font-size:0.88rem;">Đặt lại</button>
+            </div>
+            <div class="font-mono" style="font-size:0.78rem; color:var(--ink-muted);" id="pomoStatsLabel">
+              Hôm nay đã hoàn thành: <strong>0</strong> phiên tập trung
+            </div>
           </div>
         </div>
       </div>
@@ -3221,7 +3464,9 @@
           <a href="#loi-ich">Lợi ích</a>
           <a href="#tinh-nang">Tính năng</a>
           <a href="#luyen-tap">Luyện tập</a>
+          <a href="#lich-hoc">Lịch học</a>
           <a href="#faq">FAQ</a>
+          <a href="admin.html">Quản trị</a>
         </div>
       </div>
     </div>
@@ -3244,10 +3489,37 @@
         <button type="button" class="mini-btn" id="copyDeviceIdBtn">Copy ID</button>
       </div>
 
+      <div style="margin: 10px 0 12px; display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="google-signin-btn" id="googleSignInBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span>Đăng nhập bằng Google (Gmail)</span>
+        </button>
+        <div class="google-profile-chip" id="googleProfileChip">
+          <img id="googleProfileAvatar" src="" alt="" style="display:none;" />
+          <div style="min-width:0; flex:1;">
+            <strong id="googleProfileName" style="display:block;"></strong>
+            <span id="googleProfileEmail" class="font-mono" style="font-size:0.74rem; color:var(--ink-muted);"></span>
+          </div>
+          <button type="button" class="mini-btn" id="googleSignOutBtn">Thoát</button>
+        </div>
+        <div id="googleAuthHint" style="font-size:0.73rem; color:var(--ink-muted); text-align:center;">
+          Hoặc dùng tài khoản cục bộ trên thiết bị bên dưới:
+        </div>
+      </div>
+
       <form id="authForm" style="display:flex; flex-direction:column; gap:12px;">
         <div>
           <label class="field-label" for="authNameInput" style="display:block; margin-bottom:5px;">Tên học sinh / Tài khoản</label>
           <input type="text" class="studio-input" id="authNameInput" placeholder="Ví dụ: Gia Hưng 12A1" required />
+        </div>
+        <div>
+          <label class="field-label" for="authEmailInput" style="display:block; margin-bottom:5px;">Gmail (để nhận nhắc lịch học, tùy chọn)</label>
+          <input type="email" class="studio-input" id="authEmailInput" placeholder="tenban@gmail.com" />
         </div>
         <div>
           <label class="field-label" for="authPinInput" style="display:block; margin-bottom:5px;">Mã PIN / Mật khẩu (tùy chọn)</label>
@@ -5941,16 +6213,119 @@ ${examText}`;
     });
 
     // ============================================================
-    // 20. LEADERBOARD (CỤC BỘ + TÙY CHỌN GOOGLE APPS SCRIPT / FIREBASE) + STREAK
+    // 20. INFINITE POINTS, RANK BADGES, LEADERBOARD & DAILY QUESTS
     // ============================================================
-    const LB_STORAGE_KEY = "swg_leaderboard_v1";
-    const LB_URL_KEY = "swg_online_lb_url_v1";
+    const LB_STORAGE_KEY = "swg_leaderboard_v2";
     const STREAK_KEY = "swg_streak_v1";
+    const TOTAL_POINTS_KEY = "swg_total_points_v1";
+    const SOLVED_ADMIN_Q_KEY = "swg_solved_admin_q_v1";
+    const DAILY_QUESTS_KEY = "swg_daily_quests_v1";
+    const SCHEDULES_KEY = "swg_schedules_v1";
+    const POMO_STATS_KEY = "swg_pomo_stats_v1";
 
-    const DEFAULT_ONLINE_LB_URL = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboard.json";
+    const FB_ROOT_URL = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const DEFAULT_ONLINE_LB_URL = `${FB_ROOT_URL}/leaderboard.json`;
 
-    function getOnlineLbUrl() {
-      try { return localStorage.getItem(LB_URL_KEY) || DEFAULT_ONLINE_LB_URL; } catch (e) { return DEFAULT_ONLINE_LB_URL; }
+    // 👉 DÁN FIREBASE WEB APP CONFIG VÀO ĐÂY SAU KHI BẬT GOOGLE SIGN-IN TRÊN FIREBASE CONSOLE
+    const FIREBASE_AUTH_CONFIG = {
+      apiKey: "",
+      authDomain: "study-with-giahung.firebaseapp.com",
+      projectId: "study-with-giahung"
+    };
+
+    let isLeaderboardLocked = false;
+    let isCurrentSetFromAdmin = false;
+    let currentGoogleUser = null;
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getUserIdentityKey() {
+      const raw = (currentGoogleUser && currentGoogleUser.uid)
+        || (currentUser && currentUser.email)
+        || (currentUser && currentUser.name)
+        || deviceId
+        || "guest";
+      return String(raw).toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64) || "guest";
+    }
+
+    function getDisplayName() {
+      if (currentGoogleUser && currentGoogleUser.displayName) return currentGoogleUser.displayName;
+      if (currentUser && currentUser.name) return currentUser.name;
+      return `Khách (${deviceId.slice(-4)})`;
+    }
+
+    function getDisplayEmail() {
+      if (currentGoogleUser && currentGoogleUser.email) return currentGoogleUser.email;
+      if (currentUser && currentUser.email) return currentUser.email;
+      return "";
+    }
+
+    function getRankInfo(pts) {
+      const p = Number(pts) || 0;
+      if (p >= 500) return { label: "★ Huyền Thoại", cls: "tier-5" };
+      if (p >= 250) return { label: "◆ Thủ Khoa", cls: "tier-4" };
+      if (p >= 100) return { label: "▲ Học Bá", cls: "tier-3" };
+      if (p >= 20) return { label: "● Chăm Chỉ", cls: "tier-2" };
+      return { label: "○ Tân Binh", cls: "tier-1" };
+    }
+
+    function loadTotalPoints() {
+      try { return Math.max(0, Number(localStorage.getItem(TOTAL_POINTS_KEY)) || 0); }
+      catch (e) { return 0; }
+    }
+
+    function saveTotalPoints(pts) {
+      const safe = Math.max(0, Math.round(Number(pts) || 0));
+      try { localStorage.setItem(TOTAL_POINTS_KEY, String(safe)); } catch (e) {}
+      return safe;
+    }
+
+    function addPoints(delta, reason) {
+      if (!delta || delta <= 0) return loadTotalPoints();
+      const next = saveTotalPoints(loadTotalPoints() + delta);
+      updateStudyStreak();
+      showToast(`+${delta} điểm${reason ? " · " + reason : ""} (Tổng: ${next} điểm)`);
+      syncLeaderboardProfile(activeStudySetName || "Tự học");
+      renderLeaderboard();
+      return next;
+    }
+
+    function loadSolvedAdminMap() {
+      try {
+        const raw = localStorage.getItem(SOLVED_ADMIN_Q_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+
+    function saveSolvedAdminMap(map) {
+      try { localStorage.setItem(SOLVED_ADMIN_Q_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+
+    function simpleHash(str) {
+      let h = 0;
+      const s = String(str || "");
+      for (let i = 0; i < s.length; i++) {
+        h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+      }
+      return Math.abs(h).toString(36);
+    }
+
+    function awardAdminQuestionOnce(qType, uniqueText) {
+      if (!isCurrentSetFromAdmin) return false;
+      const setId = activeStudySetId || activeStudySetName || "admin_set";
+      const key = `${setId}::${qType}::${simpleHash(uniqueText)}`;
+      const map = loadSolvedAdminMap();
+      if (map[key]) return false; // Đã cộng rồi — mỗi câu chỉ cộng 1 lần
+      map[key] = Date.now();
+      saveSolvedAdminMap(map);
+
+      // Update Daily Quest progress: trả lời đúng đề admin
+      incrementDailyQuest("adminCorrect", 1);
+      addPoints(2, "Đúng câu đề Admin");
+      return true;
     }
 
     function loadLocalLeaderboard() {
@@ -5965,16 +6340,17 @@ ${examText}`;
     }
 
     function updateStudyStreak() {
-      const today = new Date().toISOString().slice(0, 10);
-      let data = { count: 0, lastDate: "" };
+      const today = todayKey();
+      let data = { lastDate: "", count: 0 };
       try {
         const raw = localStorage.getItem(STREAK_KEY);
         if (raw) data = JSON.parse(raw);
       } catch (e) {}
-
       if (data.lastDate === today) return data.count;
-      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      data.count = data.lastDate === yesterday ? (data.count || 0) + 1 : 1;
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yKey = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+      data.count = (data.lastDate === yKey) ? (data.count || 0) + 1 : 1;
       data.lastDate = today;
       try { localStorage.setItem(STREAK_KEY, JSON.stringify(data)); } catch (e) {}
       return data.count;
@@ -5987,11 +6363,42 @@ ${examText}`;
       } catch (e) { return 0; }
     }
 
-    async function fetchLeaderboardEntries() {
-      const url = getOnlineLbUrl();
-      if (!url) return { mode: "local", entries: loadLocalLeaderboard() };
+    async function syncLeaderboardProfile(setName) {
+      const pts = loadTotalPoints();
+      const rank = getRankInfo(pts);
+      const attempts = loadLocalLeaderboard().length;
+      const entry = {
+        name: getDisplayName(),
+        email: getDisplayEmail(),
+        deviceId,
+        setName: setName || activeStudySetName || "Tự học",
+        points: pts,
+        scoreTen: pts,
+        rankLabel: rank.label,
+        attempts,
+        streak: loadStreakCount(),
+        dateStr: new Date().toLocaleDateString("vi-VN"),
+        ts: Date.now()
+      };
+
+      if (isLeaderboardLocked) {
+        return;
+      }
+
       try {
-        const res = await fetch(url, { method: "GET" });
+        await fetch(`${FB_ROOT_URL}/leaderboard/${getUserIdentityKey()}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (err) {
+        // Offline / rules not published yet
+      }
+    }
+
+    async function fetchLeaderboardEntries() {
+      try {
+        const res = await fetch(DEFAULT_ONLINE_LB_URL, { method: "GET" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         let arr = [];
@@ -6005,57 +6412,64 @@ ${examText}`;
       }
     }
 
+    function getEntryPoints(e) {
+      if (e && e.points !== undefined && e.points !== null) return Number(e.points) || 0;
+      return Number(e && e.scoreTen) || 0;
+    }
+
     async function renderLeaderboard() {
       const tbody = document.getElementById("leaderboardBody");
       const modeBadge = document.getElementById("lbModeBadge");
-      const urlInput = document.getElementById("onlineLbUrlInput");
-      const discBtn = document.getElementById("disconnectOnlineLbBtn");
 
-      const currentUrl = getOnlineLbUrl();
-      if (urlInput && !urlInput.value && currentUrl) urlInput.value = currentUrl;
-      if (discBtn) discBtn.style.display = currentUrl ? "inline-flex" : "none";
+      const myPts = loadTotalPoints();
+      const myRank = getRankInfo(myPts);
+      const localAll = loadLocalLeaderboard();
+      const elStreak = document.getElementById("statStreakDays");
+      const elBest = document.getElementById("statBestScore");
+      const elRank = document.getElementById("statRankLabel");
+      const elAttempts = document.getElementById("statTotalAttempts");
+      if (elStreak) elStreak.textContent = `${loadStreakCount()} ngày`;
+      if (elBest) elBest.textContent = `${myPts} điểm`;
+      if (elRank) elRank.textContent = `Tổng điểm tích lũy (∞) · ${myRank.label}`;
+      if (elAttempts) elAttempts.textContent = `${localAll.length} lượt`;
 
       const result = await fetchLeaderboardEntries();
       const sorted = [...result.entries]
-        .sort((a, b) => (Number(b.scoreTen) - Number(a.scoreTen)) || ((a.elapsedSec || 9999) - (b.elapsedSec || 9999)))
-        .slice(0, 20);
+        .sort((a, b) => (getEntryPoints(b) - getEntryPoints(a)) || ((Number(b.ts) || 0) - (Number(a.ts) || 0)))
+        .slice(0, 30);
 
       if (modeBadge) {
         if (result.mode === "online") modeBadge.textContent = "Bảng xếp hạng ONLINE (đang đồng bộ)";
-        else if (result.mode === "fallback") modeBadge.textContent = "Lỗi kết nối online — đang hiển thị cục bộ";
-        else modeBadge.textContent = "Bảng xếp hạng cục bộ (trên thiết bị)";
+        else modeBadge.textContent = "Chưa kết nối Firebase — đang hiển thị cục bộ (kiểm tra Rules trên Firebase)";
       }
-
-      // Stats
-      const localAll = loadLocalLeaderboard();
-      const best = sorted.length > 0 ? Math.max(...sorted.map((e) => Number(e.scoreTen) || 0)) : 0;
-      document.getElementById("statStreakDays").textContent = `${loadStreakCount()} ngày`;
-      document.getElementById("statBestScore").textContent = `${best.toFixed(1)} / 10`;
-      document.getElementById("statTotalAttempts").textContent = `${localAll.length} lượt`;
 
       if (!tbody) return;
       if (sorted.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Chưa có lượt nộp bài nào. Hãy bấm <strong>Bắt đầu học</strong> và hoàn thành 1 đề để lên bảng xếp hạng!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Chưa có lượt cộng điểm nào. Hãy làm bộ đề Admin giao hoặc hoàn thành 1 nhiệm vụ ngày!</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = sorted.map((e, i) => `
+      tbody.innerHTML = sorted.map((e, i) => {
+        const pts = getEntryPoints(e);
+        const rk = getRankInfo(pts);
+        return `
         <tr>
           <td class="lb-rank">${i === 0 ? "★ #1" : `#${i + 1}`}</td>
           <td><strong>${escapeHtml(e.name || "Học sinh")}</strong></td>
-          <td>${escapeHtml(e.setName || "Bộ đề")}</td>
-          <td class="font-mono"><strong>${Number(e.scoreTen || 0).toFixed(1)}</strong> (${e.correct || 0}/${e.total || 0})</td>
-          <td class="font-mono">${formatMMSS(Number(e.elapsedSec || 0))}</td>
+          <td><span class="rank-pill ${rk.cls}">${escapeHtml(rk.label)}</span></td>
+          <td class="font-mono"><strong>${pts}</strong> điểm</td>
+          <td>${escapeHtml(e.setName || "Tự học")}</td>
           <td class="font-mono">${escapeHtml(e.dateStr || "")}</td>
-        </tr>
-      `).join("");
+        </tr>`;
+      }).join("");
     }
 
     async function recordScoreToLeaderboard(scoreTen, correct, total, elapsedSec) {
       const entry = {
-        name: currentUser && currentUser.name ? currentUser.name : `Khách (${deviceId.slice(-4)})`,
+        name: getDisplayName(),
         deviceId,
-        setName: activeStudySetName || "Đề mẫu",
+        setName: activeStudySetName || "Đề tự học",
+        points: loadTotalPoints(),
         scoreTen: Number(scoreTen),
         correct,
         total,
@@ -6063,24 +6477,17 @@ ${examText}`;
         dateStr: new Date().toLocaleDateString("vi-VN"),
         ts: Date.now()
       };
-
       const localList = loadLocalLeaderboard();
       localList.unshift(entry);
       saveLocalLeaderboard(localList.slice(0, 100));
       updateStudyStreak();
 
-      const onlineUrl = getOnlineLbUrl();
-      if (onlineUrl) {
-        try {
-          await fetch(onlineUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(entry)
-          });
-        } catch (err) {
-          // Silently keep local copy if offline/CORS
-        }
+      if (isLeaderboardLocked) {
+        showToast("Bảng xếp hạng đang tạm khóa bởi Admin — điểm chỉ lưu cục bộ trên máy.");
+        renderLeaderboard();
+        return;
       }
+      await syncLeaderboardProfile(activeStudySetName || "Đề tự học");
       renderLeaderboard();
     }
 
@@ -6094,7 +6501,7 @@ ${examText}`;
       const scoreTen = totalGradable > 0 ? ((correct / totalGradable) * 10).toFixed(1) : "0.0";
       const sub = document.getElementById("resultScoreSubtitle");
       if (sub) {
-        sub.textContent += ` · Thời gian: ${formatMMSS(focusElapsedSec)}`;
+        sub.textContent += ` · Thời gian: ${formatMMSS(focusElapsedSec)} · Tổng điểm: ${loadTotalPoints()} điểm`;
       }
       if (totalGradable > 0) {
         recordScoreToLeaderboard(scoreTen, correct, totalGradable, focusElapsedSec);
@@ -6111,40 +6518,31 @@ ${examText}`;
       showToast("Đã làm mới bảng xếp hạng.");
     });
 
-    document.getElementById("clearLocalLbBtn").addEventListener("click", (e) => {
-      const btn = e.currentTarget;
-      if (btn.dataset.confirm !== "yes") {
-        btn.dataset.confirm = "yes";
-        btn.textContent = "Chắc chắn xóa?";
-        btn.style.background = "var(--bad)";
-        btn.style.color = "#fff";
-        return;
-      }
-      saveLocalLeaderboard([]);
-      btn.dataset.confirm = "";
-      btn.textContent = "Xóa lịch sử máy";
-      btn.style.background = "";
-      btn.style.color = "";
-      renderLeaderboard();
-      showToast("Đã xóa lịch sử điểm cục bộ.");
-    });
+    // Hook +2 điểm for Focus Mode MCQ & True/False on Admin-assigned sets
+    const _origRenderFocusQuizV2 = renderFocusQuiz;
+    renderFocusQuiz = function() {
+      _origRenderFocusQuizV2();
+      const item = focusMcqPool[focusMcqIdx];
+      if (!item || focusMcqAnswered[focusMcqIdx]) return;
+      const btns = document.querySelectorAll("#focusQuizOptions .option-btn");
+      btns.forEach((btn, i) => {
+        btn.addEventListener("click", () => {
+          if (item.answer >= 0 && i === item.answer) {
+            awardAdminQuestionOnce("mcq", item.question || `mcq_${focusMcqIdx}`);
+          }
+        }, { once: true });
+      });
+    };
 
-    document.getElementById("saveOnlineLbUrlBtn").addEventListener("click", () => {
-      const url = document.getElementById("onlineLbUrlInput").value.trim();
-      if (!url) {
-        showToast("Hãy nhập URL Google Apps Script hoặc Firebase RTDB (.json).");
-        return;
-      }
-      try { localStorage.setItem(LB_URL_KEY, url); } catch (e) {}
-      renderLeaderboard();
-      showToast("Đã lưu URL bảng xếp hạng online!");
-    });
-
-    document.getElementById("disconnectOnlineLbBtn").addEventListener("click", () => {
-      try { localStorage.removeItem(LB_URL_KEY); } catch (e) {}
-      document.getElementById("onlineLbUrlInput").value = "";
-      renderLeaderboard();
-      showToast("Đã chuyển về bảng xếp hạng cục bộ.");
+    document.getElementById("focusTfCheckBtn").addEventListener("click", () => {
+      const grp = focusTfPool[focusTfIdx];
+      if (!grp) return;
+      const selMap = focusTfSelections[focusTfIdx] || {};
+      (grp.items || []).forEach((q) => {
+        if ((q.answer === true || q.answer === false) && selMap[q.id] === q.answer) {
+          awardAdminQuestionOnce("tf", `${grp.title || ""}_${q.id}_${q.text || ""}`);
+        }
+      });
     });
 
     // Also add green/red SFX when answering in main-page Tab 01 Quiz
@@ -6160,11 +6558,405 @@ ${examText}`;
     };
 
     // ============================================================
+    // 20B. DAILY QUESTS (NHIỆM VỤ MỖI NGÀY)
+    // ============================================================
+    const QUEST_DEFS = [
+      { id: "adminCorrect", title: "Đúng 5 câu đề Admin", target: 5, reward: 10 },
+      { id: "pomodoroDone", title: "Hoàn thành 1 phiên Pomodoro 25'", target: 1, reward: 6 },
+      { id: "scheduleAdded", title: "Lên ít nhất 1 lịch học hôm nay", target: 1, reward: 4 }
+    ];
+
+    function loadDailyQuests() {
+      const tk = todayKey();
+      try {
+        const raw = localStorage.getItem(DAILY_QUESTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === tk) return parsed;
+        }
+      } catch (e) {}
+      const fresh = { date: tk, progress: { adminCorrect: 0, pomodoroDone: 0, scheduleAdded: 0 }, claimed: {} };
+      try { localStorage.setItem(DAILY_QUESTS_KEY, JSON.stringify(fresh)); } catch (e) {}
+      return fresh;
+    }
+
+    function saveDailyQuests(q) {
+      try { localStorage.setItem(DAILY_QUESTS_KEY, JSON.stringify(q)); } catch (e) {}
+    }
+
+    function incrementDailyQuest(id, delta) {
+      const q = loadDailyQuests();
+      q.progress[id] = (Number(q.progress[id]) || 0) + delta;
+      saveDailyQuests(q);
+      renderDailyQuests();
+    }
+
+    function renderDailyQuests() {
+      const grid = document.getElementById("dailyQuestGrid");
+      const dateLabel = document.getElementById("questDateLabel");
+      if (dateLabel) dateLabel.textContent = new Date().toLocaleDateString("vi-VN");
+      if (!grid) return;
+
+      const q = loadDailyQuests();
+      grid.innerHTML = "";
+      QUEST_DEFS.forEach((def) => {
+        const prog = Math.min(def.target, Number(q.progress[def.id]) || 0);
+        const done = prog >= def.target;
+        const claimed = !!(q.claimed && q.claimed[def.id]);
+        const pct = Math.round((prog / def.target) * 100);
+
+        const card = document.createElement("div");
+        card.className = "quest-card" + (claimed ? " claimed" : "");
+        card.innerHTML = `
+          <div>
+            <p class="quest-title">${escapeHtml(def.title)}</p>
+            <div class="quest-meta">${prog}/${def.target} · Thưởng +${def.reward} điểm</div>
+          </div>
+          <div class="quest-bar"><span style="width:${pct}%"></span></div>
+          <button type="button" class="mini-btn" ${claimed || !done ? "disabled" : ""} style="${done && !claimed ? "background:var(--ink); color:#fff;" : ""}">
+            ${claimed ? "Đã nhận thưởng" : (done ? `Nhận +${def.reward} điểm` : "Đang thực hiện")}
+          </button>
+        `;
+        const btn = card.querySelector("button");
+        if (done && !claimed) {
+          btn.addEventListener("click", () => {
+            const latest = loadDailyQuests();
+            if (latest.claimed && latest.claimed[def.id]) return;
+            latest.claimed[def.id] = true;
+            saveDailyQuests(latest);
+            addPoints(def.reward, `Hoàn thành nhiệm vụ: ${def.title}`);
+            renderDailyQuests();
+          });
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    // ============================================================
+    // 20C. CUSTOM STUDY SCHEDULE + FIREBASE SYNC (ANTI-SPAM GMAIL)
+    // ============================================================
+    function loadSchedules() {
+      try {
+        const raw = localStorage.getItem(SCHEDULES_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveSchedules(list) {
+      try { localStorage.setItem(SCHEDULES_KEY, JSON.stringify(list)); } catch (e) {}
+    }
+
+    async function syncSchedulesToFirebase(list) {
+      const badge = document.getElementById("scheduleSyncBadge");
+      try {
+        await fetch(`${FB_ROOT_URL}/schedules/${getUserIdentityKey()}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: getDisplayName(),
+            email: getDisplayEmail() || (list[0] && list[0].email) || "",
+            updatedAt: Date.now(),
+            items: list
+          })
+        });
+        if (badge) badge.textContent = `${list.length} lịch · Đã đồng bộ`;
+      } catch (e) {
+        if (badge) badge.textContent = `${list.length} lịch · Lưu trên máy`;
+      }
+    }
+
+    function buildGoogleCalendarUrl(item) {
+      const [y, m, d] = (item.date || todayKey()).split("-");
+      const [hh, mm] = (item.time || "19:30").split(":");
+      const start = `${y}${m}${d}T${hh}${mm}00`;
+      const endDate = new Date(Number(y), Number(m) - 1, Number(d), Number(hh) + 1, Number(mm));
+      const pad = (n) => String(n).padStart(2, "0");
+      const end = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T${pad(endDate.getHours())}${pad(endDate.getMinutes())}00`;
+      const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: item.title || "Buổi tự học",
+        dates: `${start}/${end}`,
+        details: `${item.subject ? item.subject + " — " : ""}STUDY WITH GIAHUNG`
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function renderSchedules() {
+      const box = document.getElementById("scheduleListBox");
+      const badge = document.getElementById("scheduleSyncBadge");
+      const emailInput = document.getElementById("schedEmailInput");
+      if (emailInput && !emailInput.value && getDisplayEmail()) emailInput.value = getDisplayEmail();
+
+      const list = loadSchedules().sort((a, b) => (`${a.date} ${a.time}`).localeCompare(`${b.date} ${b.time}`));
+      if (badge) badge.textContent = list.length ? `${list.length} lịch học` : "Chưa có lịch nào";
+      if (!box) return;
+
+      if (list.length === 0) {
+        box.innerHTML = `<div style="font-size:0.84rem; color:var(--ink-muted); padding:10px 0;">Chưa có buổi học nào. Hãy thêm lịch đầu tiên để nhận nhiệm vụ +4 điểm nhé!</div>`;
+        return;
+      }
+
+      box.innerHTML = "";
+      list.forEach((item) => {
+        const el = document.createElement("div");
+        el.className = "schedule-item";
+        el.innerHTML = `
+          <div style="min-width:0; flex:1;">
+            <p class="schedule-item-title">${escapeHtml(item.title)}</p>
+            <div class="schedule-item-meta">${escapeHtml(item.date)} · ${escapeHtml(item.time)}${item.subject ? " · " + escapeHtml(item.subject) : ""}</div>
+            ${item.email ? `<div class="schedule-item-meta">Gmail: ${escapeHtml(item.email)} (${item.notifyGmail ? "Bật nhắc" : "Tắt nhắc"})</div>` : ""}
+          </div>
+          <div class="mini-btn-row">
+            <a class="mini-btn" href="${buildGoogleCalendarUrl(item)}" target="_blank" rel="noopener noreferrer">Lịch Google</a>
+            <button type="button" class="mini-btn" data-toggle="${escapeHtml(item.id)}">${item.notifyGmail ? "Tắt nhắc" : "Bật nhắc"}</button>
+            <button type="button" class="mini-btn" data-del="${escapeHtml(item.id)}">Xóa</button>
+          </div>
+        `;
+        el.querySelector("[data-toggle]").addEventListener("click", () => {
+          const all = loadSchedules();
+          const target = all.find((x) => x.id === item.id);
+          if (target) target.notifyGmail = !target.notifyGmail;
+          saveSchedules(all);
+          syncSchedulesToFirebase(all);
+          renderSchedules();
+        });
+        el.querySelector("[data-del]").addEventListener("click", () => {
+          const next = loadSchedules().filter((x) => x.id !== item.id);
+          saveSchedules(next);
+          syncSchedulesToFirebase(next);
+          renderSchedules();
+          showToast("Đã xóa lịch học.");
+        });
+        box.appendChild(el);
+      });
+    }
+
+    const schedDateEl = document.getElementById("schedDateInput");
+    if (schedDateEl) schedDateEl.value = todayKey();
+
+    document.getElementById("scheduleForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("schedTitleInput").value.trim();
+      const subject = document.getElementById("schedSubjectInput").value.trim();
+      const date = document.getElementById("schedDateInput").value;
+      const time = document.getElementById("schedTimeInput").value;
+      const email = document.getElementById("schedEmailInput").value.trim();
+      const notifyGmail = document.getElementById("schedNotifyGmail").checked;
+      if (!title || !date || !time) return;
+
+      const list = loadSchedules();
+      list.push({
+        id: "sch_" + Date.now().toString(36),
+        title,
+        subject,
+        date,
+        time,
+        email,
+        notifyGmail,
+        lastRemindedDate: ""
+      });
+      saveSchedules(list);
+      syncSchedulesToFirebase(list);
+      incrementDailyQuest("scheduleAdded", 1);
+      renderSchedules();
+      document.getElementById("schedTitleInput").value = "";
+      document.getElementById("schedSubjectInput").value = "";
+      showToast("Đã lưu lịch học & đồng bộ nhắc nhở!");
+    });
+
+    // ============================================================
+    // 20D. POMODORO 25/5 TIMER
+    // ============================================================
+    let pomoMode = "focus"; // "focus" | "break"
+    let pomoRemainingSec = 25 * 60;
+    let pomoInterval = null;
+
+    function loadPomoTodayCount() {
+      const tk = todayKey();
+      try {
+        const raw = localStorage.getItem(POMO_STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.date === tk) return Number(parsed.count) || 0;
+        }
+      } catch (e) {}
+      return 0;
+    }
+
+    function incPomoTodayCount() {
+      const next = loadPomoTodayCount() + 1;
+      try { localStorage.setItem(POMO_STATS_KEY, JSON.stringify({ date: todayKey(), count: next })); } catch (e) {}
+      return next;
+    }
+
+    function renderPomoUI() {
+      const clock = document.getElementById("pomoClockDisplay");
+      const stats = document.getElementById("pomoStatsLabel");
+      const startBtn = document.getElementById("pomoStartBtn");
+      const m = Math.floor(pomoRemainingSec / 60);
+      const s = pomoRemainingSec % 60;
+      if (clock) clock.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      if (stats) stats.innerHTML = `Hôm nay đã hoàn thành: <strong>${loadPomoTodayCount()}</strong> phiên tập trung`;
+      if (startBtn) startBtn.textContent = pomoInterval ? "Tạm dừng" : "Bắt đầu";
+      document.getElementById("pomoFocusBtn").classList.toggle("active", pomoMode === "focus");
+      document.getElementById("pomoBreakBtn").classList.toggle("active", pomoMode === "break");
+    }
+
+    function stopPomo() {
+      if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+      renderPomoUI();
+    }
+
+    document.getElementById("pomoFocusBtn").addEventListener("click", () => {
+      stopPomo();
+      pomoMode = "focus";
+      pomoRemainingSec = 25 * 60;
+      renderPomoUI();
+    });
+
+    document.getElementById("pomoBreakBtn").addEventListener("click", () => {
+      stopPomo();
+      pomoMode = "break";
+      pomoRemainingSec = 5 * 60;
+      renderPomoUI();
+    });
+
+    document.getElementById("pomoResetBtn").addEventListener("click", () => {
+      stopPomo();
+      pomoRemainingSec = pomoMode === "focus" ? 25 * 60 : 5 * 60;
+      renderPomoUI();
+    });
+
+    document.getElementById("pomoStartBtn").addEventListener("click", () => {
+      if (pomoInterval) { stopPomo(); return; }
+      pomoInterval = setInterval(() => {
+        if (pomoRemainingSec > 0) {
+          pomoRemainingSec--;
+          renderPomoUI();
+          return;
+        }
+        stopPomo();
+        try { playCorrectSfx(); } catch (e) {}
+        if (pomoMode === "focus") {
+          incPomoTodayCount();
+          incrementDailyQuest("pomodoroDone", 1);
+          showToast("Hoàn thành 1 phiên Pomodoro 25 phút! Nghỉ ngơi 5 phút nhé.");
+          pomoMode = "break";
+          pomoRemainingSec = 5 * 60;
+        } else {
+          showToast("Hết giờ nghỉ! Sẵn sàng quay lại tập trung.");
+          pomoMode = "focus";
+          pomoRemainingSec = 25 * 60;
+        }
+        renderPomoUI();
+      }, 1000);
+      renderPomoUI();
+    });
+
+    // ============================================================
+    // 20E. FIREBASE AUTHENTICATION (GOOGLE SIGN-IN / GMAIL)
+    // ============================================================
+    function updateGoogleAuthUI() {
+      const chip = document.getElementById("googleProfileChip");
+      const btn = document.getElementById("googleSignInBtn");
+      const nameEl = document.getElementById("googleProfileName");
+      const emailEl = document.getElementById("googleProfileEmail");
+      const avatarEl = document.getElementById("googleProfileAvatar");
+      const authBtnLabel = document.getElementById("authBtnLabel");
+      const authDot = document.getElementById("authDot");
+
+      if (currentGoogleUser && currentGoogleUser.email) {
+        if (chip) chip.style.display = "flex";
+        if (btn) btn.style.display = "none";
+        if (nameEl) nameEl.textContent = currentGoogleUser.displayName || "Tài khoản Google";
+        if (emailEl) emailEl.textContent = currentGoogleUser.email;
+        if (avatarEl && currentGoogleUser.photoURL) {
+          avatarEl.src = currentGoogleUser.photoURL;
+          avatarEl.style.display = "block";
+        }
+        if (authBtnLabel) authBtnLabel.textContent = currentGoogleUser.displayName || currentGoogleUser.email.split("@")[0];
+        if (authDot) authDot.classList.add("online");
+        const se = document.getElementById("schedEmailInput");
+        if (se && !se.value) se.value = currentGoogleUser.email;
+      } else {
+        if (chip) chip.style.display = "none";
+        if (btn) btn.style.display = "inline-flex";
+      }
+    }
+
+    function loadScriptOnce(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function ensureFirebaseAuth() {
+      if (!FIREBASE_AUTH_CONFIG.apiKey) return null;
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+      await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js");
+      if (!window.firebase.apps.length) {
+        window.firebase.initializeApp(FIREBASE_AUTH_CONFIG);
+      }
+      return window.firebase.auth();
+    }
+
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      if (!FIREBASE_AUTH_CONFIG.apiKey) {
+        showToast("Cần bật Google Sign-In và dán apiKey trong FIREBASE_AUTH_CONFIG.");
+        return;
+      }
+      try {
+        const auth = await ensureFirebaseAuth();
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        const res = await auth.signInWithPopup(provider);
+        currentGoogleUser = res.user;
+        updateGoogleAuthUI();
+        syncLeaderboardProfile(activeStudySetName || "Tự học");
+        renderLeaderboard();
+        renderSchedules();
+        showToast(`Đã đăng nhập: ${res.user.email}`);
+      } catch (err) {
+        showToast("Không thể đăng nhập Google: " + (err && err.message ? err.message : "Thử lại sau."));
+      }
+    });
+
+    document.getElementById("googleSignOutBtn").addEventListener("click", async () => {
+      try {
+        const auth = await ensureFirebaseAuth();
+        if (auth) await auth.signOut();
+      } catch (e) {}
+      currentGoogleUser = null;
+      updateGoogleAuthUI();
+      updateAuthUI();
+      showToast("Đã đăng xuất Google.");
+    });
+
+    // Save optional Gmail in local auth form too
+    const _authFormEl = document.getElementById("authForm");
+    if (_authFormEl) {
+      _authFormEl.addEventListener("submit", () => {
+        const emailVal = (document.getElementById("authEmailInput").value || "").trim();
+        if (emailVal) {
+          setTimeout(() => {
+            if (currentUser) {
+              currentUser.email = emailVal;
+              try { localStorage.setItem("swg_current_user_v1", JSON.stringify(currentUser)); } catch (e) {}
+            }
+            const se = document.getElementById("schedEmailInput");
+            if (se && !se.value) se.value = emailVal;
+          }, 50);
+        }
+      });
+    }
+
+    // ============================================================
     // 21. SYNC ADMIN CONTROLS (THÔNG BÁO, KHÓA BẢNG ĐIỂM, KHO ĐỀ CHUNG)
     // ============================================================
-    let isLeaderboardLocked = false;
-    const FB_ROOT_URL = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
-
     async function syncAdminControls() {
       try {
         const [annRes, setRes, sharedRes] = await Promise.all([
@@ -6191,7 +6983,7 @@ ${examText}`;
           isLeaderboardLocked = !!(settings && settings.leaderboardLocked);
         }
 
-        // Shared online study sets
+        // Shared online study sets (ADMIN-ASSIGNED → +2 điểm mỗi câu đúng 1 lần)
         if (sharedRes && sharedRes.ok) {
           const sharedData = await sharedRes.json();
           const wrap = document.getElementById("onlineSharedSetsWrap");
@@ -6208,7 +7000,7 @@ ${examText}`;
               card.className = "saved-set-card";
               card.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                  <span class="note-subject" style="background:var(--ok-bg); color:var(--ok); border-color:var(--ok);">ONLINE</span>
+                  <span class="note-subject" style="background:var(--ok-bg); color:var(--ok); border-color:var(--ok);">ADMIN · +2đ/CÂU</span>
                 </div>
                 <h5>${escapeHtml(setObj.name || "Bộ đề chung")}</h5>
                 <div class="saved-set-meta">${mcLen} TN · ${tfLen} Đ/S · ${thLen} Lý thuyết</div>
@@ -6219,13 +7011,14 @@ ${examText}`;
               `;
               const btns = card.querySelectorAll("button");
               btns[0].addEventListener("click", () => {
-                loadStudySetIntoMemory(setObj);
+                isCurrentSetFromAdmin = true;
+                loadStudySetIntoMemory(Object.assign({}, setObj, { isAdminSet: true }));
                 openFocusMode();
               });
               btns[1].addEventListener("click", () => {
                 const sets = loadSavedSets();
                 if (!sets.some((s) => s.id === setObj.id)) {
-                  sets.unshift(setObj);
+                  sets.unshift(Object.assign({}, setObj, { isAdminSet: true }));
                   persistSavedSets(sets);
                   renderSavedSets();
                 }
@@ -6242,15 +7035,11 @@ ${examText}`;
       }
     }
 
-    // Wrap recordScoreToLeaderboard to respect admin lock
-    const _origRecordScore = recordScoreToLeaderboard;
-    recordScoreToLeaderboard = async function(scoreTen, correct, total, elapsedSec) {
-      if (isLeaderboardLocked) {
-        showToast("Bảng xếp hạng đang tạm khóa bởi Admin — điểm chỉ lưu cục bộ trên máy.");
-        updateStudyStreak();
-        return;
-      }
-      return _origRecordScore(scoreTen, correct, total, elapsedSec);
+    // Track isCurrentSetFromAdmin when loading any set
+    const _origLoadStudySet = loadStudySetIntoMemory;
+    loadStudySetIntoMemory = function(setObj) {
+      isCurrentSetFromAdmin = !!(setObj && setObj.isAdminSet);
+      return _origLoadStudySet(setObj);
     };
 
     // ============================================================
@@ -6259,9 +7048,13 @@ ${examText}`;
     initCosmos();
     syncAdminControls();
     updateAuthUI();
+    updateGoogleAuthUI();
     updateSoundUI();
     renderSavedSets();
     renderParsedTheoryEditor();
+    renderDailyQuests();
+    renderSchedules();
+    renderPomoUI();
     renderLeaderboard();
     initScrollUI();
     renderQuiz();
