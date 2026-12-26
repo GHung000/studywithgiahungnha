@@ -5896,7 +5896,7 @@ ${examText}`;
       });
     }
 
-    document.getElementById("addTheoryCardBtn").addEventListener("click", () => {
+    document.getElementById("addTheoryCardBtn")?.addEventListener("click", () => {
       if (!customTheoryData) customTheoryData = [];
       customTheoryData.push({
         id: `ct_${Date.now()}`,
@@ -5908,7 +5908,7 @@ ${examText}`;
       renderParsedTheoryEditor();
     });
 
-    document.getElementById("extractTheoryLocalBtn").addEventListener("click", () => {
+    document.getElementById("extractTheoryLocalBtn")?.addEventListener("click", () => {
       const examText = document.getElementById("examEditor").value.trim();
       if (!examText) {
         showToast("Hãy tải file hoặc dán nội dung đề trước khi trích xuất lý thuyết.");
