@@ -6364,7 +6364,9 @@ ${examText}`;
 
       document.getElementById("focusQuizPrevBtn").disabled = focusMcqIdx === 0;
       document.getElementById("focusQuizNextBtn").textContent =
-        focusMcqIdx === focusMcqPool.length - 1 ? "Hoàn thành & Chấm điểm ✓" : "Câu tiếp theo →";
+        focusMcqIdx === focusMcqPool.length - 1
+          ? (focusTfPool.length > 0 ? "Sang phần Đúng/Sai →" : "Hoàn thành & Chấm điểm ✓")
+          : "Câu tiếp theo →";
     }
 
     document.getElementById("focusQuizPrevBtn").addEventListener("click", () => {
@@ -6374,6 +6376,11 @@ ${examText}`;
       if (focusMcqIdx < focusMcqPool.length - 1) {
         focusMcqIdx++;
         renderFocusQuiz();
+      } else if (focusTfPool.length > 0) {
+        focusTfIdx = 0;
+        switchFocusTab("truefalse");
+        renderFocusTf();
+        showToast("Đã hết phần Trắc nghiệm — tự động chuyển sang phần Đúng/Sai!");
       } else {
         showFocusResults();
       }
@@ -8338,15 +8345,21 @@ Yêu cầu:
     function updateShuffleExamUI() {
       const sb = document.getElementById("focusShuffleToggle");
       const eb = document.getElementById("focusExamModeToggle");
+      const em = document.getElementById("focusExamMinutes");
       const tb = document.getElementById("focusTimerBadge");
+      const tabsBar = document.querySelector(".focus-nav-tabs");
+      if (tabsBar) tabsBar.style.display = isExamMode ? "none" : "";
       if (sb) {
+        sb.style.display = isExamMode ? "none" : "";
         sb.textContent = isExamMode ? "⇄ Xáo trộn: LUÔN BẬT" : (isShuffleEnabled ? "⇄ Xáo trộn: BẬT" : "⇄ Xáo trộn: TẮT");
         sb.classList.toggle("active", isShuffleEnabled || isExamMode);
       }
       if (eb) {
+        eb.style.display = isExamMode ? "none" : "";
         eb.textContent = isExamMode ? "◷ Thi thử (Đang chạy)" : "◷ Ôn tập";
         eb.classList.toggle("active", isExamMode);
       }
+      if (em) em.style.display = isExamMode ? "none" : "";
       if (tb) tb.classList.toggle("exam-timer-pill", isExamMode);
     }
 
