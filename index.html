@@ -2985,6 +2985,7 @@
                 <span class="field-label">Đáp án chuẩn (một dòng duy nhất · chỉnh sửa được)</span>
                 <div class="mini-btn-row">
                   <button type="button" class="mini-btn" id="copyAnswerLineBtn">Sao chép 1 dòng</button>
+                  <button type="button" class="mini-btn" id="clearAnswerLineBtn">Xóa nhanh</button>
                 </div>
               </div>
               <input
@@ -3047,12 +3048,12 @@
               <div class="field-label-row" style="margin-top: 0;">
                 <span class="field-label" id="parsedQuestionsTitle">Câu hỏi đã tách từ file (có thể sửa trực tiếp)</span>
                 <div class="mini-btn-row">
-                  <button type="button" class="mini-btn" id="toggleParsedCollapseBtn">▲ Thu gọn câu hỏi</button>
+                  <button type="button" class="mini-btn" id="toggleParsedCollapseBtn">▼ Mở rộng câu hỏi</button>
                   <button type="button" class="mini-btn" id="applyToMcqBtn">Mở làm Trắc nghiệm →</button>
                   <button type="button" class="mini-btn" id="applyToTfBtn">Mở làm Đúng / Sai →</button>
                 </div>
               </div>
-              <div id="parsedQuestionsBody">
+              <div id="parsedQuestionsBody" style="display: none;">
                 <div style="font-size: 0.8rem; color: var(--ink-muted); margin-bottom: 10px;">
                   Sửa trực tiếp nội dung câu hỏi, 4 đáp án A/B/C/D hoặc đáp án đúng ngay bên dưới — mọi thay đổi sẽ cập nhật thẳng sang màn hình học.
                 </div>
@@ -5061,7 +5062,7 @@ ${examText}`;
 
     document.getElementById("parseToQuizBtn").addEventListener("click", () => parseExamAndPush(false));
 
-    let parsedQuestionsCollapsed = false;
+    let parsedQuestionsCollapsed = true;
     document.getElementById("toggleParsedCollapseBtn").addEventListener("click", (e) => {
       parsedQuestionsCollapsed = !parsedQuestionsCollapsed;
       const bodyEl = document.getElementById("parsedQuestionsBody");
@@ -5070,6 +5071,16 @@ ${examText}`;
     });
     document.getElementById("applyToMcqBtn").addEventListener("click", () => { openFocusMode(); switchFocusTab("quiz"); });
     document.getElementById("applyToTfBtn").addEventListener("click", () => { openFocusMode(); switchFocusTab("truefalse"); });
+
+    document.getElementById("clearAnswerLineBtn").addEventListener("click", () => {
+      const inp = document.getElementById("answerLineInput");
+      if (!inp) return;
+      inp.value = "";
+      inp.focus();
+      const st = document.getElementById("answerBindStatus");
+      if (st) st.textContent = "Đã xóa dòng đáp án — bạn có thể dán đáp án mới ngay.";
+      showToast("Đã xóa nhanh ô đáp án 1 dòng.");
+    });
 
     function parseAndRenderAnswers() {
       const raw = normalizeSingleLine(document.getElementById("answerLineInput").value);
@@ -6618,8 +6629,8 @@ ${examText}`;
             <div class="quest-meta">${prog}/${def.target} · Thưởng +${def.reward} điểm</div>
           </div>
           <div class="quest-bar"><span style="width:${pct}%"></span></div>
-          <button type="button" class="mini-btn" ${claimed || !done ? "disabled" : ""} style="${done && !claimed ? "background:var(--ink); color:#fff;" : ""}">
-            ${claimed ? "Đã nhận thưởng" : (done ? `Nhận +${def.reward} điểm` : "Đang thực hiện")}
+          <button type="button" class="mini-btn" ${claimed ? "disabled" : ""} style="${done && !claimed ? "background:var(--ink); color:#fff;" : "cursor:pointer;"}">
+            ${claimed ? "Đã nhận thưởng" : (done ? `Nhận +${def.reward} điểm` : "Đang thực hiện ↗")}
           </button>
         `;
         const btn = card.querySelector("button");
@@ -6631,6 +6642,23 @@ ${examText}`;
             saveDailyQuests(latest);
             addPoints(def.reward, `Hoàn thành nhiệm vụ: ${def.title}`);
             renderDailyQuests();
+          });
+        } else if (!done && !claimed) {
+          btn.addEventListener("click", () => {
+            let target = null;
+            if (def.id === "adminCorrect") {
+              const wrap = document.getElementById("onlineSharedSetsWrap");
+              target = (wrap && wrap.style.display !== "none") ? wrap : document.getElementById("luyen-tap");
+            } else if (def.id === "pomodoroDone") {
+              target = document.getElementById("pomoClockDisplay");
+            } else if (def.id === "scheduleAdded") {
+              target = document.getElementById("scheduleForm");
+              setTimeout(() => {
+                const ti = document.getElementById("schedTitleInput");
+                if (ti) ti.focus({ preventScroll: true });
+              }, 550);
+            }
+            if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
           });
         }
         grid.appendChild(card);
