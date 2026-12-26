@@ -2949,7 +2949,7 @@
           </div>
 
           <div class="field-label-row" style="margin-top:0;">
-            <span class="field-label" id="lbModeBadge">Bảng xếp hạng cục bộ (trên thiết bị)</span>
+            <span class="field-label" id="lbModeBadge">Bảng xếp hạng ONLINE (đang kết nối...)</span>
             <div class="mini-btn-row">
               <button type="button" class="mini-btn" id="refreshLbBtn">Làm mới bảng</button>
               <button type="button" class="mini-btn" id="clearLocalLbBtn">Xóa lịch sử máy</button>
@@ -5941,8 +5941,10 @@ ${examText}`;
     const LB_URL_KEY = "swg_online_lb_url_v1";
     const STREAK_KEY = "swg_streak_v1";
 
+    const DEFAULT_ONLINE_LB_URL = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app/leaderboard.json";
+
     function getOnlineLbUrl() {
-      try { return localStorage.getItem(LB_URL_KEY) || ""; } catch (e) { return ""; }
+      try { return localStorage.getItem(LB_URL_KEY) || DEFAULT_ONLINE_LB_URL; } catch (e) { return DEFAULT_ONLINE_LB_URL; }
     }
 
     function loadLocalLeaderboard() {
