@@ -2501,6 +2501,8 @@
     </div>
   </header>
 
+  <div id="adminAnnouncementBar" style="display:none; background:#111111; color:#faf9f5; padding:10px 18px; text-align:center; font-size:0.88rem; font-weight:600; border-bottom:1.5px solid #111111; position:relative; z-index:90;"></div>
+
   <main id="top">
     <!-- ============================================================
          HERO SECTION
@@ -2911,6 +2913,10 @@
                 </div>
               </div>
               <div class="saved-sets-grid" id="savedSetsGrid"></div>
+              <div id="onlineSharedSetsWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
+                <div class="field-label" style="margin-bottom:8px;">✦ Bộ đề chung Online (từ Admin)</div>
+                <div class="saved-sets-grid" id="onlineSharedSetsGrid"></div>
+              </div>
             </div>
 
           </div>
@@ -6154,9 +6160,104 @@ ${examText}`;
     };
 
     // ============================================================
+    // 21. SYNC ADMIN CONTROLS (THÔNG BÁO, KHÓA BẢNG ĐIỂM, KHO ĐỀ CHUNG)
+    // ============================================================
+    let isLeaderboardLocked = false;
+    const FB_ROOT_URL = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+    async function syncAdminControls() {
+      try {
+        const [annRes, setRes, sharedRes] = await Promise.all([
+          fetch(`${FB_ROOT_URL}/announcement.json`).catch(() => null),
+          fetch(`${FB_ROOT_URL}/settings.json`).catch(() => null),
+          fetch(`${FB_ROOT_URL}/shared_sets.json`).catch(() => null)
+        ]);
+
+        // Announcement banner
+        if (annRes && annRes.ok) {
+          const ann = await annRes.json();
+          const bar = document.getElementById("adminAnnouncementBar");
+          if (bar && ann && ann.enabled && (ann.title || ann.text)) {
+            bar.textContent = `${ann.title ? ann.title + ": " : ""}${ann.text || ""}`;
+            bar.style.display = "block";
+          } else if (bar) {
+            bar.style.display = "none";
+          }
+        }
+
+        // Leaderboard lock setting
+        if (setRes && setRes.ok) {
+          const settings = await setRes.json();
+          isLeaderboardLocked = !!(settings && settings.leaderboardLocked);
+        }
+
+        // Shared online study sets
+        if (sharedRes && sharedRes.ok) {
+          const sharedData = await sharedRes.json();
+          const wrap = document.getElementById("onlineSharedSetsWrap");
+          const grid = document.getElementById("onlineSharedSetsGrid");
+          const entries = sharedData && typeof sharedData === "object" ? Object.values(sharedData).filter((x) => x && typeof x === "object") : [];
+          if (wrap && grid && entries.length > 0) {
+            wrap.style.display = "block";
+            grid.innerHTML = "";
+            entries.forEach((setObj) => {
+              const mcLen = (setObj.mcqs || []).length;
+              const tfLen = (setObj.tfs || []).length;
+              const thLen = (setObj.theory || []).length;
+              const card = document.createElement("div");
+              card.className = "saved-set-card";
+              card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                  <span class="note-subject" style="background:var(--ok-bg); color:var(--ok); border-color:var(--ok);">ONLINE</span>
+                </div>
+                <h5>${escapeHtml(setObj.name || "Bộ đề chung")}</h5>
+                <div class="saved-set-meta">${mcLen} TN · ${tfLen} Đ/S · ${thLen} Lý thuyết</div>
+                <div class="saved-set-actions">
+                  <button type="button" class="mini-btn" style="background:var(--ink); color:#fff;">Bắt đầu học</button>
+                  <button type="button" class="mini-btn">Lưu về máy</button>
+                </div>
+              `;
+              const btns = card.querySelectorAll("button");
+              btns[0].addEventListener("click", () => {
+                loadStudySetIntoMemory(setObj);
+                openFocusMode();
+              });
+              btns[1].addEventListener("click", () => {
+                const sets = loadSavedSets();
+                if (!sets.some((s) => s.id === setObj.id)) {
+                  sets.unshift(setObj);
+                  persistSavedSets(sets);
+                  renderSavedSets();
+                }
+                showToast(`Đã lưu "${setObj.name}" về máy!`);
+              });
+              grid.appendChild(card);
+            });
+          } else if (wrap) {
+            wrap.style.display = "none";
+          }
+        }
+      } catch (e) {
+        // Fail silently when offline
+      }
+    }
+
+    // Wrap recordScoreToLeaderboard to respect admin lock
+    const _origRecordScore = recordScoreToLeaderboard;
+    recordScoreToLeaderboard = async function(scoreTen, correct, total, elapsedSec) {
+      if (isLeaderboardLocked) {
+        showToast("Bảng xếp hạng đang tạm khóa bởi Admin — điểm chỉ lưu cục bộ trên máy.");
+        updateStudyStreak();
+        return;
+      }
+      return _origRecordScore(scoreTen, correct, total, elapsedSec);
+    };
+
+    // ============================================================
     // INIT
     // ============================================================
     initCosmos();
+    syncAdminControls();
     updateAuthUI();
     updateSoundUI();
     renderSavedSets();
