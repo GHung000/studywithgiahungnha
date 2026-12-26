@@ -2956,6 +2956,10 @@
             <span>⚙</span>
             <span>Cài đặt</span>
           </button>
+          <button type="button" class="auth-btn" id="openFeedbackBtn" title="Gửi góp ý hoặc báo lỗi cho Admin">
+            <span>✉</span>
+            <span>Góp ý</span>
+          </button>
           <button type="button" class="auth-btn" id="navSoundBtn" title="Bật/Tắt nhạc nền & âm thanh">
             <span id="navSoundIcon">♪</span>
             <span id="navSoundLabel">Tắt tiếng</span>
@@ -3010,7 +3014,7 @@
             <p class="hero-desc">
               <strong>STUDY WITH GIAHUNG</strong> là góc tự học tối giản dành cho học sinh:
               rèn phản xạ với <strong>trắc nghiệm</strong>, câu hỏi <strong>đúng / sai</strong>, và nắm chắc
-              <strong>lý thuyết trọng tâm</strong> trong một không gian tĩnh tại mang đậm nét đẹp Việt Nam.
+              <strong>flashcard tự tạo</strong> trong một không gian tĩnh tại mang đậm nét đẹp Việt Nam.
             </p>
             <div class="hero-cta-row">
               <a href="#luyen-tap" class="btn btn-primary glass-sweep">
@@ -3026,7 +3030,7 @@
             <div class="hero-stamps">
               <span class="stamp-pill">✦ Trắc nghiệm 4 lựa chọn</span>
               <span class="stamp-pill">✦ Câu hỏi Đúng / Sai</span>
-              <span class="stamp-pill">✦ Lý thuyết trọng tâm</span>
+              <span class="stamp-pill">✦ Flashcard tự tạo</span>
             </div>
           </div>
 
@@ -3162,7 +3166,7 @@
           <h2>Tải file đề lên, gán đáp án và bắt đầu học ngay.</h2>
           <p>
             Hỗ trợ Word (<code>.docx</code>), PDF (<code>.pdf</code>), Text hoặc dán trực tiếp. Sau khi lưu hoặc tách câu hỏi,
-            bấm <strong>Bắt đầu học</strong> để mở màn hình học tập tập trung (Trắc nghiệm, Đúng/Sai, Lý thuyết trọng tâm).
+            bấm <strong>Bắt đầu học</strong> để mở màn hình học tập tập trung (Trắc nghiệm, Đúng/Sai, Flashcard tự tạo).
           </p>
         </div>
 
@@ -3320,7 +3324,6 @@
             <div class="field-label-row">
               <span class="field-label">Nội dung đề thi (có thể chỉnh sửa trực tiếp)</span>
               <div class="mini-btn-row">
-                <button type="button" class="mini-btn" id="loadSampleExamBtn">Nạp đề mẫu</button>
                 <button type="button" class="mini-btn" id="togglePromptBtn">Xem Prompt 8 bước</button>
                 <button type="button" class="mini-btn" id="clearExamBtn">Xóa nội dung</button>
               </div>
@@ -3375,15 +3378,6 @@
                   Sửa trực tiếp nội dung câu hỏi, 4 đáp án A/B/C/D hoặc đáp án đúng ngay bên dưới — mọi thay đổi sẽ cập nhật thẳng sang màn hình học.
                 </div>
                 <div class="parsed-q-editor" id="parsedQuestionsEditor"></div>
-
-                <div class="field-label-row" style="margin-top: 18px; padding-top: 14px; border-top: 1.5px dashed var(--ink);">
-                  <span class="field-label">Lý thuyết trọng tâm từ file đã tải lên</span>
-                  <div class="mini-btn-row">
-                    <button type="button" class="mini-btn" id="extractTheoryLocalBtn">Trích xuất từ file</button>
-                    <button type="button" class="mini-btn" id="addTheoryCardBtn">+ Thêm ý nhớ</button>
-                  </div>
-                </div>
-                <div class="parsed-q-editor" id="parsedTheoryEditor"></div>
               </div>
             </div>
 
@@ -3599,7 +3593,7 @@
             <h2>Sẵn sàng biến mỗi buổi tối ôn bài thành một quỹ đạo rõ ràng?</h2>
             <p>
               Để lại email hoặc tên lớp của bạn để lưu lộ trình ôn tập mẫu của <strong>STUDY WITH GIAHUNG</strong>
-              (bộ đề trắc nghiệm, câu hỏi đúng/sai và sổ tay lý thuyết trọng tâm).
+              (bộ đề trắc nghiệm, câu hỏi đúng/sai và flashcard tự tạo).
             </p>
             <form class="cta-form" id="ctaForm">
               <input
@@ -3822,7 +3816,7 @@
       <span class="eyebrow" style="font-size: 0.7rem; padding: 4px 10px;">Tài khoản & Thiết bị</span>
       <h3 class="font-serif" id="authModalTitle" style="margin: 12px 0 6px; font-size: 1.55rem;">Đăng nhập học sinh</h3>
       <p style="margin: 0; font-size: 0.88rem; color: var(--ink-soft);">
-        Hệ thống tự ghi nhớ ID máy để lưu riêng các bộ đề, tiến độ và phần lý thuyết của bạn.
+        Hệ thống tự ghi nhớ ID máy để lưu riêng các bộ đề, tiến độ và flashcard tự tạo của bạn.
       </p>
 
       <div class="device-id-box">
@@ -3952,9 +3946,45 @@
         <input type="checkbox" id="setShowGridBtn" checked />
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
-        <button type="button" class="btn btn-primary" id="saveUserSettingsBtn" style="padding:9px 18px;">Lưu cài đặt</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
+        <span class="font-mono" id="settingsAutoSaveStatus" style="font-size:0.74rem; color:#1f6f3d;">✓ Mọi thay đổi được tự động lưu</span>
+        <button type="button" class="btn btn-primary" id="saveUserSettingsBtn" style="padding:9px 18px;">Đóng</button>
       </div>
+    </div>
+  </div>
+
+  <!-- FEEDBACK / SUGGESTION MODAL -->
+  <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle">
+    <div class="modal-card" style="max-width:460px;">
+      <button type="button" class="modal-close" id="closeFeedbackModalBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Góp ý &amp; Báo lỗi</span>
+      <h3 class="font-serif" id="feedbackModalTitle" style="margin:10px 0 8px; font-size:1.45rem;">Gửi góp ý cho Admin</h3>
+      <p style="font-size:0.86rem; color:var(--ink-muted); margin:0 0 12px;">
+        Ý kiến đóng góp hoặc báo lỗi câu hỏi của bạn sẽ được gửi thẳng về trang quản trị để cải thiện web tốt hơn.
+      </p>
+      <form id="feedbackForm">
+        <div class="setting-row" style="padding:6px 0;">
+          <span><strong>Loại phản hồi</strong></span>
+          <select id="fbTypeSelect" class="studio-input" style="width:auto; padding:6px 10px;">
+            <option value="Góp ý tính năng">Góp ý tính năng</option>
+            <option value="Báo lỗi câu hỏi">Báo lỗi câu hỏi</option>
+            <option value="Báo lỗi giao diện / web">Báo lỗi giao diện / web</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <div style="margin-top:8px;">
+          <label class="font-mono" for="fbSenderInput" style="font-size:0.74rem; color:var(--ink-muted);">TÊN / GMAIL CỦA BẠN (tùy chọn)</label>
+          <input type="text" id="fbSenderInput" class="studio-input" placeholder="VD: Gia Hưng (hoặc để trống gửi ẩn danh)" style="margin-top:4px; width:100%;" />
+        </div>
+        <div style="margin-top:10px;">
+          <label class="font-mono" for="fbMessageInput" style="font-size:0.74rem; color:var(--ink-muted);">NỘI DUNG GÓP Ý *</label>
+          <textarea id="fbMessageInput" class="studio-textarea" required maxlength="800" style="min-height:110px; margin-top:4px; font-size:0.88rem;" placeholder="Mô tả ý tưởng, tính năng bạn muốn thêm hoặc lỗi bạn gặp phải..."></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+          <button type="button" class="btn btn-secondary" id="cancelFeedbackBtn" style="padding:9px 16px;">Hủy</button>
+          <button type="submit" class="btn btn-primary" id="submitFeedbackBtn" style="padding:9px 18px;">Gửi góp ý</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3997,7 +4027,6 @@
       <div class="focus-nav-tabs" role="tablist" aria-label="Chế độ học tập trung">
         <button type="button" class="focus-tab-btn" data-focus-tab="truefalse">Học Đúng/Sai</button>
         <button type="button" class="focus-tab-btn active" data-focus-tab="quiz">Học Trắc Nghiệm</button>
-        <button type="button" class="focus-tab-btn" data-focus-tab="theory">Lý Thuyết Trọng Tâm</button>
         <button type="button" class="focus-tab-btn" data-focus-tab="flashcard">Flashcard</button>
       </div>
 
@@ -4087,21 +4116,21 @@
         </div>
       </div>
 
-      <!-- Focus View: Flashcard (#1) -->
+      <!-- Focus View: Custom Flashcard (#1) -->
       <div class="glass-card focus-card" id="focusViewFlashcard" style="display:none;">
         <div class="question-meta">
-          <span>FLASHCARD LÝ THUYẾT</span>
-          <span id="fcCounter">Thẻ 1 / 1</span>
+          <span>FLASHCARD TỰ TẠO</span>
+          <span id="fcCounter">Thẻ 0 / 0</span>
         </div>
         <div class="flashcard-wrap">
           <div class="flashcard-inner" id="flashcardInner" title="Bấm hoặc nhấn Space để lật thẻ">
             <div class="flashcard-face">
               <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT TRƯỚC (bấm để lật)</div>
-              <h3 class="font-serif" id="fcFront" style="margin:0; font-size:1.35rem;">Chưa có thẻ lý thuyết</h3>
+              <h3 class="font-serif" id="fcFront" style="margin:0; font-size:1.35rem;">Chưa có thẻ Flashcard tự tạo</h3>
             </div>
             <div class="flashcard-face flashcard-back">
               <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT SAU</div>
-              <p id="fcBack" style="margin:0; font-size:0.98rem; line-height:1.55;">...</p>
+              <p id="fcBack" style="margin:0; font-size:0.98rem; line-height:1.55; white-space:pre-wrap;">Hãy bấm nút bên dưới để tải file text hoặc dán nội dung theo mẫu Mặt trước / Mặt sau.</p>
               <div id="fcFormula" class="font-mono" style="margin-top:10px; font-size:0.82rem; font-weight:700;"></div>
             </div>
           </div>
@@ -4111,10 +4140,33 @@
           <button type="button" class="btn btn-secondary" id="fcFlipBtn" style="padding:10px 18px; font-size:0.88rem;">Lật thẻ (Space)</button>
           <button type="button" class="btn btn-primary" id="fcNextBtn" style="padding:10px 18px; font-size:0.88rem;">Thẻ tiếp →</button>
         </div>
+
+        <!-- Custom Flashcard Creator & Text Upload -->
+        <div style="margin-top:18px; padding-top:14px; border-top:1.5px dashed var(--ink);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <strong class="font-mono" style="font-size:0.8rem;">TẠO / NHẬP BỘ FLASHCARD RIÊNG</strong>
+            <div class="mini-btn-row" style="gap:6px;">
+              <input type="file" id="fcFileInput" accept=".txt,.md,text/plain" style="display:none;" />
+              <button type="button" class="mini-btn" id="fcUploadFileBtn">↑ Tải file text (.txt)</button>
+              <button type="button" class="mini-btn" id="fcCopyPromptBtn">⧉ Sao chép Prompt</button>
+              <button type="button" class="mini-btn" id="fcToggleCreatorBtn">▼ Mở khung nhập</button>
+            </div>
+          </div>
+          <div id="fcCreatorPanel" style="display:none;">
+            <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:6px; line-height:1.5;">
+              Định dạng nhận dạng tự động: <code>Mặt trước: ...</code> / <code>Mặt sau: ...</code> (hoặc <code>Front: / Back:</code>, <code>Q: / A:</code>, mỗi thẻ cách nhau 1 dòng trống hoặc <code>---</code>).
+            </div>
+            <textarea id="fcRawInput" class="studio-textarea" style="min-height:130px; font-size:0.84rem;" placeholder="Ví dụ:&#10;Mặt trước: Đạo hàm của x² là gì?&#10;Mặt sau: 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong hệ SI?&#10;Mặt sau: Newton (N)"></textarea>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <button type="button" class="mini-btn" id="fcClearBtn" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa bộ thẻ</button>
+              <button type="button" class="btn btn-primary" id="fcParseSaveBtn" style="padding:8px 16px; font-size:0.84rem;">Tạo &amp; Lưu Flashcard</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Focus View: Key Theory -->
-      <div class="glass-card focus-card" id="focusViewTheory" style="display:none;">
+      <!-- Key Theory removed -->
+      <div class="glass-card focus-card" id="focusViewTheory" style="display:none !important;">
         <div class="question-meta">
           <span>LÝ THUYẾT TRỌNG TÂM</span>
           <span id="focusTheoryCount">0 thẻ</span>
@@ -4151,7 +4203,6 @@
         <div style="display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top:20px;">
           <button type="button" class="btn btn-primary" id="retryWrongBtn" style="padding: 12px 22px;">Làm Lại Câu Sai</button>
           <button type="button" class="btn btn-secondary" id="restartDeckBtn" style="padding: 12px 22px;">Học Lại Đề</button>
-          <button type="button" class="btn btn-secondary" id="resultReviewTheoryBtn" style="padding: 12px 20px;">Lý Thuyết Trọng Tâm</button>
           <button type="button" class="btn btn-secondary" id="resultViewLbBtn" style="padding: 12px 20px;">Bảng xếp hạng</button>
         </div>
       </div>
@@ -5055,7 +5106,7 @@ Yêu cầu trả lời:
       showToast("Đã xóa nội dung đề và ảnh đính kèm.");
     });
 
-    document.getElementById("loadSampleExamBtn").addEventListener("click", () => {
+    document.getElementById("loadSampleExamBtn")?.addEventListener("click", () => {
       document.getElementById("examEditor").value =
 `Câu 1: Đạo hàm của hàm số y = x² + 4x là:
 A. 2x + 4
@@ -6396,7 +6447,7 @@ ${examText}`;
       showToast("Đã bắt đầu Học Lại Đề từ đầu!");
     });
 
-    document.getElementById("resultReviewTheoryBtn").addEventListener("click", () => {
+    document.getElementById("resultReviewTheoryBtn")?.addEventListener("click", () => {
       switchFocusTab("theory");
     });
 
@@ -6521,14 +6572,24 @@ ${examText}`;
       return `${m}:${s}`;
     }
 
-    function startFocusTimer() {
+    function startFocusTimer(resetElapsed = true) {
       stopFocusTimer();
-      focusElapsedSec = 0;
+      if (typeof stopExamCountdown === "function") stopExamCountdown();
+      if (typeof isExamMode !== "undefined" && isExamMode) return;
+      if (resetElapsed) focusElapsedSec = 0;
       const badge = document.getElementById("focusTimerBadge");
-      if (badge) badge.textContent = "⏱ 00:00";
+      if (badge) {
+        badge.classList.remove("exam-timer-pill");
+        badge.textContent = `⏱ ${formatMMSS(focusElapsedSec)}`;
+      }
       focusTimerInterval = setInterval(() => {
+        if (typeof isExamMode !== "undefined" && isExamMode) {
+          stopFocusTimer();
+          return;
+        }
         focusElapsedSec++;
-        if (badge) badge.textContent = `⏱ ${formatMMSS(focusElapsedSec)}`;
+        const b = document.getElementById("focusTimerBadge");
+        if (b) b.textContent = `⏱ ${formatMMSS(focusElapsedSec)}`;
       }, 1000);
     }
 
@@ -6610,6 +6671,9 @@ ${examText}`;
     closeFocusMode = function() {
       clearAutoCountdown();
       stopFocusTimer();
+      if (typeof stopExamCountdown === "function") stopExamCountdown();
+      if (typeof isExamMode !== "undefined") { isExamMode = false; }
+      if (typeof updateShuffleExamUI === "function") updateShuffleExamUI();
       _origCloseFocusMode();
     };
 
@@ -7733,16 +7797,13 @@ ${examText}`;
     document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
     document.getElementById("closeSettingsModalBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
     settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
-    document.getElementById("setVolumeRange").addEventListener("input", (e) => {
-      document.getElementById("setVolumeVal").textContent = `${e.target.value}%`;
-      if (ambientGainNode) ambientGainNode.gain.value = (Number(e.target.value) / 100) * 0.25;
-    });
-    document.getElementById("saveUserSettingsBtn").addEventListener("click", () => {
+    function persistCurrentSettingsFromModal(isSoundTypeChange = false) {
+      const prevSound = userPrefs.soundType;
       userPrefs = {
         theme: document.getElementById("setThemeSelect").value,
         autoTheme: document.getElementById("setAutoTheme").checked,
         soundType: document.getElementById("setSoundType").value,
-        volume: Number(document.getElementById("setVolumeRange").value) || 45,
+        volume: Math.max(0, Math.min(100, Number(document.getElementById("setVolumeRange").value))),
         showGoal: document.getElementById("setShowGoal").checked,
         examName: document.getElementById("setExamName").value.trim() || "Kỳ thi sắp tới",
         examDate: document.getElementById("setExamDate").value,
@@ -7752,9 +7813,44 @@ ${examText}`;
       };
       saveUserPrefs(userPrefs);
       applyLayoutPrefs();
-      if (ambientRunning) { stopAmbientNoise(); startAmbientNoise(); }
+      if (ambientGainNode) {
+        ambientGainNode.gain.value = (Number(userPrefs.volume) / 100) * 0.25;
+      }
+      if ((isSoundTypeChange || prevSound !== userPrefs.soundType) && ambientRunning) {
+        stopAmbientNoise();
+        if (userPrefs.soundType !== "melody") startAmbientNoise();
+      }
+      const st = document.getElementById("settingsAutoSaveStatus");
+      if (st) {
+        st.textContent = "✓ Đã tự động lưu";
+        clearTimeout(window._swgSaveBadgeTimer);
+        window._swgSaveBadgeTimer = setTimeout(() => {
+          if (st) st.textContent = "✓ Mọi thay đổi được tự động lưu";
+        }, 1600);
+      }
+    }
+
+    document.getElementById("setVolumeRange").addEventListener("input", (e) => {
+      document.getElementById("setVolumeVal").textContent = `${e.target.value}%`;
+      persistCurrentSettingsFromModal(false);
+    });
+    [
+      "setThemeSelect", "setAutoTheme", "setSoundType",
+      "setShowGoal", "setExamName", "setExamDate",
+      "setGoalPoints", "setShowRival", "setShowGridBtn"
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const evt = (el.tagName === "INPUT" && (el.type === "text" || el.type === "number")) ? "input" : "change";
+      el.addEventListener(evt, () => persistCurrentSettingsFromModal(id === "setSoundType"));
+      if (evt !== "change") {
+        el.addEventListener("change", () => persistCurrentSettingsFromModal(id === "setSoundType"));
+      }
+    });
+    document.getElementById("saveUserSettingsBtn").addEventListener("click", () => {
+      persistCurrentSettingsFromModal(false);
       settingsModal.classList.remove("open");
-      showToast("Đã lưu cài đặt cá nhân!");
+      showToast("Đã tự động lưu cài đặt cá nhân!");
     });
 
     // Sound Library (#9): rain / cafe / white noise via Web Audio API
@@ -7898,13 +7994,69 @@ ${examText}`;
       } catch (e) { rw.style.display = "none"; }
     };
 
-    // Flashcard (#1)
+    // Flashcard tự tạo (#1) — upload text + Prompt Mặt trước / Mặt sau
+    const CUSTOM_FC_KEY = "swg_custom_flashcards_v1";
+    const FLASHCARD_PROMPT_TEMPLATE = `Hãy chuyển nội dung tài liệu tôi gửi thành bộ Flashcard ngắn gọn, dễ nhớ theo đúng định dạng sau (không thêm lời giải thích thừa):
+
+Mặt trước: [Câu hỏi / Thuật ngữ / Công thức cần nhớ]
+Mặt sau: [Đáp án / Giải thích ngắn gọn]
+
+Mặt trước: [Câu hỏi tiếp theo]
+Mặt sau: [Đáp án tương ứng]
+
+Yêu cầu:
+- Mỗi thẻ gồm đúng 2 dòng bắt đầu bằng "Mặt trước:" và "Mặt sau:".
+- Giữa hai thẻ cách nhau 1 dòng trống.
+- Giữ ngôn ngữ rõ ràng, súc tích.`;
+
     let fcIndex = 0;
     let fcFlipped = false;
-    function getFlashcardItems() {
-      const th = (customTheoryData && customTheoryData.length > 0) ? customTheoryData : (typeof theoryData !== "undefined" ? theoryData : []);
-      return th || [];
+
+    function loadCustomFlashcards() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_FC_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter((c) => c && (c.front || c.back)) : [];
+      } catch (e) { return []; }
     }
+
+    function saveCustomFlashcards(cards) {
+      try { localStorage.setItem(CUSTOM_FC_KEY, JSON.stringify(cards)); } catch (e) {}
+    }
+
+    function parseFlashcardsFromText(rawText) {
+      const text = (rawText || "").replace(/\r\n/g, "\n").trim();
+      if (!text) return [];
+      const cards = [];
+
+      // Method 1: Match labeled Mặt trước / Mặt sau (also Front/Back, Q/A, Câu/Đáp án)
+      const labelRegex = /(?:^|\n)\s*(?:\*\*)?(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu(?:\s*hỏi)?)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)\n\s*(?:\*\*)?(?:Mặt\s*sau|Mat\s*sau|Back|A|Đáp\s*án|Trả\s*lời)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)(?=(?:\n\s*(?:---+|\*\*(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu)|(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu(?:\s*hỏi)?)\s*[:\-–]))|$)/gi;
+      let m;
+      while ((m = labelRegex.exec(text)) !== null) {
+        const front = (m[1] || "").replace(/\n\s*$/g, "").trim();
+        const back = (m[2] || "").replace(/\n\s*---+$/g, "").trim();
+        if (front && back) cards.push({ front, back });
+      }
+      if (cards.length > 0) return cards;
+
+      // Method 2: Lines containing "::" or "|"
+      const lines = text.split("\n").map((l) => l.trim()).filter((l) => l && l !== "---");
+      lines.forEach((line) => {
+        const sep = line.includes("::") ? "::" : (line.includes("|") ? "|" : null);
+        if (sep) {
+          const idx = line.indexOf(sep);
+          const front = line.slice(0, idx).trim();
+          const back = line.slice(idx + sep.length).trim();
+          if (front && back) cards.push({ front, back });
+        }
+      });
+      return cards;
+    }
+
+    function getFlashcardItems() {
+      return loadCustomFlashcards();
+    }
+
     function renderFlashcard() {
       const list = getFlashcardItems();
       const inner = document.getElementById("flashcardInner");
@@ -7916,27 +8068,120 @@ ${examText}`;
       inner.classList.toggle("flipped", fcFlipped);
       if (!list.length) {
         counter.textContent = "Thẻ 0 / 0";
-        front.textContent = "Chưa có lý thuyết trọng tâm";
-        back.textContent = "Hãy tải file đề hoặc chọn bộ đề có mục Lý thuyết.";
-        form.textContent = "";
+        front.textContent = "Chưa có thẻ Flashcard tự tạo";
+        back.textContent = "Bấm \"↑ Tải file text (.txt)\" hoặc \"▼ Mở khung nhập\" bên dưới để thêm thẻ theo mẫu Mặt trước / Mặt sau.";
+        if (form) form.textContent = "";
         return;
       }
       if (fcIndex >= list.length) fcIndex = 0;
       if (fcIndex < 0) fcIndex = list.length - 1;
       const item = list[fcIndex];
       counter.textContent = `Thẻ ${fcIndex + 1} / ${list.length}`;
-      front.textContent = item.title || `Ý trọng tâm ${fcIndex + 1}`;
-      back.textContent = item.summary || item.content || "";
-      form.textContent = item.formula || "";
+      front.textContent = item.front || `Thẻ ${fcIndex + 1}`;
+      back.textContent = item.back || "";
+      if (form) form.textContent = "";
     }
+
     document.getElementById("flashcardInner").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
     document.getElementById("fcFlipBtn").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
     document.getElementById("fcPrevBtn").addEventListener("click", () => { fcIndex--; fcFlipped = false; renderFlashcard(); });
     document.getElementById("fcNextBtn").addEventListener("click", () => { fcIndex++; fcFlipped = false; renderFlashcard(); });
 
-    // Extend switchFocusTab to support "flashcard"
+    // Space key to flip when Flashcard view is visible and not typing
+    document.addEventListener("keydown", (e) => {
+      if (e.code !== "Space") return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const fcView = document.getElementById("focusViewFlashcard");
+      if (fcView && fcView.style.display === "block") {
+        e.preventDefault();
+        fcFlipped = !fcFlipped;
+        renderFlashcard();
+      }
+    });
+
+    // Creator toggle, upload text file, copy prompt, parse & save, clear
+    document.getElementById("fcToggleCreatorBtn").addEventListener("click", (e) => {
+      const panel = document.getElementById("fcCreatorPanel");
+      const open = panel.style.display !== "block";
+      panel.style.display = open ? "block" : "none";
+      e.currentTarget.textContent = open ? "▲ Thu gọn khung nhập" : "▼ Mở khung nhập";
+    });
+
+    document.getElementById("fcUploadFileBtn").addEventListener("click", () => {
+      document.getElementById("fcFileInput").click();
+    });
+
+    document.getElementById("fcFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = String(reader.result || "");
+        const panel = document.getElementById("fcCreatorPanel");
+        const rawEl = document.getElementById("fcRawInput");
+        const togBtn = document.getElementById("fcToggleCreatorBtn");
+        if (rawEl) rawEl.value = content;
+        if (panel) panel.style.display = "block";
+        if (togBtn) togBtn.textContent = "▲ Thu gọn khung nhập";
+        const parsed = parseFlashcardsFromText(content);
+        if (parsed.length > 0) {
+          saveCustomFlashcards(parsed);
+          fcIndex = 0;
+          fcFlipped = false;
+          renderFlashcard();
+          showToast(`Đã tải & tạo ${parsed.length} thẻ Flashcard từ "${file.name}"!`);
+        } else {
+          showToast("Chưa nhận dạng được cặp Mặt trước / Mặt sau. Hãy xem mẫu hướng dẫn hoặc bấm Sao chép Prompt.");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      e.target.value = "";
+    });
+
+    document.getElementById("fcCopyPromptBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(FLASHCARD_PROMPT_TEMPLATE);
+        showToast("Đã sao chép Prompt tạo Flashcard (Mặt trước / Mặt sau)!");
+      } catch (err) {
+        const ta = document.createElement("textarea");
+        ta.value = FLASHCARD_PROMPT_TEMPLATE;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Đã sao chép Prompt tạo Flashcard!");
+      }
+    });
+
+    document.getElementById("fcParseSaveBtn").addEventListener("click", () => {
+      const raw = document.getElementById("fcRawInput").value;
+      const parsed = parseFlashcardsFromText(raw);
+      if (!parsed.length) {
+        showToast("Không tìm thấy thẻ nào. Hãy dùng định dạng: Mặt trước: ... / Mặt sau: ...");
+        return;
+      }
+      saveCustomFlashcards(parsed);
+      fcIndex = 0;
+      fcFlipped = false;
+      renderFlashcard();
+      showToast(`Đã lưu bộ ${parsed.length} thẻ Flashcard tự tạo!`);
+    });
+
+    document.getElementById("fcClearBtn").addEventListener("click", () => {
+      if (!confirm("Xóa toàn bộ bộ Flashcard tự tạo trên máy này?")) return;
+      saveCustomFlashcards([]);
+      document.getElementById("fcRawInput").value = "";
+      fcIndex = 0;
+      fcFlipped = false;
+      renderFlashcard();
+      showToast("Đã xóa bộ Flashcard tự tạo.");
+    });
+
+    // Extend switchFocusTab to support "flashcard" and redirect legacy "theory" to "quiz"
     const _origSwitchFocusTabV3 = switchFocusTab;
     switchFocusTab = function(tab) {
+      if (tab === "theory") tab = "quiz";
       const fcView = document.getElementById("focusViewFlashcard");
       if (tab === "flashcard") {
         document.querySelectorAll(".focus-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.focusTab === "flashcard"));
@@ -8005,20 +8250,41 @@ ${examText}`;
 
     function startExamCountdown() {
       stopExamCountdown();
+      if (typeof stopFocusTimer === "function") stopFocusTimer();
       const mins = Math.max(1, Math.min(180, Number(document.getElementById("focusExamMinutes").value) || 45));
       examRemainingSec = mins * 60;
+      const tb = document.getElementById("focusTimerBadge");
+      if (tb) {
+        tb.classList.add("exam-timer-pill");
+        tb.textContent = `◷ ${formatMMSS(examRemainingSec)}`;
+      }
       examCountdownTimer = setInterval(() => {
+        if (!isExamMode) {
+          stopExamCountdown();
+          return;
+        }
         if (examRemainingSec <= 0) {
           stopExamCountdown();
+          isExamMode = false;
+          updateShuffleExamUI();
           showToast("Hết giờ thi thử! Hệ thống tự nộp bài.");
           showFocusResults();
           return;
         }
         examRemainingSec--;
-        const tb = document.getElementById("focusTimerBadge");
-        if (tb) tb.textContent = `◷ ${formatMMSS(examRemainingSec)}`;
+        const b = document.getElementById("focusTimerBadge");
+        if (b) b.textContent = `◷ ${formatMMSS(examRemainingSec)}`;
       }, 1000);
     }
+
+    document.getElementById("focusExamMinutes").addEventListener("change", (e) => {
+      const val = Math.max(1, Math.min(180, Number(e.target.value) || 45));
+      e.target.value = String(val);
+      if (isExamMode) {
+        startExamCountdown();
+        showToast(`Đã đặt lại thời gian thi thử: ${val} phút.`);
+      }
+    });
 
     document.getElementById("focusShuffleToggle").addEventListener("click", () => {
       if (isExamMode) {
@@ -8035,16 +8301,32 @@ ${examText}`;
       isExamMode = !isExamMode;
       if (isExamMode) {
         isShuffleEnabled = true;
+        clearAutoCountdown();
+        if (typeof stopFocusTimer === "function") stopFocusTimer();
         applyShuffleToMcqPool();
         startExamCountdown();
         renderFocusQuiz();
         showToast("Đã vào chế độ Thi thử (luôn bật xáo trộn & đếm ngược)!");
       } else {
         stopExamCountdown();
+        if (typeof startFocusTimer === "function") startFocusTimer(false);
         showToast("Đã quay về chế độ Ôn tập.");
       }
       updateShuffleExamUI();
     });
+
+    // Stop both timers cleanly whenever results screen is shown
+    if (typeof showFocusResults === "function") {
+      const _origShowFocusResultsTimerFix = showFocusResults;
+      showFocusResults = function() {
+        clearAutoCountdown();
+        stopExamCountdown();
+        if (typeof stopFocusTimer === "function") stopFocusTimer();
+        isExamMode = false;
+        updateShuffleExamUI();
+        return _origShowFocusResultsTimerFix.apply(this, arguments);
+      };
+    }
 
     // Question Grid Drawer (#18)
     document.getElementById("focusGridToggle").addEventListener("click", () => {
@@ -8220,6 +8502,85 @@ ${examText}`;
     // Apply V3 prefs on load
     applyLayoutPrefs();
     updateShuffleExamUI();
+
+
+    // Feedback / Suggestion Modal -> Firebase /reports.json
+    (function initFeedbackWidget() {
+      const fbModal = document.getElementById("feedbackModal");
+      const openBtn = document.getElementById("openFeedbackBtn");
+      const closeBtn = document.getElementById("closeFeedbackModalBtn");
+      const cancelBtn = document.getElementById("cancelFeedbackBtn");
+      const form = document.getElementById("feedbackForm");
+      if (!fbModal || !openBtn || !form) return;
+
+      function openFb() {
+        const senderEl = document.getElementById("fbSenderInput");
+        if (senderEl && !senderEl.value.trim()) {
+          if (typeof currentGoogleUser !== "undefined" && currentGoogleUser && currentGoogleUser.email) {
+            senderEl.value = `${currentGoogleUser.name || ""} (${currentGoogleUser.email})`.trim();
+          } else if (typeof getDisplayName === "function") {
+            const dn = getDisplayName();
+            if (dn && dn !== "Khách") senderEl.value = dn;
+          }
+        }
+        fbModal.classList.add("open");
+      }
+      function closeFb() { fbModal.classList.remove("open"); }
+
+      openBtn.addEventListener("click", openFb);
+      closeBtn?.addEventListener("click", closeFb);
+      cancelBtn?.addEventListener("click", closeFb);
+      fbModal.addEventListener("click", (e) => { if (e.target === fbModal) closeFb(); });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const type = document.getElementById("fbTypeSelect").value || "Góp ý tính năng";
+        const sender = document.getElementById("fbSenderInput").value.trim() || "Ẩn danh";
+        const message = document.getElementById("fbMessageInput").value.trim();
+        if (!message) {
+          showToast("Hãy nhập nội dung góp ý trước khi gửi.");
+          return;
+        }
+        const submitBtn = document.getElementById("submitFeedbackBtn");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang gửi...";
+
+        const dbBase = (typeof FIREBASE_DB_URL !== "undefined" && FIREBASE_DB_URL)
+          ? FIREBASE_DB_URL.replace(/\/+$/, "")
+          : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+        const payload = {
+          type,
+          from: sender,
+          studentName: sender,
+          deviceId: (typeof deviceId !== "undefined" ? deviceId : ""),
+          setTitle: type,
+          questionText: `[${type}]`,
+          message,
+          note: message,
+          status: "new",
+          createdAt: Date.now(),
+          dateStr: new Date().toLocaleString("vi-VN")
+        };
+
+        try {
+          const resp = await fetch(`${dbBase}/reports.json`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          document.getElementById("fbMessageInput").value = "";
+          closeFb();
+          showToast("Cảm ơn bạn! Đã gửi góp ý tới Admin.");
+        } catch (err) {
+          showToast("Không gửi được lên Firebase (kiểm tra mạng hoặc Rules node reports).");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Gửi góp ý";
+        }
+      });
+    })();
 
   </script>
 </body>
