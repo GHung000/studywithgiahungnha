@@ -6300,6 +6300,16 @@ ${examText}`;
     }
 
     function updateFocusScoreBadge() {
+      if (typeof isExamMode !== "undefined" && isExamMode) {
+        const mcqDone = Object.keys(focusMcqAnswered || {}).filter((k) => focusMcqAnswered[k]).length;
+        const tfDone = (focusTfPool || []).reduce((acc, grp, idx) => {
+          const sel = (focusTfSelections && focusTfSelections[idx]) || {};
+          return acc + Object.keys(sel).filter((id) => sel[id] === true || sel[id] === false).length;
+        }, 0);
+        const totalItems = (focusMcqPool ? focusMcqPool.length : 0) + (focusTfPool || []).reduce((a, g) => a + (g.items ? g.items.length : 0), 0);
+        document.getElementById("focusScoreBadge").textContent = `Đã làm: ${mcqDone + tfDone} / ${totalItems}`;
+        return;
+      }
       const { correct, wrong } = computeFocusTotals();
       document.getElementById("focusScoreBadge").textContent = `Đúng: ${correct} · Sai: ${wrong}`;
     }
@@ -6331,11 +6341,25 @@ ${examText}`;
       const chosen = focusMcqChoices[focusMcqIdx];
       const keys = ["A", "B", "C", "D"];
 
+      const examHideFeedback = (typeof isExamMode !== "undefined" && isExamMode);
       (item.options || []).forEach((opt, i) => {
         const b = document.createElement("button");
         b.className = "option-btn";
         b.innerHTML = `<span class="opt-key">${keys[i] || i + 1}</span><span>${escapeHtml(opt)}</span>`;
-        if (done) {
+        if (examHideFeedback) {
+          if (done && i === chosen) {
+            b.style.background = "var(--ink)";
+            b.style.color = "var(--paper)";
+            b.style.borderColor = "var(--ink)";
+          }
+          b.addEventListener("click", () => {
+            focusMcqAnswered[focusMcqIdx] = true;
+            focusMcqChoices[focusMcqIdx] = i;
+            renderFocusQuiz();
+            updateFocusScoreBadge();
+            if (typeof renderQuestionGridDrawer === "function") renderQuestionGridDrawer();
+          });
+        } else if (done) {
           b.disabled = true;
           if (item.answer >= 0 && i === item.answer) b.classList.add("correct");
           if (i === chosen && item.answer >= 0 && i !== item.answer) b.classList.add("wrong");
@@ -6351,7 +6375,7 @@ ${examText}`;
         optsEl.appendChild(b);
       });
 
-      if (done) {
+      if (done && !examHideFeedback) {
         if (item.answer < 0) {
           fbEl.innerHTML = `<strong>Đã chọn ${keys[chosen]}.</strong> Câu này chưa có đáp án chuẩn.`;
         } else if (chosen === item.answer) {
@@ -6404,7 +6428,10 @@ ${examText}`;
       const listEl = document.getElementById("focusTfList");
       listEl.innerHTML = "";
       const selMap = focusTfSelections[focusTfIdx] || {};
-      const isChecked = !!focusTfChecked[focusTfIdx];
+      const examHideTf = (typeof isExamMode !== "undefined" && isExamMode);
+      const isChecked = examHideTf ? false : !!focusTfChecked[focusTfIdx];
+      const checkBtnEl = document.getElementById("focusTfCheckBtn");
+      if (checkBtnEl) checkBtnEl.style.display = examHideTf ? "none" : "";
 
       grp.items.forEach((item) => {
         const row = document.createElement("div");
@@ -6629,6 +6656,7 @@ ${examText}`;
     }
 
     function playCorrectSfx() {
+      if (typeof isExamMode !== 'undefined' && isExamMode) return;
       if (!soundEnabled) return;
       playSoftTone(523.25, 0.25, 0.07, "triangle"); // C5
       setTimeout(() => playSoftTone(659.25, 0.28, 0.07, "triangle"), 95); // E5
@@ -6636,6 +6664,7 @@ ${examText}`;
     }
 
     function playWrongSfx() {
+      if (typeof isExamMode !== 'undefined' && isExamMode) return;
       if (!soundEnabled) return;
       playSoftTone(246.94, 0.28, 0.07, "triangle"); // B3
       setTimeout(() => playSoftTone(196.0, 0.45, 0.07, "sine"), 140); // G3
@@ -8967,6 +8996,7 @@ Yêu cầu:
         }
         startExamCountdown();
         updateShuffleExamUI();
+        updateFocusScoreBadge();
         showToast(`Bắt đầu thi thử: ${qWant}/${src.quiz.length} TN + ${tWant}/${src.tf.length} Đ/S (${mins} phút)!`);
       });
 
