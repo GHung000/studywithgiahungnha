@@ -1,6 +1,7 @@
 # STUDY WITH GIAHUNG (GitHub Pages)
 
 - **Trang học sinh:** `https://ghung000.github.io/studywithgiahungnha/`
+- **Trang quản trị (Admin):** `https://ghung000.github.io/studywithgiahungnha/admin.html`
 
 ## 1. Firebase Realtime Database Rules
 Vào Firebase Console (`study-with-giahung` -> **Realtime Database** -> **Rules**), dán nội dung sau và bấm **Publish**:
