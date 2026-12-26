@@ -2604,6 +2604,319 @@
       .schedule-form-grid { grid-template-columns: 1fr; }
     }
 
+
+    /* ===== V3: Dark / Sepia Themes, Settings, Flashcard, Exam, Grid, Notes, Goals, Badges, Rival, Global Chat ===== */
+    body[data-theme="dark"] {
+      --paper: #141413;
+      --paper-2: #1c1c1a;
+      --card: #1e1e1b;
+      --ink: #f5f3ea;
+      --ink-soft: #d6d3c7;
+      --ink-muted: #a8a29e;
+      --line: rgba(245, 243, 234, 0.16);
+      --ok-bg: rgba(21, 128, 61, 0.25);
+      --bad-bg: rgba(185, 28, 28, 0.25);
+      background-color: #141413;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.045) 1px, transparent 1px);
+      color: #f5f3ea;
+    }
+    body[data-theme="dark"] .glass-card,
+    body[data-theme="dark"] .studio-panel,
+    body[data-theme="dark"] .lb-stat-card,
+    body[data-theme="dark"] .quest-card,
+    body[data-theme="dark"] .schedule-item,
+    body[data-theme="dark"] .modal-card,
+    body[data-theme="dark"] .focus-card,
+    body[data-theme="dark"] .chat-panel,
+    body[data-theme="dark"] .site-header,
+    body[data-theme="dark"] header {
+      background: #1e1e1b !important;
+      color: #f5f3ea !important;
+      border-color: rgba(245, 243, 234, 0.45) !important;
+    }
+    body[data-theme="dark"] .studio-input,
+    body[data-theme="dark"] .studio-textarea,
+    body[data-theme="dark"] .option-btn,
+    body[data-theme="dark"] .mini-btn,
+    body[data-theme="dark"] .util-pill,
+    body[data-theme="dark"] .auth-btn {
+      background: #272723;
+      color: #f5f3ea;
+      border-color: rgba(245, 243, 234, 0.38);
+    }
+    body[data-theme="dark"] .focus-overlay { background: #141413; color: #f5f3ea; }
+    body[data-theme="dark"] .pomo-clock { background: #272723; color: #f5f3ea; border-color: rgba(245,243,234,0.45); }
+
+    body[data-theme="sepia"] {
+      --paper: #f3ebd6;
+      --paper-2: #ede2c6;
+      --ink: #2c2419;
+      --ink-soft: #4a3f2f;
+      --ink-muted: #6e5f49;
+      background-color: #f3ebd6;
+      color: #2c2419;
+    }
+    body[data-theme="sepia"] .focus-overlay { background: #f3ebd6; }
+
+    /* Goal & Countdown + Rival Card + Badges */
+    .goal-countdown-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .goal-mini-card {
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.85);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    body[data-theme="dark"] .goal-mini-card { background: #272723; }
+    .goal-mini-card strong { font-family: var(--font-mono); font-size: 1.15rem; display: block; }
+    .rival-card {
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      background: #fefce8;
+      color: #111;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+    .badges-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .ach-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #fff;
+      color: #111;
+      opacity: 0.42;
+    }
+    .ach-badge.unlocked {
+      opacity: 1;
+      background: #fef3c7;
+      border-color: #b45309;
+      color: #92400e;
+      box-shadow: 2px 2px 0 rgba(180,83,9,0.35);
+    }
+
+    /* Flashcard 3D flip */
+    .flashcard-wrap {
+      perspective: 1000px;
+      margin: 12px 0;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 210px;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .flashcard-inner.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: var(--paper, #faf9f5);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .flashcard-back { transform: rotateY(180deg); background: #fff; color: #111; }
+    body[data-theme="dark"] .flashcard-back { background: #272723; color: #f5f3ea; }
+
+    /* Question Grid Drawer (#18) */
+    .q-grid-panel {
+      display: none;
+      margin: 10px 0 14px;
+      padding: 12px;
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.92);
+      max-height: 190px;
+      overflow-y: auto;
+    }
+    body[data-theme="dark"] .q-grid-panel { background: #22221e; }
+    .q-grid-panel.open { display: block; }
+    .q-grid-nums {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+      gap: 6px;
+    }
+    .q-num-btn {
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 5px 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: #fff;
+      color: #111;
+      cursor: pointer;
+    }
+    .q-num-btn.current { outline: 2.5px solid #2563eb; outline-offset: 1px; }
+    .q-num-btn.ok { background: #dcfce7; border-color: #15803d; color: #15803d; }
+    .q-num-btn.bad { background: #fee2e2; border-color: #b91c1c; color: #b91c1c; }
+    .q-num-btn.picked { background: #111; color: #faf9f5; }
+
+    /* Question Note (#12) */
+    .q-note-box {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line);
+    }
+    .q-note-box textarea {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      background: rgba(255,255,255,0.8);
+      color: var(--ink);
+      resize: vertical;
+    }
+    body[data-theme="dark"] .q-note-box textarea { background: #272723; color: #f5f3ea; }
+
+    /* Exam mode bar (#5) */
+    .exam-timer-pill { background: #fee2e2 !important; border-color: #b91c1c !important; color: #b91c1c !important; }
+
+    /* Settings switch rows */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 0.86rem;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ink); cursor: pointer; }
+
+    /* Global Chat Floating Widget */
+    .chat-fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 80;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 16px;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 rgba(17,17,17,0.35);
+    }
+    .chat-panel {
+      position: fixed;
+      right: 20px;
+      bottom: 74px;
+      width: min(350px, calc(100vw - 28px));
+      height: 430px;
+      z-index: 85;
+      display: none;
+      flex-direction: column;
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 6px 6px 0 var(--ink);
+      overflow: hidden;
+    }
+    .chat-panel.open { display: flex; }
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .chat-close-x {
+      background: transparent;
+      border: 1.5px solid rgba(255,255,255,0.5);
+      color: #fff;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chat-msg {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--paper, #faf9f5);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .chat-msg.mine { background: #eef6ff; border-color: #93c5fd; }
+    .chat-msg-meta { font-family: var(--font-mono); font-size: 0.68rem; color: var(--ink-muted); margin-bottom: 2px; }
+    .chat-form {
+      display: flex;
+      gap: 6px;
+      padding: 9px 10px;
+      border-top: 1.5px solid var(--ink);
+      background: var(--paper, #faf9f5);
+    }
+    .chat-form input {
+      flex: 1;
+      min-width: 0;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      background: #fff;
+      color: #111;
+    }
+    @media (max-width: 720px) {
+      .goal-countdown-bar { grid-template-columns: 1fr; }
+    }
+
   </style>
 </head>
 <body>
@@ -2639,6 +2952,10 @@
         </nav>
 
         <div class="nav-actions">
+          <button type="button" class="auth-btn" id="openSettingsBtn" title="Cài đặt giao diện, âm thanh & hiển thị">
+            <span>⚙</span>
+            <span>Cài đặt</span>
+          </button>
           <button type="button" class="auth-btn" id="navSoundBtn" title="Bật/Tắt nhạc nền & âm thanh">
             <span id="navSoundIcon">♪</span>
             <span id="navSoundLabel">Tắt tiếng</span>
@@ -3110,6 +3427,23 @@
         </div>
 
         <div class="glass-card glass-sweep studio-panel reveal">
+          <!-- Goal & Countdown (#13) -->
+          <div class="goal-countdown-bar" id="goalCountdownWrap">
+            <div class="goal-mini-card">
+              <strong id="examCountdownText">Chưa đặt ngày thi</strong>
+              <span style="font-size:0.78rem; color:var(--ink-muted);" id="examNameSub">Vào ⚙ Cài đặt để đặt kỳ thi &amp; mục tiêu điểm</span>
+            </div>
+            <div class="goal-mini-card">
+              <strong id="personalGoalText">0 / 100 điểm</strong>
+              <div class="quest-bar" style="margin-top:6px;"><span id="personalGoalBar" style="width:0%"></span></div>
+            </div>
+          </div>
+
+          <!-- Rival Card (#17) -->
+          <div class="rival-card" id="rivalCardWrap" style="display:none;">
+            <span id="rivalCardText">Đang tính toán khoảng cách tới người xếp trên bạn...</span>
+          </div>
+
           <div class="lb-stats-row">
             <div class="lb-stat-card">
               <strong id="statStreakDays">0 ngày</strong>
@@ -3161,6 +3495,12 @@
               <span class="font-mono" style="font-size:0.75rem; color:var(--ink-muted);" id="questDateLabel"></span>
             </div>
             <div class="quest-grid" id="dailyQuestGrid"></div>
+          </div>
+
+          <!-- Achievements / Medals (#16) -->
+          <div style="margin-top:20px;">
+            <span class="field-label">★ Bộ sưu tập Huy chương</span>
+            <div class="badges-strip" id="achievementsStrip"></div>
           </div>
         </div>
       </div>
@@ -3538,6 +3878,105 @@
     </div>
   </div>
 
+
+  <!-- LOGIN REQUIRED MODAL -->
+  <div class="modal-backdrop" id="loginRequiredModal" role="dialog" aria-modal="true" aria-labelledby="loginReqTitle">
+    <div class="modal-card" style="max-width:410px; text-align:center;">
+      <button type="button" class="modal-close" id="closeLoginReqBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Yêu cầu đăng nhập</span>
+      <h3 class="font-serif" id="loginReqTitle" style="margin:12px 0 8px; font-size:1.45rem;">Bạn chưa đăng nhập!</h3>
+      <p style="margin:0 0 16px; font-size:0.88rem; color:var(--ink-soft); line-height:1.5;">
+        Chỉ thành viên đã đăng nhập (bằng <strong>Gmail</strong> hoặc <strong>tài khoản học sinh</strong>) mới có quyền làm bài và tính điểm xếp hạng.
+      </p>
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="loginReqGoBtn" style="padding:10px 18px;">Đăng nhập ngay →</button>
+        <button type="button" class="btn btn-secondary" id="loginReqCancelBtn" style="padding:10px 16px;">Để sau</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (8, 9, 13, 17, 18, 20 + Volume) -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card" style="max-width:460px;">
+      <button type="button" class="modal-close" id="closeSettingsModalBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Cài đặt cá nhân</span>
+      <h3 class="font-serif" id="settingsModalTitle" style="margin:10px 0 12px; font-size:1.45rem;">Tùy chỉnh học tập</h3>
+
+      <div class="setting-row">
+        <span><strong>Chế độ nền (#8)</strong></span>
+        <select id="setThemeSelect" class="studio-input" style="width:auto; padding:6px 10px;">
+          <option value="light">Sáng (Giấy trắng)</option>
+          <option value="sepia">Giấy vàng Sepia</option>
+          <option value="dark">Tối (Dark Mode)</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Tự đổi nền theo giờ trong ngày (#20)</span>
+        <input type="checkbox" id="setAutoTheme" />
+      </div>
+      <div class="setting-row">
+        <span><strong>Âm thanh nền (#9)</strong></span>
+        <select id="setSoundType" class="studio-input" style="width:auto; padding:6px 10px;">
+          <option value="melody">Giai điệu cổ điển</option>
+          <option value="rain">Tiếng mưa rơi</option>
+          <option value="cafe">Quán cà phê dịu nhẹ</option>
+          <option value="white">White noise tập trung</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Âm lượng nhạc nền: <strong id="setVolumeVal">45%</strong></span>
+        <input type="range" id="setVolumeRange" min="0" max="100" value="45" style="width:140px; accent-color:var(--ink);" />
+      </div>
+      <div class="setting-row">
+        <span>Hiện Mục tiêu &amp; Đếm ngược ngày thi (#13)</span>
+        <input type="checkbox" id="setShowGoal" checked />
+      </div>
+      <div class="setting-row">
+        <span>Tên kỳ thi</span>
+        <input type="text" id="setExamName" class="studio-input" style="width:180px; padding:6px 10px;" placeholder="VD: Thi cuối HK1" />
+      </div>
+      <div class="setting-row">
+        <span>Ngày thi</span>
+        <input type="date" id="setExamDate" class="studio-input" style="width:160px; padding:6px 10px;" />
+      </div>
+      <div class="setting-row">
+        <span>Mục tiêu điểm cá nhân</span>
+        <input type="number" id="setGoalPoints" min="10" step="10" value="100" class="studio-input" style="width:100px; padding:6px 10px;" />
+      </div>
+      <div class="setting-row">
+        <span>Hiện Rival Card so sánh hạng (#17)</span>
+        <input type="checkbox" id="setShowRival" checked />
+      </div>
+      <div class="setting-row">
+        <span>Hiện nút Danh sách câu khi làm bài (#18)</span>
+        <input type="checkbox" id="setShowGridBtn" checked />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-primary" id="saveUserSettingsBtn" style="padding:9px 18px;">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GLOBAL CHAT FLOATING WIDGET (with "×" close button) -->
+  <button type="button" class="chat-fab" id="chatFabBtn" title="Mở Chat tổng">
+    <span>💬</span>
+    <span>Chat tổng</span>
+  </button>
+  <div class="chat-panel" id="globalChatPanel" aria-label="Chat tổng">
+    <div class="chat-head">
+      <span>Chat tổng · STUDY WITH GIAHUNG</span>
+      <button type="button" class="chat-close-x" id="closeGlobalChatBtn" aria-label="Đóng chat">×</button>
+    </div>
+    <div class="chat-messages" id="globalChatMessages">
+      <div style="color:var(--ink-muted); font-size:0.8rem; text-align:center; padding:12px;">Đang tải tin nhắn...</div>
+    </div>
+    <form class="chat-form" id="globalChatForm">
+      <input type="text" id="globalChatInput" placeholder="Nhắn gì đó cho cả lớp..." maxlength="240" autocomplete="off" />
+      <button type="submit" class="btn btn-primary" style="padding:7px 12px; font-size:0.8rem;">Gửi</button>
+    </form>
+  </div>
+
   <!-- ============================================================
        DEDICATED FOCUS STUDY MODE OVERLAY (CÁCH 1)
        ============================================================ -->
@@ -3559,6 +3998,7 @@
         <button type="button" class="focus-tab-btn" data-focus-tab="truefalse">Học Đúng/Sai</button>
         <button type="button" class="focus-tab-btn active" data-focus-tab="quiz">Học Trắc Nghiệm</button>
         <button type="button" class="focus-tab-btn" data-focus-tab="theory">Lý Thuyết Trọng Tâm</button>
+        <button type="button" class="focus-tab-btn" data-focus-tab="flashcard">Flashcard</button>
       </div>
 
       <!-- Focus utility controls: Timer + Auto 5s toggle + Audio mute toggle -->
@@ -3570,6 +4010,21 @@
         <button type="button" class="util-pill" id="focusSoundToggle" title="Bật/tắt nhạc nền và âm thanh đúng/sai">
           ♪ Âm thanh: TẮT
         </button>
+        <button type="button" class="util-pill" id="focusShuffleToggle" title="Bật/tắt xáo trộn câu hỏi & đáp án">
+          ⇄ Xáo trộn: TẮT
+        </button>
+        <button type="button" class="util-pill" id="focusExamModeToggle" title="Chuyển giữa Ôn tập và Thi thử đếm ngược">
+          ◷ Ôn tập
+        </button>
+        <input type="number" id="focusExamMinutes" min="1" max="180" value="45" title="Số phút thi thử" style="width:62px; padding:4px 7px; border:1.5px solid var(--ink); border-radius:999px; font-family:var(--font-mono); font-size:0.75rem; font-weight:700; text-align:center;" />
+        <button type="button" class="util-pill" id="focusGridToggle" title="Mở/thu bảng chuyển nhanh câu hỏi">
+          ⊞ Danh sách câu
+        </button>
+      </div>
+
+      <!-- Question Grid Drawer (#18, collapsed by default) -->
+      <div class="q-grid-panel" id="focusQuestionGridPanel">
+        <div class="q-grid-nums" id="focusQuestionGridNums"></div>
       </div>
 
       <div class="focus-retry-banner" id="focusRetryBanner">
@@ -3588,6 +4043,13 @@
         <h3 class="question-text" id="focusQuizQuestion">...</h3>
         <div class="options-grid" id="focusQuizOptions"></div>
         <div class="feedback-box" id="focusQuizFeedback"></div>
+        <!-- Question Quick Note (#12) -->
+        <div class="q-note-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span class="font-mono" style="font-size:0.7rem; color:var(--ink-muted);">Ghi chú nhanh cho câu này (tự lưu)</span>
+          </div>
+          <textarea id="focusQuizNoteInput" placeholder="Ghi mẹo nhớ ngắn cho câu hỏi này..."></textarea>
+        </div>
         <div class="countdown-wrap" id="focusQuizCountdown">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span id="focusQuizCountdownText">Tự chuyển sang câu tiếp theo sau 5s...</span>
@@ -3622,6 +4084,32 @@
             <button type="button" class="btn btn-primary" id="focusTfCheckBtn" style="padding: 10px 18px; font-size: 0.88rem;">Chấm câu này</button>
             <button type="button" class="btn btn-primary" id="focusTfNextBtn" style="padding: 10px 20px; font-size: 0.88rem;">Câu tiếp theo →</button>
           </div>
+        </div>
+      </div>
+
+      <!-- Focus View: Flashcard (#1) -->
+      <div class="glass-card focus-card" id="focusViewFlashcard" style="display:none;">
+        <div class="question-meta">
+          <span>FLASHCARD LÝ THUYẾT</span>
+          <span id="fcCounter">Thẻ 1 / 1</span>
+        </div>
+        <div class="flashcard-wrap">
+          <div class="flashcard-inner" id="flashcardInner" title="Bấm hoặc nhấn Space để lật thẻ">
+            <div class="flashcard-face">
+              <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT TRƯỚC (bấm để lật)</div>
+              <h3 class="font-serif" id="fcFront" style="margin:0; font-size:1.35rem;">Chưa có thẻ lý thuyết</h3>
+            </div>
+            <div class="flashcard-face flashcard-back">
+              <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT SAU</div>
+              <p id="fcBack" style="margin:0; font-size:0.98rem; line-height:1.55;">...</p>
+              <div id="fcFormula" class="font-mono" style="margin-top:10px; font-size:0.82rem; font-weight:700;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="quiz-actions">
+          <button type="button" class="btn btn-secondary" id="fcPrevBtn" style="padding:10px 16px; font-size:0.88rem;">← Thẻ trước</button>
+          <button type="button" class="btn btn-secondary" id="fcFlipBtn" style="padding:10px 18px; font-size:0.88rem;">Lật thẻ (Space)</button>
+          <button type="button" class="btn btn-primary" id="fcNextBtn" style="padding:10px 18px; font-size:0.88rem;">Thẻ tiếp →</button>
         </div>
       </div>
 
@@ -7165,6 +7653,574 @@ ${examText}`;
     renderQuiz();
     renderTrueFalse();
     renderTheory();
+
+    // ============================================================
+    // 22. V3 UPGRADES: SETTINGS, THEMES, SOUND LIB, FLASHCARD, EXAM MODE,
+    //     SHUFFLE, QUESTION GRID, NOTES, GOALS, BADGES, RIVAL, GLOBAL CHAT
+    // ============================================================
+    const USER_PREFS_KEY = "swg_user_prefs_v3";
+    const Q_NOTES_KEY = "swg_q_notes_v1";
+
+    function defaultUserPrefs() {
+      return {
+        theme: "light",
+        autoTheme: false,
+        soundType: "melody",
+        volume: 45,
+        showGoal: true,
+        examName: "Thi cuối HK1",
+        examDate: "",
+        goalPoints: 100,
+        showRival: true,
+        showGridBtn: true
+      };
+    }
+
+    function loadUserPrefs() {
+      try {
+        const raw = localStorage.getItem(USER_PREFS_KEY);
+        return Object.assign(defaultUserPrefs(), raw ? JSON.parse(raw) : {});
+      } catch (e) { return defaultUserPrefs(); }
+    }
+
+    function saveUserPrefs(p) {
+      try { localStorage.setItem(USER_PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+
+    let userPrefs = loadUserPrefs();
+
+    function applyThemeFromPrefs() {
+      let t = userPrefs.theme || "light";
+      if (userPrefs.autoTheme) {
+        const hr = new Date().getHours();
+        t = (hr >= 18 || hr < 6) ? "dark" : "light";
+      }
+      document.body.setAttribute("data-theme", t);
+    }
+
+    function applyLayoutPrefs() {
+      applyThemeFromPrefs();
+      const gw = document.getElementById("goalCountdownWrap");
+      if (gw) gw.style.display = userPrefs.showGoal ? "grid" : "none";
+      const rw = document.getElementById("rivalCardWrap");
+      if (rw && !userPrefs.showRival) rw.style.display = "none";
+      const gb = document.getElementById("focusGridToggle");
+      if (gb) gb.style.display = userPrefs.showGridBtn ? "inline-flex" : "none";
+      if (!userPrefs.showGridBtn) {
+        const gp = document.getElementById("focusQuestionGridPanel");
+        if (gp) gp.classList.remove("open");
+      }
+      updateGoalCountdownUI();
+    }
+
+    // Settings Modal wiring
+    const settingsModal = document.getElementById("settingsModal");
+    function openSettingsModal() {
+      userPrefs = loadUserPrefs();
+      document.getElementById("setThemeSelect").value = userPrefs.theme;
+      document.getElementById("setAutoTheme").checked = !!userPrefs.autoTheme;
+      document.getElementById("setSoundType").value = userPrefs.soundType;
+      document.getElementById("setVolumeRange").value = userPrefs.volume;
+      document.getElementById("setVolumeVal").textContent = `${userPrefs.volume}%`;
+      document.getElementById("setShowGoal").checked = !!userPrefs.showGoal;
+      document.getElementById("setExamName").value = userPrefs.examName || "";
+      document.getElementById("setExamDate").value = userPrefs.examDate || "";
+      document.getElementById("setGoalPoints").value = userPrefs.goalPoints || 100;
+      document.getElementById("setShowRival").checked = !!userPrefs.showRival;
+      document.getElementById("setShowGridBtn").checked = !!userPrefs.showGridBtn;
+      settingsModal.classList.add("open");
+    }
+    document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+    document.getElementById("closeSettingsModalBtn").addEventListener("click", () => settingsModal.classList.remove("open"));
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.classList.remove("open"); });
+    document.getElementById("setVolumeRange").addEventListener("input", (e) => {
+      document.getElementById("setVolumeVal").textContent = `${e.target.value}%`;
+      if (ambientGainNode) ambientGainNode.gain.value = (Number(e.target.value) / 100) * 0.25;
+    });
+    document.getElementById("saveUserSettingsBtn").addEventListener("click", () => {
+      userPrefs = {
+        theme: document.getElementById("setThemeSelect").value,
+        autoTheme: document.getElementById("setAutoTheme").checked,
+        soundType: document.getElementById("setSoundType").value,
+        volume: Number(document.getElementById("setVolumeRange").value) || 45,
+        showGoal: document.getElementById("setShowGoal").checked,
+        examName: document.getElementById("setExamName").value.trim() || "Kỳ thi sắp tới",
+        examDate: document.getElementById("setExamDate").value,
+        goalPoints: Math.max(10, Number(document.getElementById("setGoalPoints").value) || 100),
+        showRival: document.getElementById("setShowRival").checked,
+        showGridBtn: document.getElementById("setShowGridBtn").checked
+      };
+      saveUserPrefs(userPrefs);
+      applyLayoutPrefs();
+      if (ambientRunning) { stopAmbientNoise(); startAmbientNoise(); }
+      settingsModal.classList.remove("open");
+      showToast("Đã lưu cài đặt cá nhân!");
+    });
+
+    // Sound Library (#9): rain / cafe / white noise via Web Audio API
+    let ambientCtx = null;
+    let ambientNode = null;
+    let ambientGainNode = null;
+    let ambientRunning = false;
+
+    function stopAmbientNoise() {
+      if (ambientNode) { try { ambientNode.stop(); } catch (e) {} ambientNode = null; }
+      ambientRunning = false;
+    }
+
+    function startAmbientNoise() {
+      const type = userPrefs.soundType || "melody";
+      if (type === "melody") return; // Uses existing pentatonic melody engine
+      try {
+        if (!ambientCtx) ambientCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ambientCtx.state === "suspended") ambientCtx.resume();
+        const bufferSize = ambientCtx.sampleRate * 2;
+        const buffer = ambientCtx.createBuffer(1, bufferSize, ambientCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === "rain" || type === "cafe") {
+            data[i] = (lastOut + (0.04 * white)) / 1.04;
+            lastOut = data[i];
+            data[i] *= type === "rain" ? 2.4 : 1.6;
+          } else {
+            data[i] = white * 0.35;
+          }
+        }
+        ambientNode = ambientCtx.createBufferSource();
+        ambientNode.buffer = buffer;
+        ambientNode.loop = true;
+
+        const filter = ambientCtx.createBiquadFilter();
+        filter.type = type === "cafe" ? "bandpass" : "lowpass";
+        filter.frequency.value = type === "rain" ? 900 : (type === "cafe" ? 420 : 2200);
+
+        ambientGainNode = ambientCtx.createGain();
+        ambientGainNode.gain.value = (Number(userPrefs.volume) / 100) * 0.25;
+
+        ambientNode.connect(filter);
+        filter.connect(ambientGainNode);
+        ambientGainNode.connect(ambientCtx.destination);
+        ambientNode.start();
+        ambientRunning = true;
+      } catch (e) {}
+    }
+
+    // Hook into existing sound toggle buttons
+    ["navSoundBtn", "focusSoundToggle"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("click", () => {
+          setTimeout(() => {
+            const label = (document.getElementById("navSoundLabel") || {}).textContent || "";
+            const isOn = label.includes("Bật") || label.includes("Đang");
+            if (isOn && userPrefs.soundType !== "melody") startAmbientNoise();
+            else stopAmbientNoise();
+          }, 40);
+        });
+      }
+    });
+
+    // Goal & Countdown (#13) + Achievements (#16)
+    function updateGoalCountdownUI() {
+      const pts = loadTotalPoints();
+      const goal = Math.max(10, Number(userPrefs.goalPoints) || 100);
+      const pct = Math.min(100, Math.round((pts / goal) * 100));
+      const gText = document.getElementById("personalGoalText");
+      const gBar = document.getElementById("personalGoalBar");
+      if (gText) gText.textContent = `${pts} / ${goal} điểm (${pct}%)`;
+      if (gBar) gBar.style.width = `${pct}%`;
+
+      const cText = document.getElementById("examCountdownText");
+      const cSub = document.getElementById("examNameSub");
+      if (cText && cSub) {
+        if (!userPrefs.examDate) {
+          cText.textContent = "Chưa đặt ngày thi";
+          cSub.textContent = "Vào ⚙ Cài đặt để đặt kỳ thi & mục tiêu điểm";
+        } else {
+          const target = new Date(userPrefs.examDate + "T00:00:00");
+          const now = new Date();
+          now.setHours(0, 0, 0, 0);
+          const diff = Math.ceil((target - now) / 86400000);
+          cText.textContent = diff > 0 ? `Còn ${diff} ngày` : (diff === 0 ? "Hôm nay là ngày thi!" : `Đã qua ${Math.abs(diff)} ngày`);
+          cSub.textContent = `${userPrefs.examName || "Kỳ thi"} (${userPrefs.examDate})`;
+        }
+      }
+      renderAchievements();
+    }
+
+    function renderAchievements() {
+      const strip = document.getElementById("achievementsStrip");
+      if (!strip) return;
+      const pts = loadTotalPoints();
+      const streak = loadStreakCount();
+      const schLen = loadSchedules().length;
+      const pomo = loadPomoTodayCount();
+      const defs = [
+        { icon: "✦", label: "Khởi Đầu (≥2đ)", ok: pts >= 2 },
+        { icon: "🔥", label: "Chuỗi 3 ngày", ok: streak >= 3 },
+        { icon: "⚡", label: "Chuỗi 7 ngày", ok: streak >= 7 },
+        { icon: "●", label: "Mốc 50 điểm", ok: pts >= 50 },
+        { icon: "▲", label: "Học Bá 100đ", ok: pts >= 100 },
+        { icon: "◆", label: "Thủ Khoa 250đ", ok: pts >= 250 },
+        { icon: "📅", label: "Nhà Lập Lịch", ok: schLen >= 1 },
+        { icon: "◷", label: "Tập Trung (Pomo)", ok: pomo >= 1 }
+      ];
+      strip.innerHTML = defs.map((d) => `<span class="ach-badge${d.ok ? " unlocked" : ""}">${d.icon} ${escapeHtml(d.label)}</span>`).join("");
+    }
+
+    // Rival Card (#17) — wrap renderLeaderboard
+    const _origRenderLbV3 = renderLeaderboard;
+    renderLeaderboard = async function() {
+      await _origRenderLbV3();
+      updateGoalCountdownUI();
+      const rw = document.getElementById("rivalCardWrap");
+      const rt = document.getElementById("rivalCardText");
+      if (!rw || !rt || !userPrefs.showRival) return;
+      try {
+        const res = await fetchLeaderboardEntries();
+        const sorted = [...res.entries].sort((a, b) => getEntryPoints(b) - getEntryPoints(a));
+        const myName = getDisplayName();
+        const myPts = loadTotalPoints();
+        const myIdx = sorted.findIndex((e) => (e.deviceId && e.deviceId === deviceId) || (e.name && e.name === myName));
+        if (myIdx === 0) {
+          rw.style.display = "flex";
+          rt.innerHTML = `🏆 Bạn đang đứng <strong>#1 Top bảng xếp hạng</strong> (${myPts} điểm)! Giữ vững phong độ nhé.`;
+        } else if (myIdx > 0) {
+          const above = sorted[myIdx - 1];
+          const gap = Math.max(1, getEntryPoints(above) - myPts);
+          rw.style.display = "flex";
+          rt.innerHTML = `⚔ Bạn đang ở hạng <strong>#${myIdx + 1}</strong>. Chỉ cần <strong>+${gap} điểm</strong> nữa để vượt <strong>${escapeHtml(above.name || "hạng trên")}</strong> (${getEntryPoints(above)} điểm)!`;
+        } else {
+          rw.style.display = "none";
+        }
+      } catch (e) { rw.style.display = "none"; }
+    };
+
+    // Flashcard (#1)
+    let fcIndex = 0;
+    let fcFlipped = false;
+    function getFlashcardItems() {
+      const th = (customTheoryData && customTheoryData.length > 0) ? customTheoryData : (typeof theoryData !== "undefined" ? theoryData : []);
+      return th || [];
+    }
+    function renderFlashcard() {
+      const list = getFlashcardItems();
+      const inner = document.getElementById("flashcardInner");
+      const counter = document.getElementById("fcCounter");
+      const front = document.getElementById("fcFront");
+      const back = document.getElementById("fcBack");
+      const form = document.getElementById("fcFormula");
+      if (!inner || !counter) return;
+      inner.classList.toggle("flipped", fcFlipped);
+      if (!list.length) {
+        counter.textContent = "Thẻ 0 / 0";
+        front.textContent = "Chưa có lý thuyết trọng tâm";
+        back.textContent = "Hãy tải file đề hoặc chọn bộ đề có mục Lý thuyết.";
+        form.textContent = "";
+        return;
+      }
+      if (fcIndex >= list.length) fcIndex = 0;
+      if (fcIndex < 0) fcIndex = list.length - 1;
+      const item = list[fcIndex];
+      counter.textContent = `Thẻ ${fcIndex + 1} / ${list.length}`;
+      front.textContent = item.title || `Ý trọng tâm ${fcIndex + 1}`;
+      back.textContent = item.summary || item.content || "";
+      form.textContent = item.formula || "";
+    }
+    document.getElementById("flashcardInner").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
+    document.getElementById("fcFlipBtn").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
+    document.getElementById("fcPrevBtn").addEventListener("click", () => { fcIndex--; fcFlipped = false; renderFlashcard(); });
+    document.getElementById("fcNextBtn").addEventListener("click", () => { fcIndex++; fcFlipped = false; renderFlashcard(); });
+
+    // Extend switchFocusTab to support "flashcard"
+    const _origSwitchFocusTabV3 = switchFocusTab;
+    switchFocusTab = function(tab) {
+      const fcView = document.getElementById("focusViewFlashcard");
+      if (tab === "flashcard") {
+        document.querySelectorAll(".focus-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.focusTab === "flashcard"));
+        ["focusViewQuiz", "focusViewTf", "focusViewTheory"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = "none";
+        });
+        if (fcView) fcView.style.display = "block";
+        fcFlipped = false;
+        renderFlashcard();
+        return;
+      }
+      if (fcView) fcView.style.display = "none";
+      _origSwitchFocusTabV3(tab);
+    };
+
+    // Shuffle (#6) & Exam Mode (#5) with editable minutes
+    let isShuffleEnabled = false;
+    let isExamMode = false;
+    let examCountdownTimer = null;
+    let examRemainingSec = 45 * 60;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function applyShuffleToMcqPool() {
+      if (!focusMcqPool || focusMcqPool.length === 0) return;
+      focusMcqPool = shuffleArray(focusMcqPool).map((q) => {
+        if (!Array.isArray(q.options) || q.options.length < 2) return q;
+        const indexed = q.options.map((text, idx) => ({ text, isAns: idx === q.answer }));
+        const mixed = shuffleArray(indexed);
+        return Object.assign({}, q, {
+          options: mixed.map((x) => x.text),
+          answer: mixed.findIndex((x) => x.isAns)
+        });
+      });
+      focusMcqIdx = 0;
+      focusMcqAnswered = {};
+      focusMcqChoices = {};
+    }
+
+    function updateShuffleExamUI() {
+      const sb = document.getElementById("focusShuffleToggle");
+      const eb = document.getElementById("focusExamModeToggle");
+      const tb = document.getElementById("focusTimerBadge");
+      if (sb) {
+        sb.textContent = isExamMode ? "⇄ Xáo trộn: LUÔN BẬT" : (isShuffleEnabled ? "⇄ Xáo trộn: BẬT" : "⇄ Xáo trộn: TẮT");
+        sb.classList.toggle("active", isShuffleEnabled || isExamMode);
+      }
+      if (eb) {
+        eb.textContent = isExamMode ? "◷ Thi thử (Đang chạy)" : "◷ Ôn tập";
+        eb.classList.toggle("active", isExamMode);
+      }
+      if (tb) tb.classList.toggle("exam-timer-pill", isExamMode);
+    }
+
+    function stopExamCountdown() {
+      if (examCountdownTimer) { clearInterval(examCountdownTimer); examCountdownTimer = null; }
+    }
+
+    function startExamCountdown() {
+      stopExamCountdown();
+      const mins = Math.max(1, Math.min(180, Number(document.getElementById("focusExamMinutes").value) || 45));
+      examRemainingSec = mins * 60;
+      examCountdownTimer = setInterval(() => {
+        if (examRemainingSec <= 0) {
+          stopExamCountdown();
+          showToast("Hết giờ thi thử! Hệ thống tự nộp bài.");
+          showFocusResults();
+          return;
+        }
+        examRemainingSec--;
+        const tb = document.getElementById("focusTimerBadge");
+        if (tb) tb.textContent = `◷ ${formatMMSS(examRemainingSec)}`;
+      }, 1000);
+    }
+
+    document.getElementById("focusShuffleToggle").addEventListener("click", () => {
+      if (isExamMode) {
+        showToast("Khi làm bài Thi thử, chế độ xáo trộn luôn được bật!");
+        return;
+      }
+      isShuffleEnabled = !isShuffleEnabled;
+      if (isShuffleEnabled) { applyShuffleToMcqPool(); renderFocusQuiz(); }
+      updateShuffleExamUI();
+      showToast(isShuffleEnabled ? "Đã bật xáo trộn câu hỏi & đáp án." : "Đã tắt xáo trộn.");
+    });
+
+    document.getElementById("focusExamModeToggle").addEventListener("click", () => {
+      isExamMode = !isExamMode;
+      if (isExamMode) {
+        isShuffleEnabled = true;
+        applyShuffleToMcqPool();
+        startExamCountdown();
+        renderFocusQuiz();
+        showToast("Đã vào chế độ Thi thử (luôn bật xáo trộn & đếm ngược)!");
+      } else {
+        stopExamCountdown();
+        showToast("Đã quay về chế độ Ôn tập.");
+      }
+      updateShuffleExamUI();
+    });
+
+    // Question Grid Drawer (#18)
+    document.getElementById("focusGridToggle").addEventListener("click", () => {
+      const p = document.getElementById("focusQuestionGridPanel");
+      p.classList.toggle("open");
+      if (p.classList.contains("open")) renderQuestionGridDrawer();
+    });
+
+    function renderQuestionGridDrawer() {
+      const box = document.getElementById("focusQuestionGridNums");
+      if (!box) return;
+      box.innerHTML = (focusMcqPool || []).map((q, idx) => {
+        let cls = "q-num-btn";
+        if (idx === focusMcqIdx) cls += " current";
+        if (focusMcqAnswered && focusMcqAnswered[idx]) {
+          if (isExamMode) cls += " picked";
+          else cls += (focusMcqChoices[idx] === q.answer) ? " ok" : " bad";
+        }
+        return `<button type="button" class="${cls}" data-jump="${idx}">${idx + 1}</button>`;
+      }).join("");
+      box.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          focusMcqIdx = Number(btn.dataset.jump);
+          renderFocusQuiz();
+          renderQuestionGridDrawer();
+        });
+      });
+    }
+
+    // Question Quick Notes (#12)
+    function loadQNotes() {
+      try { return JSON.parse(localStorage.getItem(Q_NOTES_KEY) || "{}"); } catch (e) { return {}; }
+    }
+    function saveQNotes(map) {
+      try { localStorage.setItem(Q_NOTES_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+    function getCurrentQNoteKey() {
+      const item = focusMcqPool[focusMcqIdx];
+      if (!item) return "";
+      return `${activeStudySetId || "default"}::${simpleHash(item.question || focusMcqIdx)}`;
+    }
+    const qNoteEl = document.getElementById("focusQuizNoteInput");
+    qNoteEl.addEventListener("input", () => {
+      const k = getCurrentQNoteKey();
+      if (!k) return;
+      const map = loadQNotes();
+      map[k] = qNoteEl.value;
+      saveQNotes(map);
+    });
+
+    const _origRenderFocusQuizV3 = renderFocusQuiz;
+    renderFocusQuiz = function() {
+      _origRenderFocusQuizV3();
+      const k = getCurrentQNoteKey();
+      if (qNoteEl) qNoteEl.value = (k && loadQNotes()[k]) ? loadQNotes()[k] : "";
+      if (isExamMode) {
+        const fb = document.getElementById("focusQuizFeedback");
+        if (fb) fb.style.display = "none";
+      }
+      renderQuestionGridDrawer();
+    };
+
+    // Global Chat Widget (with "×" close button, anti-spam 1 msg / 3s, keep last 80)
+    const chatPanel = document.getElementById("globalChatPanel");
+    const chatMsgsEl = document.getElementById("globalChatMessages");
+    let chatPollTimer = null;
+    let lastChatSentAt = 0;
+
+    async function loadGlobalChat() {
+      try {
+        const res = await fetch(`${FB_ROOT_URL}/global_chat.json`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const arr = data && typeof data === "object"
+          ? Object.values(data).filter((x) => x && x.text).sort((a, b) => (a.ts || 0) - (b.ts || 0)).slice(-80)
+          : [];
+        if (!arr.length) {
+          chatMsgsEl.innerHTML = `<div style="color:var(--ink-muted); font-size:0.8rem; text-align:center; padding:12px;">Chưa có tin nhắn nào. Mở lời trước nhé!</div>`;
+          return;
+        }
+        const myName = getDisplayName();
+        chatMsgsEl.innerHTML = arr.map((m) => `
+          <div class="chat-msg${m.name === myName ? " mine" : ""}">
+            <div class="chat-msg-meta">${escapeHtml(m.name || "Học sinh")} · ${escapeHtml(m.time || "")}</div>
+            <div>${escapeHtml(m.text)}</div>
+          </div>
+        `).join("");
+        chatMsgsEl.scrollTop = chatMsgsEl.scrollHeight;
+      } catch (e) {}
+    }
+
+    document.getElementById("chatFabBtn").addEventListener("click", () => {
+      const opening = !chatPanel.classList.contains("open");
+      chatPanel.classList.toggle("open", opening);
+      if (opening) {
+        loadGlobalChat();
+        chatPollTimer = setInterval(loadGlobalChat, 5000);
+      } else if (chatPollTimer) {
+        clearInterval(chatPollTimer);
+        chatPollTimer = null;
+      }
+    });
+
+    document.getElementById("closeGlobalChatBtn").addEventListener("click", () => {
+      chatPanel.classList.remove("open");
+      if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+    });
+
+    document.getElementById("globalChatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("globalChatInput");
+      const text = inp.value.trim();
+      if (!text) return;
+      if (Date.now() - lastChatSentAt < 3000) {
+        showToast("Chậm lại chút nhé (mỗi 3 giây 1 tin nhắn).");
+        return;
+      }
+      lastChatSentAt = Date.now();
+      const payload = {
+        name: getDisplayName(),
+        text,
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        ts: Date.now()
+      };
+      inp.value = "";
+      try {
+        await fetch(`${FB_ROOT_URL}/global_chat.json`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        loadGlobalChat();
+      } catch (err) {
+        showToast("Chưa gửi được tin (kiểm tra global_chat trong Firebase Rules).");
+      }
+    });
+
+
+    // ============================================================
+    // LOGIN GATE: ONLY SIGNED-IN USERS CAN START STUDYING
+    // ============================================================
+    function isStudentLoggedIn() {
+      return !!((currentGoogleUser && currentGoogleUser.email) || (currentUser && currentUser.name));
+    }
+
+    const loginReqModal = document.getElementById("loginRequiredModal");
+    function showLoginRequiredAlert() {
+      showToast("⚠ Bạn cần đăng nhập trước khi bắt đầu làm bài!");
+      if (loginReqModal) loginReqModal.classList.add("open");
+    }
+
+    document.getElementById("closeLoginReqBtn").addEventListener("click", () => loginReqModal.classList.remove("open"));
+    document.getElementById("loginReqCancelBtn").addEventListener("click", () => loginReqModal.classList.remove("open"));
+    loginReqModal.addEventListener("click", (e) => { if (e.target === loginReqModal) loginReqModal.classList.remove("open"); });
+    document.getElementById("loginReqGoBtn").addEventListener("click", () => {
+      loginReqModal.classList.remove("open");
+      const openBtn = document.getElementById("openAuthBtn");
+      if (openBtn) openBtn.click();
+      else {
+        const am = document.getElementById("authModal");
+        if (am) am.classList.add("open");
+      }
+    });
+
+    // Wrap openFocusMode globally so every "Bắt đầu học" button enforces login
+    const _origOpenFocusModeGate = openFocusMode;
+    openFocusMode = function() {
+      if (!isStudentLoggedIn()) {
+        showLoginRequiredAlert();
+        return;
+      }
+      return _origOpenFocusModeGate.apply(this, arguments);
+    };
+
+    // Apply V3 prefs on load
+    applyLayoutPrefs();
+    updateShuffleExamUI();
+
   </script>
 </body>
 </html>
