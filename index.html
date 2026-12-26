@@ -6910,6 +6910,67 @@ ${examText}`;
       return window.firebase.auth();
     }
 
+    const GOOGLE_USER_CACHE_KEY = "swg_google_user_cache_v1";
+
+    function saveGoogleUserCache(user) {
+      try {
+        if (!user) { localStorage.removeItem(GOOGLE_USER_CACHE_KEY); return; }
+        localStorage.setItem(GOOGLE_USER_CACHE_KEY, JSON.stringify({
+          uid: user.uid || "",
+          displayName: user.displayName || "",
+          email: user.email || "",
+          photoURL: user.photoURL || ""
+        }));
+      } catch (e) {}
+    }
+
+    function loadGoogleUserCache() {
+      try {
+        const raw = localStorage.getItem(GOOGLE_USER_CACHE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    let _googleAuthListenerAttached = false;
+    async function initGoogleAuthPersistence() {
+      // Khôi phục tức thì từ cache để tránh nhấp nháy khi tải lại trang
+      const cached = loadGoogleUserCache();
+      if (cached && cached.email) {
+        currentGoogleUser = cached;
+        updateGoogleAuthUI();
+      }
+      if (!FIREBASE_AUTH_CONFIG.apiKey) return;
+      try {
+        const auth = await ensureFirebaseAuth();
+        if (!auth || _googleAuthListenerAttached) return;
+        _googleAuthListenerAttached = true;
+        if (window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+          auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        }
+        auth.onAuthStateChanged((user) => {
+          if (user && user.email) {
+            currentGoogleUser = {
+              uid: user.uid || "",
+              displayName: user.displayName || "",
+              email: user.email || "",
+              photoURL: user.photoURL || ""
+            };
+            saveGoogleUserCache(currentGoogleUser);
+            updateGoogleAuthUI();
+            renderLeaderboard();
+            renderSchedules();
+          } else {
+            currentGoogleUser = null;
+            saveGoogleUserCache(null);
+            updateGoogleAuthUI();
+            updateAuthUI();
+          }
+        });
+      } catch (e) {
+        // Giữ nguyên cache nếu tạm thời mất mạng
+      }
+    }
+
     document.getElementById("googleSignInBtn").addEventListener("click", async () => {
       if (!FIREBASE_AUTH_CONFIG.apiKey) {
         showToast("Cần bật Google Sign-In và dán apiKey trong FIREBASE_AUTH_CONFIG.");
@@ -6917,9 +6978,18 @@ ${examText}`;
       }
       try {
         const auth = await ensureFirebaseAuth();
+        if (window.firebase.auth && window.firebase.auth.Auth && window.firebase.auth.Auth.Persistence) {
+          await auth.setPersistence(window.firebase.auth.Auth.Persistence.LOCAL);
+        }
         const provider = new window.firebase.auth.GoogleAuthProvider();
         const res = await auth.signInWithPopup(provider);
-        currentGoogleUser = res.user;
+        currentGoogleUser = {
+          uid: res.user.uid || "",
+          displayName: res.user.displayName || "",
+          email: res.user.email || "",
+          photoURL: res.user.photoURL || ""
+        };
+        saveGoogleUserCache(currentGoogleUser);
         updateGoogleAuthUI();
         syncLeaderboardProfile(activeStudySetName || "Tự học");
         renderLeaderboard();
@@ -6936,6 +7006,7 @@ ${examText}`;
         if (auth) await auth.signOut();
       } catch (e) {}
       currentGoogleUser = null;
+      saveGoogleUserCache(null);
       updateGoogleAuthUI();
       updateAuthUI();
       showToast("Đã đăng xuất Google.");
@@ -7054,6 +7125,7 @@ ${examText}`;
     syncAdminControls();
     updateAuthUI();
     updateGoogleAuthUI();
+    initGoogleAuthPersistence();
     updateSoundUI();
     renderSavedSets();
     renderParsedTheoryEditor();

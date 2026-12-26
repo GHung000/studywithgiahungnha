@@ -1046,15 +1046,21 @@
         grid.innerHTML = `<div style="color:var(--ink-muted); font-size:0.86rem;">Chưa có bộ đề chung nào. Tải lên file <code>.json</code> xuất từ trang học sinh để giao bài!</div>`;
         return;
       }
-      grid.innerHTML = entries.map(([key, s]) => `
-        <div class="set-card">
-          <strong style="display:block; margin-bottom:4px;">${escapeHtml(s.name || "Bộ đề")}</strong>
+      grid.innerHTML = entries.map(([key, s]) => {
+        const isLegacyWrapper = s && !s.mcqs && !s.tfs && Array.isArray(s.sets);
+        const mcLen = Array.isArray(s && s.mcqs) ? s.mcqs.length : 0;
+        const tfLen = Array.isArray(s && s.tfs) ? s.tfs.length : 0;
+        const thLen = Array.isArray(s && s.theory) ? s.theory.length : 0;
+        const title = (s && s.name) || (isLegacyWrapper ? "Bản tải cũ (hãy xóa & tải lại)" : "Bộ đề");
+        return `
+        <div class="set-card" style="${isLegacyWrapper ? "border-color:var(--bad); background:var(--bad-bg);" : ""}">
+          <strong style="display:block; margin-bottom:4px;">${escapeHtml(title)}</strong>
           <div class="font-mono" style="font-size:0.76rem; color:var(--ink-muted); margin-bottom:10px;">
-            ${(s.mcqs || []).length} TN · ${(s.tfs || []).length} Đ/S · ${(s.theory || []).length} Lý thuyết
+            ${mcLen} TN · ${tfLen} Đ/S · ${thLen} Lý thuyết
           </div>
           <button type="button" class="btn btn-sm btn-danger" data-del-set="${escapeHtml(key)}">Xóa đề</button>
-        </div>
-      `).join("");
+        </div>`;
+      }).join("");
       grid.querySelectorAll("[data-del-set]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           if (!confirm("Xóa bộ đề online này?")) return;
@@ -1070,17 +1076,37 @@
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        const arr = Array.isArray(parsed) ? parsed : [parsed];
+        let arr = [];
+        if (parsed && Array.isArray(parsed.sets)) {
+          arr = parsed.sets;
+        } else if (Array.isArray(parsed)) {
+          arr = parsed;
+        } else if (parsed && typeof parsed === "object") {
+          arr = [parsed];
+        }
+        let uploadedCount = 0;
         for (const s of arr) {
           if (!s || typeof s !== "object") continue;
-          const id = s.id || ("set_" + Date.now().toString(36));
-          await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s)
+          const hasData = (Array.isArray(s.mcqs) && s.mcqs.length > 0)
+            || (Array.isArray(s.tfs) && s.tfs.length > 0)
+            || (Array.isArray(s.theory) && s.theory.length > 0);
+          if (!hasData && !s.rawText) continue;
+          const id = s.id || ("set_" + Date.now().toString(36) + "_" + uploadedCount);
+          const payload = Object.assign({ id }, s);
+          const res = await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
           });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          uploadedCount++;
         }
-        await addAuditLog("Tải lên bộ đề", `${arr.length} bộ đề từ ${file.name}`);
+        if (uploadedCount === 0) {
+          showToast("Không tìm thấy bộ đề hợp lệ (mcqs/tfs/theory) trong file JSON.");
+          e.target.value = "";
+          return;
+        }
+        await addAuditLog("Tải lên bộ đề", `${uploadedCount} bộ đề từ ${file.name}`);
         syncAll();
-        showToast(`Đã tải lên ${arr.length} bộ đề online!`);
+        showToast(`Đã tải lên ${uploadedCount} bộ đề online!`);
       } catch (err) {
         showToast("File JSON không hợp lệ!");
       }
