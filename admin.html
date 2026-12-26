@@ -3,583 +3,602 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ADMIN — STUDY WITH GIAHUNG</title>
+  <title>Admin Dashboard — STUDY WITH GIAHUNG</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap"
-    rel="stylesheet"
-  />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --paper: #faf9f5;
-      --paper-pure: #ffffff;
+      --card: #ffffff;
       --ink: #111111;
-      --ink-soft: #3a3a3a;
-      --ink-muted: #666666;
-      --line: rgba(17, 17, 17, 0.08);
-      --line-strong: rgba(17, 17, 17, 0.18);
+      --ink-muted: #57534e;
+      --line: rgba(17, 17, 17, 0.14);
       --ok: #15803d;
       --ok-bg: #dcfce7;
       --bad: #b91c1c;
       --bad-bg: #fee2e2;
-      --shadow-hard: 5px 5px 0px #111111;
-      --shadow-hard-sm: 3px 3px 0px #111111;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+      --font-serif: "Playfair Display", Georgia, serif;
+      --font-mono: "JetBrains Mono", monospace;
     }
-
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; overflow-x: hidden; }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: "Be Vietnam Pro", system-ui, sans-serif;
+      margin: 0;
+      font-family: var(--font-sans);
       color: var(--ink);
       background-color: var(--paper);
-      background-image: repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 31px,
-        var(--line) 31px,
-        var(--line) 32px
-      );
+      background-image: linear-gradient(to right, rgba(17,17,17,0.03) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(17,17,17,0.06) 1px, transparent 1px);
+      background-size: 32px 32px;
       min-height: 100vh;
-      line-height: 1.55;
     }
+    .font-serif { font-family: var(--font-serif); }
+    .font-mono { font-family: var(--font-mono); }
 
-    .font-serif { font-family: "Playfair Display", Georgia, serif; }
-    .font-mono { font-family: "JetBrains Mono", monospace; }
-
-    /* Login Gate */
-    .gate-wrap {
+    /* Auth Gate */
+    .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 20px;
     }
-
-    .card {
-      background: rgba(255, 255, 255, 0.9);
-      backdrop-filter: blur(10px);
-      border: 1.5px solid var(--ink);
-      border-radius: 18px;
-      box-shadow: var(--shadow-hard);
-      padding: 26px;
-    }
-
-    .gate-card {
+    .login-card {
       width: 100%;
       max-width: 420px;
-      text-align: center;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 18px;
+      padding: 28px 26px;
+      box-shadow: 7px 7px 0 var(--ink);
     }
-
     .eyebrow {
       display: inline-block;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 5px 12px;
+      padding: 4px 10px;
       border: 1.5px solid var(--ink);
       border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       background: var(--paper);
     }
 
-    .input, .select, .textarea {
-      width: 100%;
-      border: 1.5px solid var(--ink);
-      border-radius: 10px;
-      background: var(--paper-pure);
-      color: var(--ink);
-      font-family: "Be Vietnam Pro", sans-serif;
-      font-size: 0.92rem;
-      padding: 10px 12px;
-      outline: none;
-    }
-
-    .input:focus, .select:focus, .textarea:focus {
-      box-shadow: 3px 3px 0 var(--ink);
-    }
-
-    .textarea {
-      min-height: 110px;
-      resize: vertical;
-      line-height: 1.6;
-    }
-
+    /* Buttons & Inputs */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 18px;
-      border-radius: 10px;
+      padding: 9px 15px;
       border: 1.5px solid var(--ink);
-      font-family: "Be Vietnam Pro", sans-serif;
-      font-size: 0.88rem;
+      border-radius: 10px;
+      font-family: var(--font-sans);
       font-weight: 700;
+      font-size: 0.85rem;
       cursor: pointer;
+      background: #fff;
+      color: var(--ink);
       text-decoration: none;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-      box-shadow: var(--shadow-hard-sm);
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      white-space: nowrap;
     }
-
     .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
-    .btn-primary { background: var(--ink); color: #fff; }
-    .btn-secondary { background: var(--paper-pure); color: var(--ink); }
-    .btn-danger { background: var(--bad); color: #fff; border-color: var(--bad); }
-    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
-    .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); }
+    .btn-primary { background: var(--ink); color: var(--paper); }
+    .btn-danger { background: var(--bad); color: #fff; border-color: var(--ink); }
+    .btn-ok { background: var(--ok); color: #fff; border-color: var(--ink); }
+    .btn-sm { padding: 5px 10px; font-size: 0.76rem; box-shadow: 2px 2px 0 var(--ink); }
 
-    /* Admin Shell */
-    .admin-app { display: none; min-height: 100vh; flex-direction: column; }
-    .admin-app.open { display: flex; }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(250, 249, 245, 0.94);
-      backdrop-filter: blur(12px);
-      border-bottom: 1.5px solid var(--ink);
-      padding: 12px 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 0.98rem;
-    }
-
-    .container {
+    .input, .select, .textarea {
       width: 100%;
-      max-width: 1180px;
-      margin: 0 auto;
-      padding: 24px 20px 60px;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--ink);
+    }
+    .textarea { min-height: 90px; resize: vertical; }
+    label { display: block; font-size: 0.74rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; color: var(--ink-muted); }
+
+    /* Shell */
+    .app-wrap { display: none; max-width: 1220px; margin: 0 auto; padding: 18px 18px 60px; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 14px 18px;
+      box-shadow: 5px 5px 0 var(--ink);
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; letter-spacing: 0.02em; }
+    .brand-badge {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
     }
 
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
     }
-
     .tab-btn {
-      padding: 9px 16px;
       border: 1.5px solid var(--ink);
-      border-radius: 10px;
-      background: var(--paper-pure);
+      border-radius: 999px;
+      padding: 7px 14px;
+      background: #fff;
       color: var(--ink);
       font-weight: 700;
-      font-size: 0.86rem;
+      font-size: 0.81rem;
       cursor: pointer;
       box-shadow: 2px 2px 0 var(--ink);
     }
+    .tab-btn.active { background: var(--ink); color: var(--paper); }
 
-    .tab-btn.active { background: var(--ink); color: #fff; }
-
-    .panel { display: none; }
+    .panel {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--ink);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
     .panel.active { display: block; }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
-
-    .kpi {
-      background: var(--paper-pure);
-      border: 1.5px solid var(--ink);
-      border-radius: 14px;
-      padding: 18px;
-      box-shadow: var(--shadow-hard-sm);
-    }
-
-    .kpi strong {
-      display: block;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 1.65rem;
-      margin-bottom: 4px;
-    }
-
-    .kpi span { font-size: 0.82rem; color: var(--ink-muted); font-weight: 600; }
-
-    .toolbar {
+    .panel-head {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
       margin-bottom: 14px;
     }
+    .panel-head h2 { margin: 0; font-family: var(--font-serif); font-size: 1.35rem; }
 
-    .table-wrap {
-      overflow-x: auto;
-      border: 1.5px solid var(--ink);
-      border-radius: 14px;
-      background: var(--paper-pure);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-
-    th, td {
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--line-strong);
-      text-align: left;
-      white-space: nowrap;
-    }
-
-    th {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      background: var(--paper);
-    }
-
-    tr:last-child td { border-bottom: 0; }
-
-    .badge {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border: 1.25px solid var(--ink);
-    }
-
-    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
-    .badge-bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
-
-    .field { margin-bottom: 14px; }
-    .field label {
-      display: block;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.76rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      margin-bottom: 6px;
-    }
-
-    .preview-banner {
-      margin-top: 12px;
-      padding: 12px 16px;
-      border-radius: 10px;
-      background: var(--ink);
-      color: #faf9f5;
-      font-size: 0.9rem;
-      font-weight: 600;
-      text-align: center;
-    }
-
-    .sets-grid {
+    /* Stats */
+    .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
-
-    .set-item {
+    .stat-card {
       border: 1.5px solid var(--ink);
       border-radius: 12px;
       padding: 14px;
-      background: var(--paper-pure);
-      box-shadow: 2px 2px 0 rgba(17, 17, 17, 0.14);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background: var(--paper);
+      box-shadow: 3px 3px 0 var(--ink);
     }
+    .stat-card strong { display: block; font-family: var(--font-mono); font-size: 1.55rem; line-height: 1.1; }
+    .stat-card span { font-size: 0.78rem; color: var(--ink-muted); font-weight: 600; }
 
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1.5px solid var(--ink); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 0.84rem; vertical-align: middle; }
+    th { background: var(--paper); font-family: var(--font-mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:last-child td { border-bottom: none; }
+
+    .rank-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 999px;
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; background: #fff;
+      white-space: nowrap;
+    }
+    .rank-pill.tier-2 { background: #eef6ff; border-color: #1d4ed8; color: #1d4ed8; }
+    .rank-pill.tier-3 { background: #f0fdf4; border-color: #15803d; color: #15803d; }
+    .rank-pill.tier-4 { background: #fef3c7; border-color: #b45309; color: #b45309; }
+    .rank-pill.tier-5 { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    .box-card {
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--paper);
+      margin-top: 12px;
+    }
+    .set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .set-card { border: 1.5px solid var(--ink); border-radius: 12px; padding: 14px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
+
+    .switch-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--paper);
+      margin-bottom: 10px;
+    }
+    .switch-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ink); cursor: pointer; }
+
+    /* Modal */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(17, 17, 17, 0.45);
-      backdrop-filter: blur(6px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 200;
+      position: fixed; inset: 0; background: rgba(17,17,17,0.48);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
     }
-
     .modal-backdrop.open { display: flex; }
-    .modal-card { width: 100%; max-width: 480px; }
+    .modal-card {
+      width: 100%; max-width: 500px; background: #fff; border: 2px solid var(--ink);
+      border-radius: 16px; padding: 22px; box-shadow: 7px 7px 0 var(--ink);
+      max-height: 92vh; overflow-y: auto;
+    }
+    .field { margin-bottom: 11px; }
 
+    /* Toast */
     .toast {
-      position: fixed;
-      bottom: 22px;
-      right: 22px;
-      background: var(--ink);
-      color: #fff;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.25);
-      opacity: 0;
-      transform: translateY(70px);
-      transition: all 0.25s ease;
-      z-index: 300;
-      pointer-events: none;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 10px;
+      font-weight: 700; font-size: 0.84rem; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; z-index: 200;
+      box-shadow: 4px 4px 0 rgba(17,17,17,0.28);
     }
-    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    .form-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+    @media (max-width: 860px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
-    @media (max-width: 520px) { .form-2col { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
   <!-- LOGIN GATE -->
-  <div class="gate-wrap" id="loginGate">
-    <div class="card gate-card">
-      <span class="eyebrow">STUDY WITH GIAHUNG · ADMIN</span>
-      <h1 class="font-serif" style="margin: 14px 0 8px; font-size: 1.9rem;">Đăng nhập quản trị</h1>
-      <p style="margin: 0 0 20px; font-size: 0.9rem; color: var(--ink-soft);">
-        Nhập mật khẩu quản trị để sửa điểm, quản lý thông báo, kho đề chung và cài đặt bảng xếp hạng.
+  <div class="login-wrap" id="loginWrap">
+    <div class="login-card">
+      <span class="eyebrow">Quản trị · STUDY WITH GIAHUNG</span>
+      <h1 class="font-serif" style="margin:12px 0 6px; font-size:1.7rem;">Đăng nhập Admin</h1>
+      <p style="margin:0 0 16px; font-size:0.86rem; color:var(--ink-muted);">
+        Nhập mật khẩu quản trị để chỉnh sửa điểm vô cực, lịch học, kho đề, thông báo và bảo mật.
       </p>
       <form id="loginForm" style="display:flex; flex-direction:column; gap:12px;">
-        <input type="password" class="input" id="adminPwInput" placeholder="Nhập mật khẩu Admin..." required autofocus />
-        <button type="submit" class="btn btn-primary" style="width:100%;">Mở bảng điều khiển →</button>
+        <div>
+          <label for="adminPassInput">Mật khẩu Admin</label>
+          <input type="password" class="input" id="adminPassInput" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="padding:11px;">Vào trang quản trị</button>
+        <div id="loginErr" style="color:var(--bad); font-size:0.82rem; font-weight:700; display:none;"></div>
       </form>
-      <div id="loginError" style="margin-top: 10px; font-size: 0.84rem; color: var(--bad); font-weight: 600;"></div>
-      <div style="margin-top: 16px;">
-        <a href="index.html" style="font-size: 0.84rem; color: var(--ink-muted); text-decoration: underline;">← Quay lại trang học sinh</a>
+      <div style="margin-top:14px; text-align:center;">
+        <a href="index.html" style="font-size:0.82rem; color:var(--ink-muted); font-weight:600;">← Quay lại trang học sinh</a>
       </div>
     </div>
   </div>
 
-  <!-- ADMIN DASHBOARD -->
-  <div class="admin-app" id="adminApp">
+  <!-- MAIN ADMIN SHELL -->
+  <div class="app-wrap" id="appWrap">
     <header class="topbar">
       <div class="brand">
-        <span class="eyebrow">ADMIN</span>
+        <span class="brand-badge">ADMIN</span>
         <span>STUDY WITH GIAHUNG</span>
-        <span class="badge badge-ok" id="connBadge">Đang kết nối...</span>
+        <span class="font-mono" id="connBadge" style="font-size:0.72rem; color:var(--ink-muted);">● Đang kết nối...</span>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-        <button type="button" class="btn btn-secondary btn-sm" id="refreshAllBtn">↻ Tải lại dữ liệu</button>
-        <a href="index.html" class="btn btn-secondary btn-sm">Xem trang học sinh</a>
-        <button type="button" class="btn btn-danger btn-sm" id="adminLogoutBtn">Đăng xuất</button>
+      <div class="row-actions">
+        <a href="index.html" class="btn btn-sm">↗ Trang học sinh</a>
+        <button type="button" class="btn btn-sm" id="syncAllBtn">⟳ Đồng bộ lại</button>
+        <button type="button" class="btn btn-sm" id="logoutBtn">Đăng xuất</button>
       </div>
     </header>
 
-    <main class="container">
-      <nav class="tabs" role="tablist">
-        <button type="button" class="tab-btn active" data-tab="overview">1. Thống kê</button>
-        <button type="button" class="tab-btn" data-tab="leaderboard">2. Bảng xếp hạng</button>
-        <button type="button" class="tab-btn" data-tab="announcement">3. Thông báo chung</button>
-        <button type="button" class="tab-btn" data-tab="sets">4. Kho đề chung Online</button>
-        <button type="button" class="tab-btn" data-tab="settings">5. Cài đặt &amp; Khóa bảng</button>
-      </nav>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="overview">1. Thống kê</button>
+      <button type="button" class="tab-btn" data-tab="leaderboard">2. Bảng xếp hạng (∞)</button>
+      <button type="button" class="tab-btn" data-tab="schedules">3. Lịch học HS</button>
+      <button type="button" class="tab-btn" data-tab="sets">4. Kho đề Admin</button>
+      <button type="button" class="tab-btn" data-tab="announcement">5. Thông báo</button>
+      <button type="button" class="tab-btn" data-tab="ban">6. Chặn &amp; Công bằng</button>
+      <button type="button" class="tab-btn" data-tab="backup">7. Sao lưu &amp; Nhật ký</button>
+      <button type="button" class="tab-btn" data-tab="settings">8. Cài đặt &amp; Sự kiện</button>
+      <button type="button" class="tab-btn" data-tab="notes">9. Ghi chú &amp; Báo cáo</button>
+    </nav>
 
-      <!-- TAB 1: OVERVIEW -->
-      <section class="panel active" id="panel-overview">
-        <div class="kpi-grid">
-          <div class="kpi"><strong id="kpiTotal">0</strong><span>Tổng lượt nộp bài</span></div>
-          <div class="kpi"><strong id="kpiAvg">0.0</strong><span>Điểm trung bình (/10)</span></div>
-          <div class="kpi"><strong id="kpiBest">0.0</strong><span>Điểm cao nhất (/10)</span></div>
-          <div class="kpi"><strong id="kpiSets">0</strong><span>Bộ đề chung online</span></div>
+    <!-- TAB 1: OVERVIEW -->
+    <section class="panel active" id="tab-overview">
+      <div class="panel-head">
+        <h2>Thống kê tổng quan &amp; Top 5</h2>
+        <button type="button" class="btn btn-sm btn-primary" id="copyReportQuickBtn">Copy báo cáo lớp</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><strong id="ovStudents">0</strong><span>Tổng số học sinh</span></div>
+        <div class="stat-card"><strong id="ovBestPts">0</strong><span>Điểm cao nhất (∞)</span></div>
+        <div class="stat-card"><strong id="ovSets">0</strong><span>Bộ đề online</span></div>
+        <div class="stat-card"><strong id="ovSchedules">0</strong><span>Lịch học đã tạo</span></div>
+      </div>
+
+      <h3 style="margin:0 0 8px; font-size:0.95rem;">Top 5 học sinh dẫn đầu</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hạng</th><th>Học sinh</th><th>Cấp bậc</th><th>Điểm tích lũy</th><th>Chuỗi</th></tr></thead>
+          <tbody id="top5Body"></tbody>
+        </table>
+      </div>
+
+      <div class="box-card">
+        <strong style="font-size:0.86rem;">Phân bổ cấp bậc (Huy hiệu)</strong>
+        <div class="grid-3" id="rankDistGrid" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEADERBOARD (INFINITE POINTS + BULK BONUS + FILTERS) -->
+    <section class="panel" id="tab-leaderboard">
+      <div class="panel-head">
+        <h2>Quản lý Bảng xếp hạng (Điểm ∞)</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="openAddScoreBtn">+ Thêm học sinh</button>
+          <button type="button" class="btn btn-sm btn-ok" id="bulkBonusBtn">🎁 Cộng thưởng cả lớp</button>
+          <button type="button" class="btn btn-sm" id="exportCsvBtn">Xuất CSV Excel</button>
+          <button type="button" class="btn btn-sm btn-danger" id="wipeLbBtn">Xóa tất cả</button>
         </div>
+      </div>
 
-        <div class="card">
-          <div class="toolbar" style="margin-bottom:10px;">
-            <h3 style="margin:0;">Top 5 học sinh xuất sắc</h3>
-            <span class="badge" id="lockStatusPill">Bảng điểm: ĐANG MỞ</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Học sinh</th>
-                  <th>Bộ đề</th>
-                  <th>Điểm</th>
-                  <th>Thời gian</th>
-                </tr>
-              </thead>
-              <tbody id="top5Body">
-                <tr><td colspan="5" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có dữ liệu.</td></tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="grid-3" style="margin-bottom:12px;">
+        <div>
+          <label for="lbSearchInput">Tìm kiếm (tên / bộ đề / Gmail / ID)</label>
+          <input type="text" class="input" id="lbSearchInput" placeholder="Gõ để lọc nhanh..." />
         </div>
-      </section>
-
-      <!-- TAB 2: LEADERBOARD CRUD -->
-      <section class="panel" id="panel-leaderboard">
-        <div class="card">
-          <div class="toolbar">
-            <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1; min-width:240px;">
-              <input type="search" class="input" id="lbSearchInput" style="max-width:300px;" placeholder="Tìm tên học sinh, bộ đề, ID máy..." />
-              <button type="button" class="btn btn-primary btn-sm" id="addScoreBtn">+ Thêm điểm tay</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">Xuất Excel (.csv)</button>
-            </div>
-            <button type="button" class="btn btn-danger btn-sm" id="wipeAllLbBtn">Xóa toàn bộ bảng</button>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Học sinh</th>
-                  <th>Bộ đề</th>
-                  <th>Điểm /10</th>
-                  <th>Đúng/Tổng</th>
-                  <th>Giây</th>
-                  <th>Ngày</th>
-                  <th>ID máy</th>
-                  <th>Hành động</th>
-                </tr>
-              </thead>
-              <tbody id="lbTableBody">
-                <tr><td colspan="9" style="text-align:center; color:var(--ink-muted); padding:20px;">Đang tải dữ liệu Firebase...</td></tr>
-              </tbody>
-            </table>
-          </div>
+        <div>
+          <label for="lbRankFilter">Lọc theo Cấp bậc</label>
+          <select class="select" id="lbRankFilter">
+            <option value="">Tất cả cấp bậc</option>
+            <option value="tier-5">★ Huyền Thoại (500+)</option>
+            <option value="tier-4">◆ Thủ Khoa (250–499)</option>
+            <option value="tier-3">▲ Học Bá (100–249)</option>
+            <option value="tier-2">● Chăm Chỉ (20–99)</option>
+            <option value="tier-1">○ Tân Binh (0–19)</option>
+          </select>
         </div>
-      </section>
-
-      <!-- TAB 3: ANNOUNCEMENT -->
-      <section class="panel" id="panel-announcement">
-        <div class="card" style="max-width: 720px;">
-          <h3 style="margin-top:0;">Thông báo toàn trang (hiện ở đầu trang học sinh)</h3>
-          <div class="field">
-            <label for="annTitleInput">Tiêu đề ngắn (tùy chọn)</label>
-            <input type="text" class="input" id="annTitleInput" placeholder="VD: Thông báo kiểm tra" />
-          </div>
-          <div class="field">
-            <label for="annTextInput">Nội dung thông báo</label>
-            <textarea class="textarea" id="annTextInput" placeholder="VD: Tối nay 20h cả lớp cùng ôn đề Lịch sử giữa kỳ nhé!"></textarea>
-          </div>
-          <div class="field" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="annEnabledCheck" style="width:18px; height:18px;" />
-            <label for="annEnabledCheck" style="margin:0; text-transform:none; font-family:'Be Vietnam Pro',sans-serif; font-size:0.92rem;">Bật hiển thị thông báo trên <code>index.html</code></label>
-          </div>
-          <button type="button" class="btn btn-primary" id="saveAnnBtn">Lưu thông báo lên Firebase</button>
-          <div class="preview-banner" id="annPreview">Xem trước thông báo sẽ hiện ở đây</div>
+        <div>
+          <label for="lbSortSelect">Sắp xếp theo</label>
+          <select class="select" id="lbSortSelect">
+            <option value="pts_desc">Điểm cao nhất</option>
+            <option value="pts_asc">Điểm thấp nhất</option>
+            <option value="newest">Cập nhật mới nhất</option>
+            <option value="streak_desc">Chuỗi ngày dài nhất</option>
+            <option value="name_asc">Tên A → Z</option>
+          </select>
         </div>
-      </section>
+      </div>
 
-      <!-- TAB 4: SHARED ONLINE SETS -->
-      <section class="panel" id="panel-sets">
-        <div class="card">
-          <div class="toolbar">
-            <div>
-              <h3 style="margin:0;">Kho bộ đề chung Online</h3>
-              <p style="margin:4px 0 0; font-size:0.86rem; color:var(--ink-soft);">
-                Tải file <code>.json</code> xuất từ <code>index.html</code> để mọi học sinh mở web đều có sẵn đề làm ngay.
-              </p>
-            </div>
-            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-              + Tải file .json bộ đề lên
-              <input type="file" id="uploadSharedJsonInput" accept=".json" style="display:none;" />
-            </label>
-          </div>
-          <div class="sets-grid" id="sharedSetsGrid">
-            <div style="color:var(--ink-muted); font-size:0.88rem;">Chưa có bộ đề chung nào trên Firebase.</div>
-          </div>
-        </div>
-      </section>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Hạng</th>
+              <th>Học sinh</th>
+              <th>Cấp bậc</th>
+              <th>Điểm (∞)</th>
+              <th>Cộng/Trừ nhanh</th>
+              <th>Bộ đề / Ngày</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- TAB 5: SETTINGS -->
-      <section class="panel" id="panel-settings">
-        <div class="card" style="max-width: 720px;">
-          <h3 style="margin-top:0;">Cài đặt &amp; Khóa bảng điểm</h3>
-          <div class="field">
-            <label for="fbBaseUrlInput">Firebase Realtime Database URL (gốc)</label>
-            <input type="url" class="input font-mono" id="fbBaseUrlInput" />
-          </div>
-          <div class="field" style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="lockLbCheck" style="width:18px; height:18px;" />
-            <label for="lockLbCheck" style="margin:0; text-transform:none; font-family:'Be Vietnam Pro',sans-serif; font-size:0.92rem;"><strong>Khóa bảng xếp hạng</strong> (tạm ngưng nhận điểm mới từ học sinh)</label>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:10px;">
-            <button type="button" class="btn btn-primary" id="saveSettingsBtn">Lưu cài đặt lên Firebase</button>
-            <button type="button" class="btn btn-secondary" id="testConnBtn">Kiểm tra kết nối</button>
-          </div>
-          <div style="margin-top:20px; padding:14px; border:1.5px dashed var(--ink); border-radius:12px; background:var(--paper); font-size:0.82rem;">
-            <strong>Firebase Rules khuyên dùng</strong> (dán vào tab <em>Rules</em> trên Firebase rồi bấm <em>Publish</em>):
-            <pre class="font-mono" style="margin:8px 0 0; overflow-x:auto; font-size:0.76rem;">{
-  "rules": {
-    "leaderboard": { ".read": true, ".write": true },
-    "announcement": { ".read": true, ".write": true },
-    "shared_sets": { ".read": true, ".write": true },
-    "settings": { ".read": true, ".write": true }
-  }
-}</pre>
-          </div>
+    <!-- TAB 3: SCHEDULES -->
+    <section class="panel" id="tab-schedules">
+      <div class="panel-head">
+        <h2>Quản lý Lịch học của học sinh</h2>
+        <button type="button" class="btn btn-sm" id="exportSchedCsvBtn">Xuất CSV lịch học</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Học sinh</th>
+              <th>Gmail</th>
+              <th>Buổi học</th>
+              <th>Ngày / Giờ</th>
+              <th>Nhắc Gmail</th>
+              <th>Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="schedulesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: SHARED SETS -->
+    <section class="panel" id="tab-sets">
+      <div class="panel-head">
+        <h2>Kho đề chung Online (+2đ/câu)</h2>
+        <div class="row-actions">
+          <label class="btn btn-sm btn-primary" style="margin:0; text-transform:none; cursor:pointer;">
+            + Tải lên file đề (.json)
+            <input type="file" id="uploadSetInput" accept=".json" style="display:none;" />
+          </label>
         </div>
-      </section>
-    </main>
+      </div>
+      <div class="set-grid" id="setsGrid"></div>
+    </section>
+
+    <!-- TAB 5: ANNOUNCEMENT -->
+    <section class="panel" id="tab-announcement">
+      <div class="panel-head">
+        <h2>Thông báo toàn trang</h2>
+      </div>
+      <div class="switch-row">
+        <div>
+          <strong>Hiển thị banner thông báo trên đầu trang học sinh</strong>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">Bật để tất cả học sinh thấy thông báo ngay khi vào web.</div>
+        </div>
+        <input type="checkbox" id="annEnabled" />
+      </div>
+      <div class="field">
+        <label for="annTitle">Tiêu đề ngắn</label>
+        <input type="text" class="input" id="annTitle" placeholder="VD: Lịch thi thử Tuần 1" />
+      </div>
+      <div class="field">
+        <label for="annText">Nội dung thông báo</label>
+        <textarea class="textarea" id="annText" placeholder="VD: Tối nay 20:00 mở bộ đề mới, cộng gấp đôi điểm nhé!"></textarea>
+      </div>
+      <button type="button" class="btn btn-primary" id="saveAnnBtn">Lưu thông báo</button>
+    </section>
+
+    <!-- TAB 6: BAN LIST -->
+    <section class="panel" id="tab-ban">
+      <div class="panel-head">
+        <h2>Danh sách chặn (Chống gian lận)</h2>
+      </div>
+      <form id="banForm" class="grid-3" style="margin-bottom:14px; align-items:end;">
+        <div>
+          <label for="banValueInput">ID máy / Gmail / Tên</label>
+          <input type="text" class="input" id="banValueInput" placeholder="VD: SWG-XXXX-XXXX hoặc email" required />
+        </div>
+        <div>
+          <label for="banReasonInput">Lý do</label>
+          <input type="text" class="input" id="banReasonInput" placeholder="VD: Gian lận điểm" />
+        </div>
+        <button type="submit" class="btn btn-danger">+ Thêm vào danh sách chặn</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Đối tượng bị chặn</th><th>Lý do</th><th>Ngày chặn</th><th>Gỡ chặn</th></tr></thead>
+          <tbody id="banBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 7: BACKUP & AUDIT LOG -->
+    <section class="panel" id="tab-backup">
+      <div class="panel-head">
+        <h2>Sao lưu toàn bộ &amp; Nhật ký Admin</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="downloadBackupBtn">⬇ Tải Backup (.json)</button>
+          <label class="btn btn-sm" style="margin:0; text-transform:none; cursor:pointer;">
+            ⬆ Khôi phục từ Backup
+            <input type="file" id="restoreBackupInput" accept=".json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm btn-danger" id="clearLogsBtn">Xóa nhật ký</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Thời gian</th><th>Hành động</th><th>Chi tiết</th></tr></thead>
+          <tbody id="auditLogsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 8: SETTINGS & EVENT -->
+    <section class="panel" id="tab-settings">
+      <div class="panel-head">
+        <h2>Cài đặt, Khóa bảng &amp; Sự kiện điểm</h2>
+      </div>
+      <div class="switch-row">
+        <div>
+          <strong>Khóa bảng xếp hạng</strong>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">Khi bật, học sinh vẫn học bình thường nhưng không ghi đè điểm lên bảng online.</div>
+        </div>
+        <input type="checkbox" id="setLbLocked" />
+      </div>
+      <div class="switch-row">
+        <div>
+          <strong>Chế độ Bảo trì toàn trang</strong>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">Bật khi bạn đang cập nhật đề hoặc sửa dữ liệu quan trọng.</div>
+        </div>
+        <input type="checkbox" id="setMaintenance" />
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="field">
+          <label for="setPointsPerQ">Điểm thưởng mỗi câu đúng (mặc định: 2)</label>
+          <input type="number" class="input" id="setPointsPerQ" min="1" step="1" value="2" />
+        </div>
+        <div class="field">
+          <label for="setEventLabel">Tên sự kiện / Hệ số (VD: Sự kiện ×2 cuối tuần)</label>
+          <input type="text" class="input" id="setEventLabel" placeholder="Để trống nếu bình thường" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="setMaintMsg">Lời nhắn khi bảo trì</label>
+        <input type="text" class="input" id="setMaintMsg" placeholder="VD: Hệ thống đang bảo trì 15 phút, quay lại sau nhé!" />
+      </div>
+      <button type="button" class="btn btn-primary" id="saveSettingsBtn">Lưu cài đặt</button>
+    </section>
+
+    <!-- TAB 9: ADMIN NOTES & REPORT -->
+    <section class="panel" id="tab-notes">
+      <div class="panel-head">
+        <h2>Ghi chú nội bộ &amp; Báo cáo nhanh cho nhóm lớp</h2>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm btn-primary" id="genReportBtn">Tạo báo cáo Top 10</button>
+          <button type="button" class="btn btn-sm" id="copyReportBtn">Copy báo cáo</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="adminPrivateNotes">Ghi chú riêng của Admin (lưu trên trình duyệt này)</label>
+          <textarea class="textarea" id="adminPrivateNotes" style="min-height:200px;" placeholder="Ghi nhớ lịch ra đề, học sinh cần hỗ trợ..."></textarea>
+          <button type="button" class="btn btn-sm" id="saveNotesBtn" style="margin-top:8px;">Lưu ghi chú</button>
+        </div>
+        <div>
+          <label for="classReportBox">Báo cáo tổng kết (copy dán Zalo / Messenger)</label>
+          <textarea class="textarea font-mono" id="classReportBox" style="min-height:200px; font-size:0.78rem;"></textarea>
+        </div>
+      </div>
+    </section>
   </div>
 
-  <!-- EDIT / ADD SCORE MODAL -->
+  <!-- EDIT / ADD SCORE MODAL (NO max=10 LIMIT!) -->
   <div class="modal-backdrop" id="scoreModal">
-    <div class="card modal-card">
-      <h3 style="margin-top:0;" id="scoreModalTitle">Sửa điểm học sinh</h3>
+    <div class="modal-card">
+      <h3 class="font-serif" id="scoreModalTitle" style="margin:0 0 12px; font-size:1.35rem;">Sửa điểm học sinh</h3>
       <form id="scoreForm">
-        <input type="hidden" id="editFbKey" />
         <div class="field">
           <label for="editName">Tên học sinh</label>
           <input type="text" class="input" id="editName" required />
         </div>
         <div class="field">
           <label for="editSetName">Tên bộ đề</label>
-          <input type="text" class="input" id="editSetName" required />
+          <input type="text" class="input" id="editSetName" placeholder="Tự học / BÁ CHỦ" />
         </div>
-        <div class="form-2col">
+        <div class="grid-2">
           <div class="field">
-            <label for="editScoreTen">Điểm (/10)</label>
-            <input type="number" step="1" min="0" max="10" class="input" id="editScoreTen" required />
+            <label for="editScoreTen">Điểm tích lũy (∞ không giới hạn)</label>
+            <input type="number" step="1" min="0" class="input" id="editScoreTen" required />
           </div>
           <div class="field">
             <label for="editElapsed">Thời gian (giây)</label>
-            <input type="number" min="0" class="input" id="editElapsed" required />
+            <input type="number" step="1" min="0" class="input" id="editElapsed" value="0" />
           </div>
         </div>
-        <div class="form-2col">
+        <div class="grid-2">
           <div class="field">
-            <label for="editCorrect">Số câu đúng</label>
-            <input type="number" min="0" class="input" id="editCorrect" required />
+            <label for="editStreak">Chuỗi ngày học</label>
+            <input type="number" step="1" min="0" class="input" id="editStreak" value="0" />
           </div>
           <div class="field">
-            <label for="editTotal">Tổng số câu</label>
-            <input type="number" min="0" class="input" id="editTotal" required />
+            <label for="editEmail">Gmail</label>
+            <input type="email" class="input" id="editEmail" placeholder="tenban@gmail.com" />
           </div>
         </div>
-        <div class="form-2col">
+        <div class="grid-2">
           <div class="field">
-            <label for="editDateStr">Ngày</label>
-            <input type="text" class="input" id="editDateStr" />
+            <label for="editDate">Ngày</label>
+            <input type="text" class="input" id="editDate" />
           </div>
           <div class="field">
             <label for="editDeviceId">ID máy</label>
-            <input type="text" class="input" id="editDeviceId" />
+            <input type="text" class="input" id="editDeviceId" placeholder="SWG-XXXX-XXXX" />
           </div>
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:8px;">
-          <button type="button" class="btn btn-secondary" id="closeScoreModalBtn">Hủy</button>
+        <div class="row-actions" style="justify-content:flex-end; margin-top:8px;">
+          <button type="button" class="btn" id="cancelScoreModalBtn">Hủy</button>
           <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
         </div>
       </form>
@@ -589,484 +608,637 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const DEFAULT_FB_BASE = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const ADMIN_PW_SHA256 = "a1aede1cd2e31b41c57d5c7687727660c430faf4c6cd603da0d04ab3606ca09e";
-    const SESSION_KEY = "swg_admin_auth_ok_v1";
-    const FB_BASE_KEY = "swg_admin_fb_base_v1";
+    const FB_ROOT = "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const ADMIN_HASH = "a1aede1cd2e31b41c57d5c7687727660c430faf4c6cd603da0d04ab3606ca09e"; // SHA-256("Ht-231123")
+    const SESSION_KEY = "swg_admin_session_ok";
+    const NOTES_KEY = "swg_admin_private_notes_v1";
 
-    let fbBase = DEFAULT_FB_BASE;
-    try { fbBase = (localStorage.getItem(FB_BASE_KEY) || DEFAULT_FB_BASE).replace(/\/+$/, ""); } catch (e) {}
+    let lbRows = [];
+    let sharedSets = {};
+    let schedulesMap = {};
+    let bannedMap = {};
+    let auditLogs = [];
+    let editingKey = null;
 
-    let lbRows = [];        // [{ key, ...data }]
-    let sharedSetsMap = {}; // { key: setObj }
-    let currentSettings = { leaderboardLocked: false };
-    let currentAnn = { title: "", text: "", enabled: false };
-
-    let toastTimer = null;
     function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.add("show");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.remove("show"), 2800);
     }
 
     function escapeHtml(s) {
-      return String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     }
 
-    function formatMMSS(sec) {
-      const n = Math.max(0, Number(sec) || 0);
-      return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+    function getPts(r) {
+      if (!r) return 0;
+      if (r.points !== undefined && r.points !== null) return Math.round(Number(r.points) || 0);
+      return Math.round(Number(r.scoreTen) || 0);
+    }
+
+    function getRank(pts) {
+      const p = Number(pts) || 0;
+      if (p >= 500) return { label: "★ Huyền Thoại", cls: "tier-5" };
+      if (p >= 250) return { label: "◆ Thủ Khoa", cls: "tier-4" };
+      if (p >= 100) return { label: "▲ Học Bá", cls: "tier-3" };
+      if (p >= 20) return { label: "● Chăm Chỉ", cls: "tier-2" };
+      return { label: "○ Tân Binh", cls: "tier-1" };
     }
 
     async function sha256Hex(str) {
-      if (window.crypto && window.crypto.subtle) {
-        const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
-        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      }
-      // Fallback for non-secure local file context if needed
-      return str === "Ht-231123" ? ADMIN_PW_SHA256 : "";
+      const buf = new TextEncoder().encode(str);
+      const digest = await crypto.subtle.digest("SHA-256", buf);
+      return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function enterAdmin() {
-      document.getElementById("loginGate").style.display = "none";
-      document.getElementById("adminApp").classList.add("open");
-      document.getElementById("fbBaseUrlInput").value = fbBase;
-      loadAllData();
+    async function addAuditLog(action, detail) {
+      const entry = { ts: Date.now(), time: new Date().toLocaleString("vi-VN"), action, detail };
+      auditLogs.unshift(entry);
+      auditLogs = auditLogs.slice(0, 100);
+      renderAuditLogs();
+      try {
+        await fetch(`${FB_ROOT}/admin_logs.json`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(entry)
+        });
+      } catch (e) {}
     }
 
-    // Check existing session
-    try {
-      if (sessionStorage.getItem(SESSION_KEY) === "1") enterAdmin();
-    } catch (e) {}
-
+    // Auth
     document.getElementById("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const val = document.getElementById("adminPwInput").value;
-      const hash = await sha256Hex(val);
-      if (hash === ADMIN_PW_SHA256) {
-        try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (err) {}
-        document.getElementById("loginError").textContent = "";
-        enterAdmin();
+      const pass = document.getElementById("adminPassInput").value;
+      const hash = await sha256Hex(pass);
+      const err = document.getElementById("loginErr");
+      if (hash === ADMIN_HASH) {
+        sessionStorage.setItem(SESSION_KEY, "1");
+        err.style.display = "none";
+        openApp();
       } else {
-        document.getElementById("loginError").textContent = "Mật khẩu chưa đúng. Vui lòng thử lại.";
+        err.textContent = "Mật khẩu không đúng!";
+        err.style.display = "block";
       }
     });
 
-    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-      document.getElementById("adminApp").classList.remove("open");
-      document.getElementById("loginGate").style.display = "flex";
-      document.getElementById("adminPwInput").value = "";
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      document.getElementById("appWrap").style.display = "none";
+      document.getElementById("loginWrap").style.display = "flex";
     });
+
+    function openApp() {
+      document.getElementById("loginWrap").style.display = "none";
+      document.getElementById("appWrap").style.display = "block";
+      document.getElementById("adminPrivateNotes").value = localStorage.getItem(NOTES_KEY) || "";
+      syncAll();
+    }
 
     // Tabs
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${target}`));
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       });
     });
 
-    async function fbFetch(path, options = {}) {
-      const url = `${fbBase}/${path}.json`;
-      const res = await fetch(url, options);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
+    async function fbGet(path) {
+      const r = await fetch(`${FB_ROOT}/${path}.json`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
     }
 
-    function setConnStatus(ok, label) {
-      const b = document.getElementById("connBadge");
-      b.textContent = label;
-      b.className = `badge ${ok ? "badge-ok" : "badge-bad"}`;
-    }
-
-    async function loadAllData() {
-      setConnStatus(true, "Đang tải...");
+    async function syncAll() {
+      const badge = document.getElementById("connBadge");
+      badge.textContent = "● Đang đồng bộ...";
       try {
-        const [lbData, annData, setsData, settingsData] = await Promise.all([
-          fbFetch("leaderboard"),
-          fbFetch("announcement"),
-          fbFetch("shared_sets"),
-          fbFetch("settings")
+        const [lb, ann, sets, set, sch, ban, logs] = await Promise.all([
+          fbGet("leaderboard").catch(() => ({})),
+          fbGet("announcement").catch(() => null),
+          fbGet("shared_sets").catch(() => ({})),
+          fbGet("settings").catch(() => null),
+          fbGet("schedules").catch(() => ({})),
+          fbGet("banned").catch(() => ({})),
+          fbGet("admin_logs").catch(() => ({}))
         ]);
 
-        lbRows = [];
-        if (lbData && typeof lbData === "object") {
-          Object.entries(lbData).forEach(([key, val]) => {
-            if (val && typeof val === "object") lbRows.push({ key, ...val });
-          });
-        }
-        lbRows.sort((a, b) => ((Number(b.points ?? b.scoreTen) || 0) - (Number(a.points ?? a.scoreTen) || 0)) || ((Number(a.elapsedSec) || 9999) - (Number(b.elapsedSec) || 9999)));
+        lbRows = lb && typeof lb === "object"
+          ? Object.entries(lb).filter(([, v]) => v && typeof v === "object").map(([k, v]) => Object.assign({ _key: k }, v))
+          : [];
+        sharedSets = sets && typeof sets === "object" ? sets : {};
+        schedulesMap = sch && typeof sch === "object" ? sch : {};
+        bannedMap = ban && typeof ban === "object" ? ban : {};
+        auditLogs = logs && typeof logs === "object"
+          ? Object.values(logs).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          : [];
 
-        currentAnn = annData && typeof annData === "object" ? annData : { title: "", text: "", enabled: false };
-        sharedSetsMap = setsData && typeof setsData === "object" ? setsData : {};
-        currentSettings = settingsData && typeof settingsData === "object" ? settingsData : { leaderboardLocked: false };
+        // Announcement
+        document.getElementById("annEnabled").checked = !!(ann && ann.enabled);
+        document.getElementById("annTitle").value = (ann && ann.title) || "";
+        document.getElementById("annText").value = (ann && ann.text) || "";
+
+        // Settings
+        document.getElementById("setLbLocked").checked = !!(set && set.leaderboardLocked);
+        document.getElementById("setMaintenance").checked = !!(set && set.maintenanceMode);
+        document.getElementById("setPointsPerQ").value = (set && set.pointPerCorrect) || 2;
+        document.getElementById("setEventLabel").value = (set && set.eventLabel) || "";
+        document.getElementById("setMaintMsg").value = (set && set.maintenanceMsg) || "";
 
         renderOverview();
-        renderLeaderboardTable();
-        renderAnnouncementForm();
-        renderSharedSets();
-        renderSettingsForm();
-        setConnStatus(true, "Đã kết nối Firebase");
-      } catch (err) {
-        setConnStatus(false, "Lỗi kết nối");
-        showToast(`Không tải được dữ liệu Firebase (${err.message}). Kiểm tra lại tab Rules.`);
+        renderLeaderboard();
+        renderSchedules();
+        renderSets();
+        renderBans();
+        renderAuditLogs();
+        buildClassReport();
+
+        badge.textContent = "● Đã kết nối Firebase";
+        badge.style.color = "var(--ok)";
+      } catch (e) {
+        badge.textContent = "● Lỗi kết nối Rules";
+        badge.style.color = "var(--bad)";
       }
     }
 
-    document.getElementById("refreshAllBtn").addEventListener("click", () => {
-      loadAllData();
-      showToast("Đã tải lại dữ liệu mới nhất.");
+    document.getElementById("syncAllBtn").addEventListener("click", () => {
+      syncAll();
+      showToast("Đã đồng bộ dữ liệu mới nhất!");
     });
 
     function renderOverview() {
-      const total = lbRows.length;
-      const avg = total > 0 ? lbRows.reduce((s, r) => s + (Number(r.points ?? r.scoreTen) || 0), 0) / total : 0;
-      const best = total > 0 ? Math.max(...lbRows.map((r) => Number(r.points ?? r.scoreTen) || 0)) : 0;
-      const setsCount = Object.keys(sharedSetsMap).length;
+      const sorted = [...lbRows].sort((a, b) => getPts(b) - getPts(a));
+      const best = sorted.length ? getPts(sorted[0]) : 0;
+      const schedCount = Object.values(schedulesMap).reduce((s, u) => s + (u && Array.isArray(u.items) ? u.items.length : 0), 0);
 
-      document.getElementById("kpiTotal").textContent = String(total);
-      document.getElementById("kpiAvg").textContent = avg.toFixed(1);
-      document.getElementById("kpiBest").textContent = best.toFixed(1);
-      document.getElementById("kpiSets").textContent = String(setsCount);
+      document.getElementById("ovStudents").textContent = sorted.length;
+      document.getElementById("ovBestPts").textContent = best;
+      document.getElementById("ovSets").textContent = Object.keys(sharedSets).length;
+      document.getElementById("ovSchedules").textContent = schedCount;
 
-      const pill = document.getElementById("lockStatusPill");
-      if (currentSettings.leaderboardLocked) {
-        pill.textContent = "Bảng điểm: ĐÃ KHÓA";
-        pill.className = "badge badge-bad";
-      } else {
-        pill.textContent = "Bảng điểm: ĐANG MỞ";
-        pill.className = "badge badge-ok";
-      }
-
-      const top5 = lbRows.slice(0, 5);
-      const tbody = document.getElementById("top5Body");
-      if (top5.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có dữ liệu.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = top5.map((r, i) => `
-        <tr>
-          <td class="font-mono"><strong>${i === 0 ? "★ #1" : `#${i + 1}`}</strong></td>
+      const t5 = document.getElementById("top5Body");
+      t5.innerHTML = sorted.slice(0, 5).map((r, i) => {
+        const pts = getPts(r);
+        const rk = getRank(pts);
+        return `<tr>
+          <td class="font-mono"><strong>#${i + 1}</strong></td>
           <td><strong>${escapeHtml(r.name || "Học sinh")}</strong></td>
-          <td>${escapeHtml(r.setName || "")}</td>
-          <td class="font-mono"><strong>${Math.round(Number(r.points ?? r.scoreTen) || 0)}</strong></td>
-          <td class="font-mono">${formatMMSS(r.elapsedSec)}</td>
-        </tr>
-      `).join("");
+          <td><span class="rank-pill ${rk.cls}">${rk.label}</span></td>
+          <td class="font-mono"><strong>${pts}</strong> điểm</td>
+          <td class="font-mono">${Number(r.streak || 0)} ngày</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted);">Chưa có dữ liệu.</td></tr>`;
+
+      const counts = { "tier-5": 0, "tier-4": 0, "tier-3": 0, "tier-2": 0, "tier-1": 0 };
+      const names = { "tier-5": "★ Huyền Thoại", "tier-4": "◆ Thủ Khoa", "tier-3": "▲ Học Bá", "tier-2": "● Chăm Chỉ", "tier-1": "○ Tân Binh" };
+      sorted.forEach((r) => { counts[getRank(getPts(r)).cls]++; });
+      document.getElementById("rankDistGrid").innerHTML = Object.keys(counts).map((k) =>
+        `<div style="display:flex; justify-content:space-between; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff;">
+          <span class="rank-pill ${k}">${names[k]}</span>
+          <strong class="font-mono">${counts[k]} HS</strong>
+        </div>`
+      ).join("");
     }
 
-    function renderLeaderboardTable() {
-      const kw = document.getElementById("lbSearchInput").value.trim().toLowerCase();
-      const filtered = lbRows.filter((r) => {
-        if (!kw) return true;
-        return (
-          String(r.name || "").toLowerCase().includes(kw) ||
-          String(r.setName || "").toLowerCase().includes(kw) ||
-          String(r.deviceId || "").toLowerCase().includes(kw)
-        );
+    function renderLeaderboard() {
+      const q = document.getElementById("lbSearchInput").value.trim().toLowerCase();
+      const rf = document.getElementById("lbRankFilter").value;
+      const sortBy = document.getElementById("lbSortSelect").value;
+
+      let rows = lbRows.filter((r) => {
+        const matchQ = !q || [r.name, r.setName, r.email, r.deviceId].some((v) => String(v || "").toLowerCase().includes(q));
+        const matchR = !rf || getRank(getPts(r)).cls === rf;
+        return matchQ && matchR;
       });
 
-      const tbody = document.getElementById("lbTableBody");
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--ink-muted); padding:20px;">Không có dòng điểm nào.</td></tr>`;
+      rows.sort((a, b) => {
+        if (sortBy === "pts_asc") return getPts(a) - getPts(b);
+        if (sortBy === "newest") return (Number(b.ts) || 0) - (Number(a.ts) || 0);
+        if (sortBy === "streak_desc") return (Number(b.streak) || 0) - (Number(a.streak) || 0);
+        if (sortBy === "name_asc") return String(a.name || "").localeCompare(String(b.name || ""), "vi");
+        return getPts(b) - getPts(a);
+      });
+
+      const body = document.getElementById("lbBody");
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--ink-muted); padding:20px;">Không có học sinh nào khớp bộ lọc.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map((r, i) => `
-        <tr>
-          <td class="font-mono">#${i + 1}</td>
-          <td><strong>${escapeHtml(r.name || "")}</strong></td>
-          <td>${escapeHtml(r.setName || "")}</td>
-          <td class="font-mono"><strong>${Math.round(Number(r.points ?? r.scoreTen) || 0)}</strong></td>
-          <td class="font-mono">${r.correct ?? 0}/${r.total ?? 0}</td>
-          <td class="font-mono">${r.elapsedSec ?? 0}s</td>
-          <td class="font-mono">${escapeHtml(r.dateStr || "")}</td>
-          <td class="font-mono" style="font-size:0.74rem; color:var(--ink-muted);">${escapeHtml(r.deviceId || "")}</td>
+      body.innerHTML = rows.map((r, i) => {
+        const pts = getPts(r);
+        const rk = getRank(pts);
+        return `<tr>
+          <td class="font-mono"><strong>#${i + 1}</strong></td>
           <td>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm" data-edit="${r.key}">Sửa</button>
-              <button type="button" class="btn btn-danger btn-sm" data-del="${r.key}">Xóa</button>
+            <strong>${escapeHtml(r.name || "Học sinh")}</strong>
+            ${r.email ? `<div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted);">${escapeHtml(r.email)}</div>` : ""}
+            ${r.deviceId ? `<div class="font-mono" style="font-size:0.68rem; color:var(--ink-muted);">${escapeHtml(r.deviceId)}</div>` : ""}
+          </td>
+          <td><span class="rank-pill ${rk.cls}">${rk.label}</span></td>
+          <td class="font-mono"><strong style="font-size:1rem;">${pts}</strong></td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm" data-delta="10" data-key="${escapeHtml(r._key)}">+10</button>
+              <button type="button" class="btn btn-sm" data-delta="50" data-key="${escapeHtml(r._key)}">+50</button>
+              <button type="button" class="btn btn-sm" data-delta="-10" data-key="${escapeHtml(r._key)}">-10</button>
             </div>
           </td>
-        </tr>
-      `).join("");
+          <td style="font-size:0.78rem;">
+            <div>${escapeHtml(r.setName || "Tự học")}</div>
+            <div class="font-mono" style="color:var(--ink-muted);">${escapeHtml(r.dateStr || "")}</div>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm" data-edit="${escapeHtml(r._key)}">Sửa</button>
+              <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(r._key)}">Xóa</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("");
 
-      tbody.querySelectorAll("[data-edit]").forEach((b) => {
-        b.addEventListener("click", () => {
-          const row = lbRows.find((x) => x.key === b.dataset.edit);
-          if (row) openScoreModal(row);
+      body.querySelectorAll("[data-delta]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.key;
+          const delta = Number(btn.dataset.delta);
+          const row = lbRows.find((x) => x._key === key);
+          if (!row) return;
+          const newPts = Math.max(0, getPts(row) + delta);
+          const payload = Object.assign({}, row, { points: newPts, scoreTen: newPts, rankLabel: getRank(newPts).label, ts: Date.now() });
+          delete payload._key;
+          await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(key)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          });
+          await addAuditLog("Cộng/Trừ điểm nhanh", `${row.name}: ${delta >= 0 ? "+" : ""}${delta} → ${newPts} điểm`);
+          syncAll();
+          showToast(`Đã cập nhật ${row.name}: ${newPts} điểm`);
         });
       });
 
-      tbody.querySelectorAll("[data-del]").forEach((b) => {
-        b.addEventListener("click", async () => {
-          if (b.dataset.confirm !== "yes") {
-            b.dataset.confirm = "yes";
-            b.textContent = "Chắc xóa?";
-            return;
-          }
-          try {
-            await fbFetch(`leaderboard/${encodeURIComponent(b.dataset.del)}`, { method: "DELETE" });
-            showToast("Đã xóa dòng điểm.");
-            loadAllData();
-          } catch (err) {
-            showToast(`Lỗi xóa: ${err.message}`);
-          }
+      body.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const row = lbRows.find((x) => x._key === btn.dataset.edit);
+          openScoreModal(row);
+        });
+      });
+
+      body.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const key = btn.dataset.del;
+          const row = lbRows.find((x) => x._key === key);
+          if (!confirm(`Xóa học sinh "${row ? row.name : key}" khỏi bảng xếp hạng?`)) return;
+          await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(key)}.json`, { method: "DELETE" });
+          await addAuditLog("Xóa học sinh", `${row ? row.name : key}`);
+          syncAll();
+          showToast("Đã xóa!");
         });
       });
     }
 
-    document.getElementById("lbSearchInput").addEventListener("input", renderLeaderboardTable);
+    ["lbSearchInput", "lbRankFilter", "lbSortSelect"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderLeaderboard);
+      document.getElementById(id).addEventListener("change", renderLeaderboard);
+    });
 
-    // Score Modal (Add / Edit)
-    const scoreModal = document.getElementById("scoreModal");
+    // Score modal (NO max=10!)
     function openScoreModal(row) {
-      document.getElementById("scoreModalTitle").textContent = row ? "Sửa điểm học sinh" : "Thêm điểm thủ công";
-      document.getElementById("editFbKey").value = row ? row.key : "";
+      editingKey = row ? row._key : null;
+      document.getElementById("scoreModalTitle").textContent = row ? "Sửa điểm học sinh" : "Thêm học sinh mới";
       document.getElementById("editName").value = row ? (row.name || "") : "";
-      document.getElementById("editSetName").value = row ? (row.setName || "") : "Đề tổng hợp";
-      document.getElementById("editScoreTen").value = row ? (row.points ?? row.scoreTen ?? 0) : 0;
-      document.getElementById("editElapsed").value = row ? (row.elapsedSec ?? 0) : 60;
-      document.getElementById("editCorrect").value = row ? (row.correct ?? 0) : 10;
-      document.getElementById("editTotal").value = row ? (row.total ?? 0) : 10;
-      document.getElementById("editDateStr").value = row ? (row.dateStr || "") : new Date().toLocaleDateString("vi-VN");
-      document.getElementById("editDeviceId").value = row ? (row.deviceId || "") : "ADMIN-MANUAL";
-      scoreModal.classList.add("open");
+      document.getElementById("editSetName").value = row ? (row.setName || "") : "Tự học";
+      document.getElementById("editScoreTen").value = row ? getPts(row) : 0;
+      document.getElementById("editElapsed").value = row ? (row.elapsedSec || 0) : 0;
+      document.getElementById("editStreak").value = row ? (row.streak || 0) : 0;
+      document.getElementById("editEmail").value = row ? (row.email || "") : "";
+      document.getElementById("editDate").value = row ? (row.dateStr || "") : new Date().toLocaleDateString("vi-VN");
+      document.getElementById("editDeviceId").value = row ? (row.deviceId || "") : "";
+      document.getElementById("scoreModal").classList.add("open");
     }
 
-    document.getElementById("addScoreBtn").addEventListener("click", () => openScoreModal(null));
-    document.getElementById("closeScoreModalBtn").addEventListener("click", () => scoreModal.classList.remove("open"));
-    scoreModal.addEventListener("click", (e) => { if (e.target === scoreModal) scoreModal.classList.remove("open"); });
+    document.getElementById("openAddScoreBtn").addEventListener("click", () => openScoreModal(null));
+    document.getElementById("cancelScoreModalBtn").addEventListener("click", () => document.getElementById("scoreModal").classList.remove("open"));
 
     document.getElementById("scoreForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const key = document.getElementById("editFbKey").value.trim();
+      const pts = Math.max(0, Math.round(Number(document.getElementById("editScoreTen").value) || 0));
       const payload = {
         name: document.getElementById("editName").value.trim(),
         setName: document.getElementById("editSetName").value.trim(),
-        points: Number(document.getElementById("editScoreTen").value),
-        scoreTen: Number(document.getElementById("editScoreTen").value),
-        elapsedSec: Number(document.getElementById("editElapsed").value),
-        correct: Number(document.getElementById("editCorrect").value),
-        total: Number(document.getElementById("editTotal").value),
-        dateStr: document.getElementById("editDateStr").value.trim(),
+        points: pts,
+        scoreTen: pts,
+        rankLabel: getRank(pts).label,
+        elapsedSec: Math.max(0, Number(document.getElementById("editElapsed").value) || 0),
+        streak: Math.max(0, Number(document.getElementById("editStreak").value) || 0),
+        email: document.getElementById("editEmail").value.trim(),
+        dateStr: document.getElementById("editDate").value.trim() || new Date().toLocaleDateString("vi-VN"),
         deviceId: document.getElementById("editDeviceId").value.trim(),
         ts: Date.now()
       };
-
-      try {
-        if (key) {
-          await fbFetch(`leaderboard/${encodeURIComponent(key)}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          showToast("Đã cập nhật điểm thành công!");
-        } else {
-          await fbFetch("leaderboard", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          showToast("Đã thêm điểm mới thành công!");
-        }
-        scoreModal.classList.remove("open");
-        loadAllData();
-      } catch (err) {
-        showToast(`Lỗi lưu điểm: ${err.message}`);
-      }
-    });
-
-    // Wipe All Leaderboard
-    document.getElementById("wipeAllLbBtn").addEventListener("click", async (e) => {
-      const btn = e.currentTarget;
-      if (btn.dataset.confirm !== "yes") {
-        btn.dataset.confirm = "yes";
-        btn.textContent = "Bấm lần nữa để XÓA HẾT";
-        setTimeout(() => { btn.dataset.confirm = ""; btn.textContent = "Xóa toàn bộ bảng"; }, 4000);
-        return;
-      }
-      try {
-        await fbFetch("leaderboard", { method: "DELETE" });
-        btn.dataset.confirm = "";
-        btn.textContent = "Xóa toàn bộ bảng";
-        showToast("Đã xóa sạch bảng xếp hạng trên Firebase.");
-        loadAllData();
-      } catch (err) {
-        showToast(`Lỗi: ${err.message}`);
-      }
-    });
-
-    // Export CSV (UTF-8 BOM for Excel Vietnamese support)
-    document.getElementById("exportCsvBtn").addEventListener("click", () => {
-      if (lbRows.length === 0) {
-        showToast("Chưa có dữ liệu để xuất CSV.");
-        return;
-      }
-      const header = ["Hạng", "Học sinh", "Bộ đề", "Điểm (/10)", "Đúng", "Tổng", "Thời gian (s)", "Ngày", "ID máy"];
-      const csvRows = [header.join(",")];
-      lbRows.forEach((r, i) => {
-        const vals = [i + 1, r.name || "", r.setName || "", Math.round(Number(r.points ?? r.scoreTen) || 0), r.correct ?? 0, r.total ?? 0, r.elapsedSec ?? 0, r.dateStr || "", r.deviceId || ""];
-        csvRows.push(vals.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","));
+      const targetKey = editingKey || ("admin_" + Date.now().toString(36));
+      await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(targetKey)}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
       });
-      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
+      await addAuditLog(editingKey ? "Sửa điểm" : "Thêm học sinh", `${payload.name} → ${pts} điểm`);
+      document.getElementById("scoreModal").classList.remove("open");
+      syncAll();
+      showToast(`Đã lưu ${payload.name} (${pts} điểm)!`);
+    });
+
+    // Bulk bonus
+    document.getElementById("bulkBonusBtn").addEventListener("click", async () => {
+      const input = prompt("Nhập số điểm muốn cộng cho TẤT CẢ học sinh trên bảng (VD: 10, 50, -5):", "10");
+      if (input === null) return;
+      const delta = Math.round(Number(input));
+      if (!delta || isNaN(delta)) return;
+      const patch = {};
+      lbRows.forEach((r) => {
+        const next = Math.max(0, getPts(r) + delta);
+        const obj = Object.assign({}, r, { points: next, scoreTen: next, rankLabel: getRank(next).label, ts: Date.now() });
+        delete obj._key;
+        patch[r._key] = obj;
+      });
+      await fetch(`${FB_ROOT}/leaderboard.json`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch)
+      });
+      await addAuditLog("Cộng thưởng cả lớp", `${delta >= 0 ? "+" : ""}${delta} điểm cho ${lbRows.length} học sinh`);
+      syncAll();
+      showToast(`Đã cộng ${delta} điểm cho toàn lớp!`);
+    });
+
+    // Wipe leaderboard
+    document.getElementById("wipeLbBtn").addEventListener("click", async () => {
+      if (!confirm("Chắc chắn xóa TOÀN BỘ bảng xếp hạng online? Không thể hoàn tác!")) return;
+      await fetch(`${FB_ROOT}/leaderboard.json`, { method: "DELETE" });
+      await addAuditLog("Xóa toàn bộ BXH", `Đã xóa ${lbRows.length} dòng`);
+      syncAll();
+      showToast("Đã xóa toàn bộ bảng xếp hạng.");
+    });
+
+    // Export CSV
+    function downloadCsv(filename, rows) {
+      const csv = "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
-      a.href = url;
-      a.download = `bang-xep-hang-giahung-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
       a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast("Đã xuất file CSV (mở được bằng Excel).");
-    });
-
-    // Announcement
-    function updateAnnPreview() {
-      const t = document.getElementById("annTitleInput").value.trim();
-      const txt = document.getElementById("annTextInput").value.trim();
-      document.getElementById("annPreview").textContent = t || txt ? `${t ? t + ": " : ""}${txt}` : "Xem trước thông báo sẽ hiện ở đây";
     }
 
-    function renderAnnouncementForm() {
-      document.getElementById("annTitleInput").value = currentAnn.title || "";
-      document.getElementById("annTextInput").value = currentAnn.text || "";
-      document.getElementById("annEnabledCheck").checked = !!currentAnn.enabled;
-      updateAnnPreview();
-    }
-
-    document.getElementById("annTitleInput").addEventListener("input", updateAnnPreview);
-    document.getElementById("annTextInput").addEventListener("input", updateAnnPreview);
-
-    document.getElementById("saveAnnBtn").addEventListener("click", async () => {
-      const payload = {
-        title: document.getElementById("annTitleInput").value.trim(),
-        text: document.getElementById("annTextInput").value.trim(),
-        enabled: document.getElementById("annEnabledCheck").checked,
-        updatedAt: Date.now()
-      };
-      try {
-        await fbFetch("announcement", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        currentAnn = payload;
-        showToast("Đã cập nhật thông báo toàn trang!");
-      } catch (err) {
-        showToast(`Lỗi lưu thông báo: ${err.message}`);
-      }
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const rows = [["Hạng", "Học sinh", "Gmail", "ID máy", "Cấp bậc", "Điểm tích lũy", "Chuỗi ngày", "Bộ đề", "Ngày"]];
+      [...lbRows].sort((a, b) => getPts(b) - getPts(a)).forEach((r, i) => {
+        const pts = getPts(r);
+        rows.push([i + 1, r.name || "", r.email || "", r.deviceId || "", getRank(pts).label, pts, r.streak || 0, r.setName || "", r.dateStr || ""]);
+      });
+      downloadCsv("bang-xep-hang-study-with-giahung.csv", rows);
     });
 
-    // Shared Online Study Sets
-    function renderSharedSets() {
-      const grid = document.getElementById("sharedSetsGrid");
-      const entries = Object.entries(sharedSetsMap);
-      if (entries.length === 0) {
-        grid.innerHTML = `<div style="color:var(--ink-muted); font-size:0.88rem;">Chưa có bộ đề chung nào trên Firebase.</div>`;
+    // Schedules
+    function renderSchedules() {
+      const body = document.getElementById("schedulesBody");
+      const flat = [];
+      Object.entries(schedulesMap).forEach(([uid, u]) => {
+        if (!u || !Array.isArray(u.items)) return;
+        u.items.forEach((it) => flat.push({ uid, userName: u.name || uid, userEmail: it.email || u.email || "", item: it }));
+      });
+      if (!flat.length) {
+        body.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Chưa có học sinh nào tạo lịch học.</td></tr>`;
         return;
       }
-      grid.innerHTML = entries.map(([key, s]) => {
-        const mcLen = (s.mcqs || []).length;
-        const tfLen = (s.tfs || []).length;
-        const thLen = (s.theory || []).length;
-        return `
-          <div class="set-item">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <span class="badge badge-ok">ONLINE</span>
-              <button type="button" class="btn btn-danger btn-sm" data-del-shared="${key}">Xóa</button>
-            </div>
-            <strong>${escapeHtml(s.name || "Bộ đề chung")}</strong>
-            <span class="font-mono" style="font-size:0.75rem; color:var(--ink-muted);">${mcLen} TN · ${tfLen} Đ/S · ${thLen} Lý thuyết</span>
-          </div>
-        `;
-      }).join("");
-
-      grid.querySelectorAll("[data-del-shared]").forEach((btn) => {
+      body.innerHTML = flat.map((x) => `<tr>
+        <td><strong>${escapeHtml(x.userName)}</strong></td>
+        <td class="font-mono" style="font-size:0.78rem;">${escapeHtml(x.userEmail)}</td>
+        <td><strong>${escapeHtml(x.item.title || "")}</strong><div style="font-size:0.74rem; color:var(--ink-muted);">${escapeHtml(x.item.subject || "")}</div></td>
+        <td class="font-mono">${escapeHtml(x.item.date || "")} · ${escapeHtml(x.item.time || "")}</td>
+        <td>${x.item.notifyGmail ? "Bật" : "Tắt"}</td>
+        <td><button type="button" class="btn btn-sm btn-danger" data-del-sch="${escapeHtml(x.uid)}::${escapeHtml(x.item.id)}">Xóa</button></td>
+      </tr>`).join("");
+      body.querySelectorAll("[data-del-sch]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (btn.dataset.confirm !== "yes") {
-            btn.dataset.confirm = "yes";
-            btn.textContent = "Chắc xóa?";
-            return;
-          }
-          try {
-            await fbFetch(`shared_sets/${encodeURIComponent(btn.dataset.delShared)}`, { method: "DELETE" });
-            showToast("Đã xóa bộ đề khỏi kho chung.");
-            loadAllData();
-          } catch (err) {
-            showToast(`Lỗi xóa bộ đề: ${err.message}`);
-          }
+          const [uid, id] = btn.dataset.delSch.split("::");
+          const next = (schedulesMap[uid].items || []).filter((it) => it.id !== id);
+          await fetch(`${FB_ROOT}/schedules/${encodeURIComponent(uid)}/items.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next)
+          });
+          await addAuditLog("Xóa lịch học HS", `${uid} / ${id}`);
+          syncAll();
         });
       });
     }
 
-    document.getElementById("uploadSharedJsonInput").addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      e.target.value = "";
+    document.getElementById("exportSchedCsvBtn").addEventListener("click", () => {
+      const rows = [["Học sinh", "Gmail", "Buổi học", "Môn", "Ngày", "Giờ", "Nhắc Gmail"]];
+      Object.values(schedulesMap).forEach((u) => {
+        if (!u || !Array.isArray(u.items)) return;
+        u.items.forEach((it) => rows.push([u.name || "", it.email || u.email || "", it.title || "", it.subject || "", it.date || "", it.time || "", it.notifyGmail ? "Có" : "Không"]));
+      });
+      downloadCsv("lich-hoc-hoc-sinh.csv", rows);
+    });
+
+    // Sets
+    function renderSets() {
+      const grid = document.getElementById("setsGrid");
+      const entries = Object.entries(sharedSets);
+      if (!entries.length) {
+        grid.innerHTML = `<div style="color:var(--ink-muted); font-size:0.86rem;">Chưa có bộ đề chung nào. Tải lên file <code>.json</code> xuất từ trang học sinh để giao bài!</div>`;
+        return;
+      }
+      grid.innerHTML = entries.map(([key, s]) => `
+        <div class="set-card">
+          <strong style="display:block; margin-bottom:4px;">${escapeHtml(s.name || "Bộ đề")}</strong>
+          <div class="font-mono" style="font-size:0.76rem; color:var(--ink-muted); margin-bottom:10px;">
+            ${(s.mcqs || []).length} TN · ${(s.tfs || []).length} Đ/S · ${(s.theory || []).length} Lý thuyết
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" data-del-set="${escapeHtml(key)}">Xóa đề</button>
+        </div>
+      `).join("");
+      grid.querySelectorAll("[data-del-set]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!confirm("Xóa bộ đề online này?")) return;
+          await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(btn.dataset.delSet)}.json`, { method: "DELETE" });
+          await addAuditLog("Xóa bộ đề", btn.dataset.delSet);
+          syncAll();
+        });
+      });
+    }
+
+    document.getElementById("uploadSetInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       try {
         const parsed = JSON.parse(await file.text());
-        const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.sets) ? parsed.sets : [parsed]);
-        let uploaded = 0;
+        const arr = Array.isArray(parsed) ? parsed : [parsed];
         for (const s of arr) {
-          if (!s || (!Array.isArray(s.mcqs) && !Array.isArray(s.tfs))) continue;
-          const setId = String(s.id || `shared_${Date.now()}_${uploaded}`).replace(/[.#$\[\]\/]/g, "_");
-          await fbFetch(`shared_sets/${encodeURIComponent(setId)}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...s, id: setId, sharedAt: new Date().toISOString() })
+          if (!s || typeof s !== "object") continue;
+          const id = s.id || ("set_" + Date.now().toString(36));
+          await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s)
           });
-          uploaded++;
         }
-        showToast(`Đã đăng ${uploaded} bộ đề lên Kho chung Online!`);
-        loadAllData();
+        await addAuditLog("Tải lên bộ đề", `${arr.length} bộ đề từ ${file.name}`);
+        syncAll();
+        showToast(`Đã tải lên ${arr.length} bộ đề online!`);
       } catch (err) {
-        showToast(`Lỗi tải file JSON: ${err.message}`);
+        showToast("File JSON không hợp lệ!");
       }
+      e.target.value = "";
     });
 
-    // Settings
-    function renderSettingsForm() {
-      document.getElementById("fbBaseUrlInput").value = fbBase;
-      document.getElementById("lockLbCheck").checked = !!currentSettings.leaderboardLocked;
-    }
-
-    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
-      const newUrl = document.getElementById("fbBaseUrlInput").value.trim().replace(/\/+$/, "");
-      if (newUrl) {
-        fbBase = newUrl;
-        try { localStorage.setItem(FB_BASE_KEY, fbBase); } catch (e) {}
-      }
+    // Announcement
+    document.getElementById("saveAnnBtn").addEventListener("click", async () => {
       const payload = {
-        leaderboardLocked: document.getElementById("lockLbCheck").checked,
+        enabled: document.getElementById("annEnabled").checked,
+        title: document.getElementById("annTitle").value.trim(),
+        text: document.getElementById("annText").value.trim(),
         updatedAt: Date.now()
       };
-      try {
-        await fbFetch("settings", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        currentSettings = payload;
-        renderOverview();
-        showToast("Đã lưu cài đặt lên Firebase!");
-      } catch (err) {
-        showToast(`Lỗi lưu cài đặt: ${err.message}`);
-      }
+      await fetch(`${FB_ROOT}/announcement.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      await addAuditLog("Cập nhật thông báo", payload.enabled ? payload.title : "Đã tắt thông báo");
+      showToast("Đã lưu thông báo toàn trang!");
     });
 
-    document.getElementById("testConnBtn").addEventListener("click", async () => {
-      await loadAllData();
-      showToast("Đã kiểm tra kết nối Firebase.");
+    // Ban list
+    function renderBans() {
+      const body = document.getElementById("banBody");
+      const entries = Object.entries(bannedMap);
+      if (!entries.length) {
+        body.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có tài khoản nào bị chặn.</td></tr>`;
+        return;
+      }
+      body.innerHTML = entries.map(([k, b]) => `<tr>
+        <td class="font-mono"><strong>${escapeHtml(b.value || k)}</strong></td>
+        <td>${escapeHtml(b.reason || "")}</td>
+        <td class="font-mono">${escapeHtml(b.dateStr || "")}</td>
+        <td><button type="button" class="btn btn-sm" data-unban="${escapeHtml(k)}">Gỡ chặn</button></td>
+      </tr>`).join("");
+      body.querySelectorAll("[data-unban]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await fetch(`${FB_ROOT}/banned/${encodeURIComponent(btn.dataset.unban)}.json`, { method: "DELETE" });
+          await addAuditLog("Gỡ chặn", btn.dataset.unban);
+          syncAll();
+        });
+      });
+    }
+
+    document.getElementById("banForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = document.getElementById("banValueInput").value.trim();
+      const reason = document.getElementById("banReasonInput").value.trim();
+      if (!val) return;
+      const key = val.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64);
+      await fetch(`${FB_ROOT}/banned/${encodeURIComponent(key)}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: val, reason, dateStr: new Date().toLocaleDateString("vi-VN"), ts: Date.now() })
+      });
+      await addAuditLog("Chặn học sinh", `${val} (${reason || "Không ghi lý do"})`);
+      document.getElementById("banValueInput").value = "";
+      document.getElementById("banReasonInput").value = "";
+      syncAll();
+      showToast("Đã thêm vào danh sách chặn.");
     });
+
+    // Audit Logs & Full Backup
+    function renderAuditLogs() {
+      const body = document.getElementById("auditLogsBody");
+      if (!auditLogs.length) {
+        body.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có nhật ký hoạt động nào.</td></tr>`;
+        return;
+      }
+      body.innerHTML = auditLogs.slice(0, 60).map((l) => `<tr>
+        <td class="font-mono" style="font-size:0.75rem;">${escapeHtml(l.time || "")}</td>
+        <td><strong>${escapeHtml(l.action || "")}</strong></td>
+        <td>${escapeHtml(l.detail || "")}</td>
+      </tr>`).join("");
+    }
+
+    document.getElementById("clearLogsBtn").addEventListener("click", async () => {
+      if (!confirm("Xóa toàn bộ nhật ký hoạt động?")) return;
+      await fetch(`${FB_ROOT}/admin_logs.json`, { method: "DELETE" });
+      auditLogs = [];
+      renderAuditLogs();
+      showToast("Đã xóa nhật ký.");
+    });
+
+    document.getElementById("downloadBackupBtn").addEventListener("click", async () => {
+      const full = await fbGet("").catch(() => ({}));
+      const blob = new Blob([JSON.stringify(full || {}, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `study-with-giahung-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      showToast("Đã tải file backup toàn bộ dữ liệu!");
+    });
+
+    document.getElementById("restoreBackupInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!confirm("Khôi phục từ file backup sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại trên Firebase. Tiếp tục?")) { e.target.value = ""; return; }
+      try {
+        const data = JSON.parse(await file.text());
+        await fetch(`${FB_ROOT}/.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
+        });
+        await addAuditLog("Khôi phục Backup", file.name);
+        syncAll();
+        showToast("Đã khôi phục dữ liệu thành công!");
+      } catch (err) {
+        showToast("File backup không hợp lệ!");
+      }
+      e.target.value = "";
+    });
+
+    // Settings & Event
+    document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
+      const payload = {
+        leaderboardLocked: document.getElementById("setLbLocked").checked,
+        maintenanceMode: document.getElementById("setMaintenance").checked,
+        pointPerCorrect: Math.max(1, Math.round(Number(document.getElementById("setPointsPerQ").value) || 2)),
+        eventLabel: document.getElementById("setEventLabel").value.trim(),
+        maintenanceMsg: document.getElementById("setMaintMsg").value.trim(),
+        updatedAt: Date.now()
+      };
+      await fetch(`${FB_ROOT}/settings.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      await addAuditLog("Lưu cài đặt", `Khóa BXH: ${payload.leaderboardLocked}, Bảo trì: ${payload.maintenanceMode}, Điểm/câu: ${payload.pointPerCorrect}`);
+      showToast("Đã lưu cài đặt hệ thống!");
+    });
+
+    // Admin notes & class report
+    document.getElementById("saveNotesBtn").addEventListener("click", () => {
+      localStorage.setItem(NOTES_KEY, document.getElementById("adminPrivateNotes").value);
+      showToast("Đã lưu ghi chú riêng!");
+    });
+
+    function buildClassReport() {
+      const sorted = [...lbRows].sort((a, b) => getPts(b) - getPts(a)).slice(0, 10);
+      const lines = [
+        `📊 BÁO CÁO BẢNG XẾP HẠNG — STUDY WITH GIAHUNG (${new Date().toLocaleDateString("vi-VN")})`,
+        `Tổng học sinh: ${lbRows.length} | Đề online: ${Object.keys(sharedSets).length}`,
+        "────────────────────",
+        ...sorted.map((r, i) => `#${i + 1} ${r.name || "HS"} — ${getPts(r)} điểm (${getRank(getPts(r)).label})`)
+      ];
+      document.getElementById("classReportBox").value = lines.join("\n");
+    }
+
+    document.getElementById("genReportBtn").addEventListener("click", () => { buildClassReport(); showToast("Đã tạo báo cáo Top 10!"); });
+    document.getElementById("copyReportBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("classReportBox").value);
+      showToast("Đã copy báo cáo để dán vào Zalo/Messenger!");
+    });
+    document.getElementById("copyReportQuickBtn").addEventListener("click", () => {
+      buildClassReport();
+      navigator.clipboard.writeText(document.getElementById("classReportBox").value);
+      showToast("Đã copy báo cáo lớp!");
+    });
+
+    // Auto-login if session active
+    if (sessionStorage.getItem(SESSION_KEY) === "1") openApp();
   </script>
 </body>
 </html>
