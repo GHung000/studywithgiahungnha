@@ -4167,6 +4167,64 @@
   </div>
 
 
+  <!-- ACCOUNT INFO MODAL (Hiện khi bấm vào tài khoản đã đăng nhập) -->
+  <div class="modal-backdrop" id="accountInfoModal" role="dialog" aria-modal="true" aria-labelledby="accInfoTitle">
+    <div class="modal-card" style="max-width:440px;">
+      <button type="button" class="modal-close" id="closeAccountInfoBtn" aria-label="Đóng">×</button>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+        <img id="accInfoAvatar" src="" alt="" style="width:52px; height:52px; border-radius:999px; border:2px solid var(--ink); object-fit:cover; display:none;" />
+        <div id="accInfoInitials" style="width:52px; height:52px; border-radius:999px; border:2px solid var(--ink); background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.2rem; flex:0 0 auto;">H</div>
+        <div style="min-width:0;">
+          <h3 class="font-serif" id="accInfoTitle" style="margin:0; font-size:1.35rem; line-height:1.2;">Học sinh</h3>
+          <div class="font-mono" id="accInfoSub" style="font-size:0.75rem; color:var(--ink-muted); margin-top:2px; word-break:break-all;"></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div style="border:1.5px solid var(--ink); border-radius:10px; padding:10px; background:var(--paper);">
+          <div class="font-mono" style="font-size:0.68rem; color:var(--ink-muted);">TỔNG ĐIỂM</div>
+          <div style="font-size:1.25rem; font-weight:800; margin-top:2px;" id="accInfoPoints">0 đ</div>
+        </div>
+        <div style="border:1.5px solid var(--ink); border-radius:10px; padding:10px; background:var(--paper);">
+          <div class="font-mono" style="font-size:0.68rem; color:var(--ink-muted);">TỔNG GIỜ HỌC</div>
+          <div style="font-size:1.15rem; font-weight:800; margin-top:2px;" id="accInfoStudyTime">0 phút</div>
+        </div>
+        <div style="border:1.5px solid var(--ink); border-radius:10px; padding:10px; background:var(--paper);">
+          <div class="font-mono" style="font-size:0.68rem; color:var(--ink-muted);">CẤP BẬC</div>
+          <div style="font-size:0.95rem; font-weight:700; margin-top:4px;" id="accInfoRank">Tân Binh</div>
+        </div>
+        <div style="border:1.5px solid var(--ink); border-radius:10px; padding:10px; background:var(--paper);">
+          <div class="font-mono" style="font-size:0.68rem; color:var(--ink-muted);">CHUỖI HỌC</div>
+          <div style="font-size:0.95rem; font-weight:700; margin-top:4px;" id="accInfoStreak">0 ngày</div>
+        </div>
+      </div>
+
+      <div style="border:1.5px dashed var(--ink); border-radius:10px; padding:10px 12px; font-size:0.82rem; display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-muted);">Loại tài khoản:</span>
+          <strong id="accInfoType">—</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-muted);">Ngày đăng nhập:</span>
+          <strong class="font-mono" id="accInfoLoginDate">—</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-muted);">Câu đề Admin đã thưởng:</span>
+          <strong class="font-mono" id="accInfoSolvedAdmin">0 câu</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; gap:8px;">
+          <span style="color:var(--ink-muted);">Mã tài khoản:</span>
+          <strong class="font-mono" id="accInfoKey" style="font-size:0.72rem; word-break:break-all; text-align:right;">—</strong>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:10px;">
+        <button type="button" class="btn btn-secondary" id="accInfoLogoutBtn" style="padding:10px 16px; color:#9b1c1c; border-color:#9b1c1c;">Đăng xuất</button>
+        <button type="button" class="btn btn-primary" id="accInfoCloseOkBtn" style="padding:10px 20px;">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LOGIN REQUIRED MODAL -->
   <div class="modal-backdrop" id="loginRequiredModal" role="dialog" aria-modal="true" aria-labelledby="loginReqTitle">
     <div class="modal-card" style="max-width:410px; text-align:center;">
@@ -7155,13 +7213,35 @@ ${examText}`;
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
+    function vnStableHash(str) {
+      const s = String(str || "").normalize("NFC").trim().toLowerCase();
+      let h1 = 5381, h2 = 52711;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 = ((h1 << 5) + h1) ^ c;
+        h2 = ((h2 << 5) + h2) ^ (c + i);
+      }
+      return (h1 >>> 0).toString(36) + "_" + (h2 >>> 0).toString(36);
+    }
+
     function getUserIdentityKey() {
-      const raw = (currentGoogleUser && currentGoogleUser.uid)
-        || (currentUser && currentUser.email)
-        || (currentUser && currentUser.name)
-        || deviceId
-        || "guest";
-      return String(raw).toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64) || "guest";
+      if (currentGoogleUser && currentGoogleUser.uid) {
+        return "gmail_" + String(currentGoogleUser.uid).toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 48);
+      }
+      if (currentGoogleUser && currentGoogleUser.email) {
+        return "gmail_" + vnStableHash(currentGoogleUser.email);
+      }
+      if (currentUser && currentUser.email) {
+        return "gmail_" + vnStableHash(currentUser.email);
+      }
+      if (currentUser && currentUser.name) {
+        return "name_" + vnStableHash(currentUser.name);
+      }
+      return "guest";
+    }
+
+    function getScopedKey(base) {
+      return `${base}::${getUserIdentityKey()}`;
     }
 
     function getDisplayName() {
@@ -7186,13 +7266,15 @@ ${examText}`;
     }
 
     function loadTotalPoints() {
-      try { return Math.max(0, Number(localStorage.getItem(TOTAL_POINTS_KEY)) || 0); }
+      if (getUserIdentityKey() === "guest") return 0;
+      try { return Math.max(0, Number(localStorage.getItem(getScopedKey(TOTAL_POINTS_KEY))) || 0); }
       catch (e) { return 0; }
     }
 
     function saveTotalPoints(pts) {
       const safe = Math.max(0, Math.round(Number(pts) || 0));
-      try { localStorage.setItem(TOTAL_POINTS_KEY, String(safe)); } catch (e) {}
+      if (getUserIdentityKey() === "guest") return 0;
+      try { localStorage.setItem(getScopedKey(TOTAL_POINTS_KEY), String(safe)); } catch (e) {}
       return safe;
     }
 
@@ -7201,20 +7283,20 @@ ${examText}`;
       const next = saveTotalPoints(loadTotalPoints() + delta);
       updateStudyStreak();
       showToast(`+${delta} điểm${reason ? " · " + reason : ""} (Tổng: ${next} điểm)`);
-      syncLeaderboardProfile(activeStudySetName || "Tự học");
+      syncLeaderboardProfile(activeStudySetName || "Tự học", true);
       renderLeaderboard();
       return next;
     }
 
     function loadSolvedAdminMap() {
       try {
-        const raw = localStorage.getItem(SOLVED_ADMIN_Q_KEY);
+        const raw = localStorage.getItem(getScopedKey(SOLVED_ADMIN_Q_KEY));
         return raw ? JSON.parse(raw) : {};
       } catch (e) { return {}; }
     }
 
     function saveSolvedAdminMap(map) {
-      try { localStorage.setItem(SOLVED_ADMIN_Q_KEY, JSON.stringify(map)); } catch (e) {}
+      try { localStorage.setItem(getScopedKey(SOLVED_ADMIN_Q_KEY), JSON.stringify(map)); } catch (e) {}
     }
 
     function simpleHash(str) {
@@ -7276,13 +7358,42 @@ ${examText}`;
       } catch (e) { return 0; }
     }
 
-    async function syncLeaderboardProfile(setName) {
-      const pts = loadTotalPoints();
+    async function syncLeaderboardProfile(setName, forceRegister = false) {
+      const key = getUserIdentityKey();
+      if (key === "guest") return;
+      const nameVal = getDisplayName();
+      const emailVal = getDisplayEmail();
+      if (!forceRegister && (!nameVal || nameVal === "Khách") && !emailVal) return;
+
+      let remotePts = 0;
+      let remoteStudySec = 0;
+      try {
+        const curRes = await fetch(`${FB_ROOT_URL}/leaderboard/${key}.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (curRes.ok) {
+          const curData = await curRes.json();
+          if (curData && typeof curData === "object") {
+            remotePts = Math.max(Number(curData.points) || 0, Number(curData.scoreTen) || 0);
+            remoteStudySec = Math.max(0, Number(curData.studySeconds) || 0);
+          }
+        }
+      } catch (e) {}
+
+      const localPts = loadTotalPoints();
+      const pts = Math.max(localPts, remotePts);
+      if (pts > localPts) saveTotalPoints(pts);
+
+      const localStudySec = (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0;
+      const totalStudySec = Math.max(localStudySec, remoteStudySec);
+      if (totalStudySec > localStudySec && typeof saveStudySeconds === "function") saveStudySeconds(totalStudySec);
+
+      if (isLeaderboardLocked && !forceRegister) return;
+
       const rank = getRankInfo(pts);
       const attempts = loadLocalLeaderboard().length;
       const entry = {
-        name: getDisplayName(),
-        email: getDisplayEmail(),
+        name: nameVal || (emailVal ? emailVal.split("@")[0] : "Học sinh"),
+        email: emailVal || "",
+        loginType: emailVal ? "gmail" : "name",
         deviceId,
         setName: setName || activeStudySetName || "Tự học",
         points: pts,
@@ -7290,17 +7401,14 @@ ${examText}`;
         rankLabel: rank.label,
         attempts,
         streak: loadStreakCount(),
+        studySeconds: (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0,
         dateStr: new Date().toLocaleDateString("vi-VN"),
         ts: Date.now()
       };
 
-      if (isLeaderboardLocked) {
-        return;
-      }
-
       try {
-        await fetch(`${FB_ROOT_URL}/leaderboard/${getUserIdentityKey()}.json`, {
-          method: "PUT",
+        await fetch(`${FB_ROOT_URL}/leaderboard/${key}.json`, {
+          method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(entry)
         });
@@ -7912,11 +8020,14 @@ ${examText}`;
           uid: res.user.uid || "",
           displayName: res.user.displayName || "",
           email: res.user.email || "",
-          photoURL: res.user.photoURL || ""
+          photoURL: res.user.photoURL || "",
+          loginAt: new Date().toISOString()
         };
         saveGoogleUserCache(currentGoogleUser);
         updateGoogleAuthUI();
-        syncLeaderboardProfile(activeStudySetName || "Tự học");
+        const am = document.getElementById("authModal");
+        if (am) am.classList.remove("open");
+        syncLeaderboardProfile(activeStudySetName || "Tự học", true);
         renderLeaderboard();
         renderSchedules();
         showToast(`Đã đăng nhập: ${res.user.email}`);
@@ -7937,21 +8048,25 @@ ${examText}`;
       showToast("Đã đăng xuất Google.");
     });
 
-    // Save optional Gmail in local auth form too
+    // Save optional Gmail in local auth form AND always register student (name or Gmail) in Admin total count
     const _authFormEl = document.getElementById("authForm");
     if (_authFormEl) {
       _authFormEl.addEventListener("submit", () => {
         const emailVal = (document.getElementById("authEmailInput").value || "").trim();
-        if (emailVal) {
-          setTimeout(() => {
-            if (currentUser) {
-              currentUser.email = emailVal;
-              try { localStorage.setItem("swg_current_user_v1", JSON.stringify(currentUser)); } catch (e) {}
-            }
+        setTimeout(() => {
+          if (emailVal && currentUser) {
+            currentUser.email = emailVal;
+            try { localStorage.setItem("swg_current_user_v1", JSON.stringify(currentUser)); } catch (e) {}
+          }
+          if (emailVal) {
             const se = document.getElementById("schedEmailInput");
             if (se && !se.value) se.value = emailVal;
-          }, 50);
-        }
+          }
+          if (currentUser && currentUser.name) {
+            syncLeaderboardProfile(activeStudySetName || "Tự học", true);
+            renderLeaderboard();
+          }
+        }, 60);
       });
     }
 
@@ -8850,6 +8965,13 @@ Yêu cầu:
       return _origOpenFocusModeGate.apply(this, arguments);
     };
 
+    // Ensure logged-in student (name or Gmail) is always registered in Admin total count
+    setTimeout(() => {
+      if (isStudentLoggedIn()) {
+        syncLeaderboardProfile(activeStudySetName || "Tự học", true);
+      }
+    }, 1500);
+
     // Apply V3 prefs on load
     applyLayoutPrefs();
     updateShuffleExamUI();
@@ -9353,6 +9475,107 @@ Yêu cầu:
         if (typeof showToast === "function") {
           showToast(curMode === "mobile" ? "Đã chuyển sang chế độ Điện thoại." : "Đã chuyển sang chế độ Máy tính.");
         }
+      });
+    })();
+
+
+    // === PER-ACCOUNT STUDY TIME TRACKER + ACCOUNT INFO MODAL ===
+    const STUDY_SEC_BASE = "swg_study_seconds_v1";
+    function loadStudySeconds() {
+      if (getUserIdentityKey() === "guest") return 0;
+      try { return Math.max(0, Number(localStorage.getItem(getScopedKey(STUDY_SEC_BASE))) || 0); }
+      catch (e) { return 0; }
+    }
+    function saveStudySeconds(sec) {
+      if (getUserIdentityKey() === "guest") return;
+      try { localStorage.setItem(getScopedKey(STUDY_SEC_BASE), String(Math.max(0, Math.round(Number(sec) || 0)))); } catch (e) {}
+    }
+    function formatStudyDuration(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h} giờ ${m} phút`;
+      if (m > 0) return `${m} phút`;
+      return `${s} giây`;
+    }
+    setInterval(() => {
+      if (document.hidden) return;
+      if (!document.body.classList.contains("focus-mode-open")) return;
+      if (!isStudentLoggedIn()) return;
+      saveStudySeconds(loadStudySeconds() + 5);
+    }, 5000);
+
+    (function initAccountInfoModal() {
+      const modal = document.getElementById("accountInfoModal");
+      const openBtn = document.getElementById("openAuthBtn");
+      if (!modal || !openBtn) return;
+
+      function renderAccountInfo() {
+        const isGmail = !!(currentGoogleUser && currentGoogleUser.email);
+        const name = getDisplayName() || "Học sinh";
+        const email = getDisplayEmail() || "";
+        const pts = loadTotalPoints();
+        const rk = (typeof getRankInfo === "function") ? getRankInfo(pts) : { label: "Tân Binh" };
+        const streak = (typeof loadStreakCount === "function") ? loadStreakCount() : 0;
+        const solvedMap = (typeof loadSolvedAdminMap === "function") ? loadSolvedAdminMap() : {};
+        const solvedCount = Object.keys(solvedMap || {}).length;
+        const rawLoginAt = (isGmail && currentGoogleUser.loginAt) || (currentUser && currentUser.loginAt) || "";
+        let loginDateStr = "Hôm nay";
+        if (rawLoginAt) {
+          const d = new Date(rawLoginAt);
+          if (!isNaN(d.getTime())) loginDateStr = d.toLocaleString("vi-VN");
+        }
+
+        const av = document.getElementById("accInfoAvatar");
+        const init = document.getElementById("accInfoInitials");
+        if (isGmail && currentGoogleUser.photoURL) {
+          av.src = currentGoogleUser.photoURL;
+          av.style.display = "block";
+          init.style.display = "none";
+        } else {
+          av.style.display = "none";
+          init.style.display = "flex";
+          init.textContent = (name.trim()[0] || "H").toUpperCase();
+        }
+        document.getElementById("accInfoTitle").textContent = name;
+        document.getElementById("accInfoSub").textContent = email || "Tài khoản học sinh trên thiết bị";
+        document.getElementById("accInfoPoints").textContent = `${pts} điểm`;
+        document.getElementById("accInfoStudyTime").textContent = formatStudyDuration(loadStudySeconds());
+        document.getElementById("accInfoRank").textContent = rk.label || "Tân Binh";
+        document.getElementById("accInfoStreak").textContent = `${streak} ngày`;
+        document.getElementById("accInfoType").textContent = isGmail ? "Tài khoản Gmail (Google)" : "Đăng nhập bằng tên";
+        document.getElementById("accInfoLoginDate").textContent = loginDateStr;
+        document.getElementById("accInfoSolvedAdmin").textContent = `${solvedCount} câu`;
+        document.getElementById("accInfoKey").textContent = getUserIdentityKey();
+      }
+
+      openBtn.addEventListener("click", (e) => {
+        if (typeof isStudentLoggedIn === "function" && isStudentLoggedIn()) {
+          e.stopImmediatePropagation();
+          renderAccountInfo();
+          modal.classList.add("open");
+        }
+      }, true);
+
+      const close = () => modal.classList.remove("open");
+      document.getElementById("closeAccountInfoBtn")?.addEventListener("click", close);
+      document.getElementById("accInfoCloseOkBtn")?.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+      document.getElementById("accInfoLogoutBtn")?.addEventListener("click", async () => {
+        close();
+        try {
+          const auth = await ensureFirebaseAuth();
+          if (auth) await auth.signOut();
+        } catch (err) {}
+        currentGoogleUser = null;
+        if (typeof saveGoogleUserCache === "function") saveGoogleUserCache(null);
+        currentUser = null;
+        try { localStorage.removeItem("swg_current_user_v1"); } catch (err) {}
+        if (typeof updateGoogleAuthUI === "function") updateGoogleAuthUI();
+        if (typeof updateAuthUI === "function") updateAuthUI();
+        if (typeof renderLeaderboard === "function") renderLeaderboard();
+        showToast("Đã đăng xuất tài khoản.");
       });
     })();
 
