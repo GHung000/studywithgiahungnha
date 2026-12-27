@@ -352,7 +352,8 @@
         <div class="row-actions">
           <button type="button" class="btn btn-sm btn-primary" id="openAddScoreBtn">+ Thêm học sinh</button>
           <button type="button" class="btn btn-sm btn-ok" id="bulkBonusBtn">🎁 Cộng thưởng cả lớp</button>
-          <button type="button" class="btn btn-sm" id="exportCsvBtn">Xuất CSV Excel</button>
+          <button type="button" class="btn btn-sm btn-ok" id="mergeDupsBtn" style="display:none;">⇄ Gộp trùng tên</button>
+        <button type="button" class="btn btn-sm" id="exportCsvBtn">Xuất CSV Excel</button>
           <button type="button" class="btn btn-sm btn-danger" id="wipeLbBtn">Xóa tất cả</button>
         </div>
       </div>
@@ -795,8 +796,9 @@
     }
 
     async function fbGet(path) {
-      const url = path ? `${FB_ROOT}/${path}.json` : `${FB_ROOT}/.json`;
-      const r = await fetch(url);
+      const sep = "?_t=" + Date.now();
+      const url = path ? `${FB_ROOT}/${path}.json${sep}` : `${FB_ROOT}/.json${sep}`;
+      const r = await fetch(url, { cache: "no-store" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return r.json();
     }
@@ -944,8 +946,11 @@
           ? Object.entries(lb).filter(([, v]) => v && typeof v === "object").map(([k, v]) => Object.assign({ _key: k }, v))
           : [];
         lbRows = autoMergeDuplicateLbRows(rawLbRows);
-        if (lbRows.some((r) => Array.isArray(r._dupKeys) && r._dupKeys.length > 1)) {
-          persistMergedDuplicatesToFirebase().catch(() => {});
+        const dupBtn = document.getElementById("mergeDupsBtn");
+        const dupCount = lbRows.filter((r) => Array.isArray(r._dupKeys) && r._dupKeys.length > 1).length;
+        if (dupBtn) {
+          dupBtn.style.display = dupCount > 0 ? "inline-flex" : "none";
+          dupBtn.textContent = `⇄ Gộp trùng tên (${dupCount})`;
         }
         sharedSets = sets && typeof sets === "object" ? sets : {};
         settingsMap = set && typeof set === "object" ? set : {};
@@ -1801,6 +1806,17 @@
         }
       });
     })();
+
+
+    document.getElementById("mergeDupsBtn")?.addEventListener("click", async () => {
+      const dups = lbRows.filter((r) => Array.isArray(r._dupKeys) && r._dupKeys.length > 1);
+      if (!dups.length) { showToast("Không có tài khoản trùng tên nào."); return; }
+      const names = dups.map((d) => `${d.name} (${getPts(d)}đ)`).join(", ");
+      if (!confirm(`Xác nhận gộp vĩnh viễn ${dups.length} nhóm trùng tên trên Firebase:\n${names}?`)) return;
+      const n = await persistMergedDuplicatesToFirebase();
+      showToast(`Đã gộp sạch ${n} nhóm trùng tên trên Firebase!`);
+      syncAll();
+    });
 
   </script>
 </body>

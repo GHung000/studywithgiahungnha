@@ -3492,7 +3492,7 @@
           </div>
 
           <!-- TAB 1: MULTIPLE CHOICE QUIZ -->
-          <div class="studio-view" id="view-quiz" role="tabpanel" style="display:none !important;">
+          <div class="studio-view" id="view-quiz" role="tabpanel" hidden aria-hidden="true" style="display:none !important;">
             <div class="source-banner" id="quizSourceBanner">
               <span id="quizSourceText">✦ Đang hiển thị đề từ file tải lên</span>
               <button type="button" class="mini-btn" id="quizUseSampleBtn">← Quay lại đề mẫu</button>
@@ -3517,7 +3517,7 @@
           </div>
 
           <!-- TAB 2: TRUE / FALSE -->
-          <div class="studio-view" id="view-truefalse" role="tabpanel" style="display:none !important;">
+          <div class="studio-view" id="view-truefalse" role="tabpanel" hidden aria-hidden="true" style="display:none !important;">
             <div class="source-banner" id="tfSourceBanner">
               <span id="tfSourceText">✦ Đang hiển thị câu Đúng/Sai từ file tải lên</span>
               <button type="button" class="mini-btn" id="tfUseSampleBtn">← Quay lại đề mẫu</button>
@@ -3541,7 +3541,7 @@
           </div>
 
           <!-- TAB 3: KEY THEORY NOTES -->
-          <div class="studio-view" id="view-theory" role="tabpanel" style="display:none !important;">
+          <div class="studio-view" id="view-theory" role="tabpanel" hidden aria-hidden="true" style="display:none !important;">
             <div class="notes-toolbar">
               <div class="filter-group" id="theoryFilters">
                 <button class="filter-chip active" data-subject="all">Tất cả</button>
@@ -3749,6 +3749,12 @@
           <div class="rival-card" id="rivalCardWrap" style="display:none;">
             <span id="rivalCardText">Đang tính toán khoảng cách tới người xếp trên bạn...</span>
           </div>
+        <div id="hallOfFameWrap" style="display:none; margin-top:14px; border:1.5px solid var(--ink); border-radius:12px; padding:12px 14px; background:var(--paper);">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+            <strong class="font-serif" style="font-size:1.05rem;">🏆 Hall of Fame (Vinh danh mùa trước)</strong>
+          </div>
+          <div id="hallOfFameList" style="display:flex; flex-direction:column; gap:6px; font-size:0.84rem;"></div>
+        </div>
 
           <div class="lb-stats-row">
             <div class="lb-stat-card">
@@ -4178,7 +4184,6 @@
         </label>
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:4px;">
           <button type="submit" class="btn btn-primary" style="flex:1; padding:11px 16px;">Đăng nhập / Lưu</button>
-          <button type="button" class="btn btn-secondary" id="logoutBtn" style="padding:11px 16px; display:none;">Đăng xuất</button>
         </div>
       </form>
     </div>
@@ -4234,6 +4239,16 @@
           <span style="color:var(--ink-muted);">Mã tài khoản:</span>
           <strong class="font-mono" id="accInfoKey" style="font-size:0.72rem; word-break:break-all; text-align:right;">—</strong>
         </div>
+      </div>
+
+      <!-- Giftcode redemption (#7 connected to Admin) -->
+      <div style="border:1.5px solid var(--ink); border-radius:10px; padding:10px; margin-bottom:12px; background:var(--paper);">
+        <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:6px;">NHẬP MÃ GIFTCODE CỘNG ĐIỂM</div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="giftcodeInput" class="studio-input" placeholder="VD: GIAHUNG2026" style="flex:1; padding:7px 10px; text-transform:uppercase; font-family:var(--font-mono);" />
+          <button type="button" class="btn btn-primary" id="redeemGiftcodeBtn" style="padding:7px 14px; font-size:0.82rem; white-space:nowrap;">Nhận điểm</button>
+        </div>
+        <div id="giftcodeMsg" class="font-mono" style="font-size:0.74rem; margin-top:6px; display:none;"></div>
       </div>
 
       <div style="display:flex; justify-content:space-between; gap:10px;">
@@ -4316,9 +4331,8 @@
         <input type="checkbox" id="setShowGridBtn" checked />
       </div>
 
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px;">
-        <span class="font-mono" id="settingsAutoSaveStatus" style="font-size:0.74rem; color:#1f6f3d;">✓ Mọi thay đổi được tự động lưu</span>
-        <button type="button" class="btn btn-primary" id="saveUserSettingsBtn" style="padding:9px 18px;">Đóng</button>
+      <div style="display:flex; justify-content:center; align-items:center; margin-top:14px; padding-top:8px; border-top:1px dashed var(--ink-muted);">
+        <span class="font-mono" id="settingsAutoSaveStatus" style="font-size:0.74rem; color:#1f6f3d;">✓ Mọi thay đổi được tự động lưu — bấm × để đóng</span>
       </div>
     </div>
   </div>
@@ -4430,8 +4444,8 @@
         <button type="button" class="util-pill" id="focusExamModeToggle" title="Chuyển giữa Ôn tập và Thi thử đếm ngược">
           ◷ Ôn tập
         </button>
-        <input type="number" id="focusExamMinutes" min="1" max="180" value="45" title="Số phút thi thử" style="width:62px; padding:4px 7px; border:1.5px solid var(--ink); border-radius:999px; font-family:var(--font-mono); font-size:0.75rem; font-weight:700; text-align:center;" />
-        <button type="button" class="util-pill" id="focusGridToggle" title="Mở/thu bảng chuyển nhanh câu hỏi">
+        <input type="hidden" id="focusExamMinutes" value="45" />
+<button type="button" class="util-pill" id="focusGridToggle" title="Mở/thu bảng chuyển nhanh câu hỏi">
           ⊞ Danh sách câu
         </button>
       </div>
@@ -4525,33 +4539,11 @@
           <button type="button" class="btn btn-secondary" id="fcFlipBtn" style="padding:10px 18px; font-size:0.88rem;">Lật thẻ (Space)</button>
           <button type="button" class="btn btn-primary" id="fcNextBtn" style="padding:10px 18px; font-size:0.88rem;">Thẻ tiếp →</button>
         </div>
-
-        <!-- Custom Flashcard Creator & Text Upload -->
-        <div style="margin-top:18px; padding-top:14px; border-top:1.5px dashed var(--ink);">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <strong class="font-mono" style="font-size:0.8rem;">TẠO / NHẬP BỘ FLASHCARD RIÊNG</strong>
-            <div class="mini-btn-row" style="gap:6px;">
-              <input type="file" id="fcFileInput" accept=".txt,.md,text/plain" style="display:none;" />
-              <button type="button" class="mini-btn" id="fcUploadFileBtn">↑ Tải file text (.txt)</button>
-              <button type="button" class="mini-btn" id="fcCopyPromptBtn">⧉ Sao chép Prompt</button>
-              <button type="button" class="mini-btn" id="fcToggleCreatorBtn">▼ Mở khung nhập</button>
-            </div>
-          </div>
-          <div id="fcCreatorPanel" style="display:none;">
-            <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:6px; line-height:1.5;">
-              Định dạng nhận dạng tự động: <code>Mặt trước: ...</code> / <code>Mặt sau: ...</code> (hoặc <code>Front: / Back:</code>, <code>Q: / A:</code>, mỗi thẻ cách nhau 1 dòng trống hoặc <code>---</code>).
-            </div>
-            <textarea id="fcRawInput" class="studio-textarea" style="min-height:130px; font-size:0.84rem;" placeholder="Ví dụ:&#10;Mặt trước: Đạo hàm của x² là gì?&#10;Mặt sau: 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong hệ SI?&#10;Mặt sau: Newton (N)"></textarea>
-            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px; flex-wrap:wrap;">
-              <button type="button" class="mini-btn" id="fcClearBtn" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa bộ thẻ</button>
-              <button type="button" class="btn btn-primary" id="fcParseSaveBtn" style="padding:8px 16px; font-size:0.84rem;">Tạo &amp; Lưu Flashcard</button>
-            </div>
-          </div>
-        </div>
+        <div class="font-mono" style="margin-top:12px; font-size:0.74rem; color:var(--ink-muted); text-align:center;">Tạo, tải file text hoặc sửa bộ thẻ tại tab <strong>Flashcard tự tạo</strong> ở trang chủ.</div>
       </div>
 
       <!-- Key Theory removed -->
-      <div class="glass-card focus-card" id="focusViewTheory" style="display:none !important;">
+      <div class="glass-card focus-card" id="focusViewTheory" hidden aria-hidden="true" style="display:none !important;">
         <div class="question-meta">
           <span>LÝ THUYẾT TRỌNG TÂM</span>
           <span id="focusTheoryCount">0 thẻ</span>
@@ -6181,7 +6173,7 @@ ${examText}`;
       showToast(`Chào mừng ${name}! Đã ghi nhớ thiết bị ${deviceId}.`);
     });
 
-    document.getElementById("logoutBtn").addEventListener("click", () => {
+    document.getElementById("logoutBtn")?.addEventListener("click", () => {
       currentUser = null;
       try { localStorage.removeItem(AUTH_USER_KEY); } catch (err) {}
       document.getElementById("authPinInput").value = "";
@@ -8365,7 +8357,7 @@ ${examText}`;
         el.addEventListener("change", () => persistCurrentSettingsFromModal(id === "setSoundType"));
       }
     });
-    document.getElementById("saveUserSettingsBtn").addEventListener("click", () => {
+    document.getElementById("saveUserSettingsBtn")?.addEventListener("click", () => {
       persistCurrentSettingsFromModal(false);
       settingsModal.classList.remove("open");
       showToast("Đã tự động lưu cài đặt cá nhân!");
@@ -8619,18 +8611,18 @@ Yêu cầu:
     });
 
     // Creator toggle, upload text file, copy prompt, parse & save, clear
-    document.getElementById("fcToggleCreatorBtn").addEventListener("click", (e) => {
+    document.getElementById("fcToggleCreatorBtn")?.addEventListener("click", (e) => {
       const panel = document.getElementById("fcCreatorPanel");
       const open = panel.style.display !== "block";
       panel.style.display = open ? "block" : "none";
       e.currentTarget.textContent = open ? "▲ Thu gọn khung nhập" : "▼ Mở khung nhập";
     });
 
-    document.getElementById("fcUploadFileBtn").addEventListener("click", () => {
-      document.getElementById("fcFileInput").click();
+    document.getElementById("fcUploadFileBtn")?.addEventListener("click", () => {
+      document.getElementById("fcFileInput")?.click();
     });
 
-    document.getElementById("fcFileInput").addEventListener("change", (e) => {
+    document.getElementById("fcFileInput")?.addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -8657,7 +8649,7 @@ Yêu cầu:
       e.target.value = "";
     });
 
-    document.getElementById("fcCopyPromptBtn").addEventListener("click", async () => {
+    document.getElementById("fcCopyPromptBtn")?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(FLASHCARD_PROMPT_TEMPLATE);
         showToast("Đã sao chép Prompt tạo Flashcard (Mặt trước / Mặt sau)!");
@@ -8672,8 +8664,8 @@ Yêu cầu:
       }
     });
 
-    document.getElementById("fcParseSaveBtn").addEventListener("click", () => {
-      const raw = document.getElementById("fcRawInput").value;
+    document.getElementById("fcParseSaveBtn")?.addEventListener("click", () => {
+      const raw = document.getElementById("fcRawInput")?.value || "";
       const parsed = parseFlashcardsFromText(raw);
       if (!parsed.length) {
         showToast("Không tìm thấy thẻ nào. Hãy dùng định dạng: Mặt trước: ... / Mặt sau: ...");
@@ -8686,10 +8678,10 @@ Yêu cầu:
       showToast(`Đã lưu bộ ${parsed.length} thẻ Flashcard tự tạo!`);
     });
 
-    document.getElementById("fcClearBtn").addEventListener("click", () => {
+    document.getElementById("fcClearBtn")?.addEventListener("click", () => {
       if (!confirm("Xóa toàn bộ bộ Flashcard tự tạo trên máy này?")) return;
       saveCustomFlashcards([]);
-      document.getElementById("fcRawInput").value = "";
+      const _fcRaw = document.getElementById("fcRawInput"); if (_fcRaw) _fcRaw.value = "";
       fcIndex = 0;
       fcFlipped = false;
       renderFlashcard();
@@ -9636,6 +9628,147 @@ Yêu cầu:
         showToast("Đã đăng xuất tài khoản.");
       });
     })();
+
+
+    // ============================================================
+    // 25. ADMIN <-> STUDENT LIVE BRIDGE:
+    //     BAN LIST, GIFTCODES, HALL OF FAME, DYNAMIC QUESTS & RANKS
+    // ============================================================
+    let _swgBannedMap = {};
+    let _swgDynamicRanks = null;
+    let _swgDynamicQuests = null;
+
+    async function loadAdminBridgeData() {
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const t = Date.now();
+      const [ban, hof, qst, rnk] = await Promise.all([
+        fetch(`${dbBase}/banned.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${dbBase}/hall_of_fame.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${dbBase}/quests.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${dbBase}/ranks.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)
+      ]);
+
+      _swgBannedMap = (ban && typeof ban === "object") ? ban : {};
+      if (Array.isArray(rnk) && rnk.length > 0) _swgDynamicRanks = rnk;
+      if (Array.isArray(qst) && qst.length > 0) _swgDynamicQuests = qst;
+
+      // Render Hall of Fame (#9)
+      const hofWrap = document.getElementById("hallOfFameWrap");
+      const hofList = document.getElementById("hallOfFameList");
+      if (hofWrap && hofList && hof && typeof hof === "object") {
+        const seasons = Object.values(hof).filter((s) => s && typeof s === "object").sort((a, b) => (b.ts || 0) - (a.ts || 0));
+        if (seasons.length > 0) {
+          hofWrap.style.display = "block";
+          hofList.innerHTML = seasons.slice(0, 5).map((s) => {
+            const topArr = Array.isArray(s.top) ? s.top : (Array.isArray(s.winners) ? s.winners : []);
+            const winners = topArr.slice(0, 3).map((w, i) => `#${i + 1} ${escapeHtml(w.name || "HS")} (${w.points || w.scoreTen || 0}đ)`).join(" · ");
+            return `<div style="padding:7px 10px; border:1px dashed var(--ink); border-radius:8px;">
+              <strong>${escapeHtml(s.seasonName || s.name || "Mùa trước")}</strong>
+              <span class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-left:6px;">${escapeHtml(s.dateStr || "")}</span>
+              <div style="margin-top:3px;">${winners || escapeHtml(s.note || "Đã lưu vinh danh")}</div>
+            </div>`;
+          }).join("");
+        } else {
+          hofWrap.style.display = "none";
+        }
+      }
+    }
+
+    function checkCurrentStudentBanned() {
+      const entries = Object.values(_swgBannedMap || {}).filter((b) => b && typeof b === "object");
+      if (!entries.length) return null;
+      const myName = (typeof getDisplayName === "function" ? getDisplayName() : "").trim().toLowerCase();
+      const myEmail = (typeof getDisplayEmail === "function" ? getDisplayEmail() : "").trim().toLowerCase();
+      const myDev = (typeof deviceId !== "undefined" ? String(deviceId) : "").trim().toLowerCase();
+      for (const b of entries) {
+        const v = String(b.value || "").trim().toLowerCase();
+        if (!v) continue;
+        if ((myDev && v === myDev) || (myEmail && v === myEmail) || (myName && myName !== "khách" && v === myName)) {
+          return b;
+        }
+      }
+      return null;
+    }
+
+    // Override getRankInfo gently to respect Admin dynamic ranks (#13)
+    if (typeof getRankInfo === "function") {
+      const _baseRankInfo = getRankInfo;
+      getRankInfo = function(pts) {
+        if (Array.isArray(_swgDynamicRanks) && _swgDynamicRanks.length > 0) {
+          const sorted = [..._swgDynamicRanks].sort((a, b) => (Number(b.minPoints) || 0) - (Number(a.minPoints) || 0));
+          for (const r of sorted) {
+            if (Number(pts) >= (Number(r.minPoints) || 0)) {
+              return { label: r.label || r.name || "Tân Binh", cls: r.cls || "tier-1", minPoints: Number(r.minPoints) || 0 };
+            }
+          }
+        }
+        return _baseRankInfo(pts);
+      };
+    }
+
+    // Giftcode Redemption (#7)
+    document.getElementById("redeemGiftcodeBtn")?.addEventListener("click", async () => {
+      const inp = document.getElementById("giftcodeInput");
+      const msg = document.getElementById("giftcodeMsg");
+      const code = (inp.value || "").trim().toUpperCase();
+      if (!msg) return;
+      const showMsg = (txt, ok) => {
+        msg.style.display = "block";
+        msg.style.color = ok ? "#1f6f3d" : "#9b1c1c";
+        msg.textContent = txt;
+      };
+      if (!code) { showMsg("Vui lòng nhập mã Giftcode.", false); return; }
+      if (!isStudentLoggedIn()) { showMsg("Hãy đăng nhập trước khi nhận Giftcode.", false); return; }
+
+      const usedKey = `swg_used_gc_v1::${getUserIdentityKey()}`;
+      let usedList = [];
+      try { usedList = JSON.parse(localStorage.getItem(usedKey) || "[]"); } catch (e) {}
+      if (usedList.includes(code)) { showMsg("Tài khoản này đã sử dụng mã này rồi!", false); return; }
+
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      try {
+        const r = await fetch(`${dbBase}/giftcodes/${encodeURIComponent(code)}.json?_t=${Date.now()}`, { cache: "no-store" });
+        const data = r.ok ? await r.json() : null;
+        if (!data || typeof data !== "object") { showMsg("Mã Giftcode không tồn tại hoặc đã bị xóa.", false); return; }
+        const pts = Number(data.points) || 0;
+        const maxUses = Number(data.maxUses) || 0;
+        const used = Number(data.used) || 0;
+        if (maxUses > 0 && used >= maxUses) { showMsg("Mã Giftcode đã hết lượt sử dụng.", false); return; }
+        if (pts <= 0) { showMsg("Mã Giftcode không hợp lệ.", false); return; }
+
+        usedList.push(code);
+        try { localStorage.setItem(usedKey, JSON.stringify(usedList)); } catch (e) {}
+        await fetch(`${dbBase}/giftcodes/${encodeURIComponent(code)}.json`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ used: used + 1 })
+        }).catch(() => {});
+        addPoints(pts, `Giftcode ${code}`);
+        inp.value = "";
+        showMsg(`✓ Nhận thành công +${pts} điểm từ mã ${code}!`, true);
+        const ptsEl = document.getElementById("accInfoPoints");
+        if (ptsEl) ptsEl.textContent = `${loadTotalPoints()} điểm`;
+      } catch (err) {
+        showMsg("Không kiểm tra được mã Giftcode (kiểm tra mạng).", false);
+      }
+    });
+
+    // Enforce ban list check on openFocusMode
+    const _openFocusWithBanCheck = openFocusMode;
+    openFocusMode = function() {
+      const ban = checkCurrentStudentBanned();
+      if (ban) {
+        showToast(`⛔ Tài khoản đang bị khóa${ban.reason ? ": " + ban.reason : "."}`);
+        return;
+      }
+      return _openFocusWithBanCheck.apply(this, arguments);
+    };
+
+    // Load bridge data on startup & refresh every 60s
+    setTimeout(loadAdminBridgeData, 800);
+    setInterval(loadAdminBridgeData, 60000);
 
   </script>
 </body>
