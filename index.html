@@ -7360,7 +7360,11 @@ ${examText}`;
         showToast("Chưa có bộ đề đã lưu nào để xuất file .json.");
         return;
       }
-      const blob = new Blob([JSON.stringify({ app: "STUDY WITH GIAHUNG", version: 1, sets }, null, 2)], { type: "application/json" });
+      const exportSets = (sets || []).map((s) => {
+        const tfSrc = Array.isArray(s.tfs) ? s.tfs : (Array.isArray(s.tfGroups) ? s.tfGroups : (Array.isArray(s.trueFalse) ? s.trueFalse : []));
+        return Object.assign({}, s, { tfs: tfSrc, tfGroups: tfSrc });
+      });
+      const blob = new Blob([JSON.stringify({ app: "STUDY WITH GIAHUNG", version: 1, sets: exportSets }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -7918,13 +7922,18 @@ ${examText}`;
       const activeQuestList = (typeof _swgDynamicQuests !== "undefined" && Array.isArray(_swgDynamicQuests) && _swgDynamicQuests.length)
         ? _swgDynamicQuests.map((dq, idx) => ({
             id: dq.id || `dq_${idx}`,
-            type: dq.type || dq.id || "instant",
+            type: dq.type || (["adminCorrect","pomodoroDone","scheduleAdded","flashcardDone"].includes(dq.id) ? dq.id : "instant"),
             title: dq.title || "Nhiệm vụ",
             target: Math.max(1, Number(dq.target) || 1),
-            reward: Math.max(1, Number(dq.reward) || 5)
+            reward: Math.max(1, Number(dq.reward) || 5),
+            removeOnComplete: !!dq.removeOnComplete
           }))
         : QUEST_DEFS.map((d) => ({ ...d, type: d.id }));
+      const _uk = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      let _doneOnceMap = {};
+      try { _doneOnceMap = JSON.parse(localStorage.getItem(`swg_done_once_q_${_uk}`) || "{}"); } catch (e) {}
       activeQuestList.forEach((def) => {
+        if (def.removeOnComplete && (_doneOnceMap[def.id] || (q.claimed && q.claimed[def.id]))) return;
         const isInstant = (def.type === "instant");
         const rawProg = isInstant ? def.target : Math.max(Number(q.progress[def.id]) || 0, Number(q.progress[def.type]) || 0);
         const prog = Math.min(def.target, rawProg);
@@ -7951,6 +7960,21 @@ ${examText}`;
             if (latest.claimed && latest.claimed[def.id]) return;
             latest.claimed[def.id] = true;
             saveDailyQuests(latest);
+            if (def.removeOnComplete) {
+              try {
+                const mk = `swg_done_once_q_${(typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest"}`;
+                const cur = JSON.parse(localStorage.getItem(mk) || "{}");
+                cur[def.id] = true;
+                localStorage.setItem(mk, JSON.stringify(cur));
+              } catch (e) {}
+              const uk = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+              if (uk !== "guest") {
+                const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL.replace(/\/+$/, "") : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+                fetch(`${dbBase}/leaderboard/${encodeURIComponent(uk)}/completedQuests/${encodeURIComponent(def.id)}.json`, {
+                  method: "PUT", headers: { "Content-Type": "application/json" }, body: "true"
+                }).catch(() => {});
+              }
+            }
             addPoints(def.reward, `Hoàn thành nhiệm vụ: ${def.title}`);
             renderDailyQuests();
           });
@@ -9914,7 +9938,7 @@ Yêu cầu:
 
       _swgBannedMap = (ban && typeof ban === "object") ? ban : {};
       if (Array.isArray(rnk) && rnk.length > 0) _swgDynamicRanks = rnk;
-      if (Array.isArray(qst) && qst.length > 0) _swgDynamicQuests = qst;
+      if (Array.isArray(qst) && qst.length > 0) { _swgDynamicQuests = qst; if (typeof renderDailyQuests === "function") renderDailyQuests(); }
 
       // Render Hall of Fame (#9)
       const hofWrap = document.getElementById("hallOfFameWrap");
@@ -10000,14 +10024,24 @@ Yêu cầu:
         const pts = Number(data.points) || 0;
         const maxUses = Number(data.maxUses) || 0;
         const used = Number(data.used) || 0;
+        const userKey = getUserIdentityKey();
+        if (data.redeemedBy && typeof data.redeemedBy === "object" && data.redeemedBy[userKey]) {
+          showMsg("Tài khoản này đã nhập mã này rồi!", false);
+          return;
+        }
         if (maxUses > 0 && used >= maxUses) { showMsg("Mã Giftcode đã hết lượt sử dụng.", false); return; }
         if (pts <= 0) { showMsg("Mã Giftcode không hợp lệ.", false); return; }
 
         usedList.push(code);
         try { localStorage.setItem(usedKey, JSON.stringify(usedList)); } catch (e) {}
-        await fetch(`${dbBase}/giftcodes/${encodeURIComponent(code)}.json`, {
-          method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ used: used + 1 })
-        }).catch(() => {});
+        await Promise.all([
+          fetch(`${dbBase}/giftcodes/${encodeURIComponent(code)}.json`, {
+            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ used: used + 1 })
+          }).catch(() => {}),
+          fetch(`${dbBase}/giftcodes/${encodeURIComponent(code)}/redeemedBy/${encodeURIComponent(userKey)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: "true"
+          }).catch(() => {})
+        ]);
         addPoints(pts, `Giftcode ${code}`);
         inp.value = "";
         showMsg(`✓ Nhận thành công +${pts} điểm từ mã ${code}!`, true);

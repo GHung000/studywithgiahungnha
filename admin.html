@@ -1664,7 +1664,7 @@
       grid.innerHTML = entries.map(([key, s]) => {
         const isLegacy = s && !s.mcqs && !s.tfs && Array.isArray(s.sets);
         const mcLen = Array.isArray(s && s.mcqs) ? s.mcqs.length : 0;
-        const tfLen = Array.isArray(s && s.tfs) ? s.tfs.length : 0;
+        const tfLen = Array.isArray(s && s.tfs) ? s.tfs.length : (Array.isArray(s && s.tfGroups) ? s.tfGroups.length : (Array.isArray(s && s.trueFalse) ? s.trueFalse.length : 0));
         const thLen = Array.isArray(s && s.theory) ? s.theory.length : 0;
         const dl = s && s.deadline ? `<div class="font-mono" style="font-size:0.72rem; color:var(--warn); margin-bottom:6px;">Hạn: ${escapeHtml(s.deadline.replace("T", " "))}</div>` : "";
         return `<div class="set-card" style="${isLegacy ? "border-color:var(--bad); background:var(--bad-bg);" : ""}">
@@ -1689,8 +1689,15 @@
 
     function openSetEditor(key) {
       editingSetKey = key;
-      editingSetDraft = JSON.parse(JSON.stringify(sharedSets[key] || { name: "Bộ đề", mcqs: [], tfs: [], theory: [] }));
+      editingSetDraft = JSON.parse(JSON.stringify(sharedSets[key] || { name: "Bộ đề", mcqs: [], tfs: [], flashcards: [], theory: [] }));
       if (!Array.isArray(editingSetDraft.mcqs)) editingSetDraft.mcqs = [];
+      if (!Array.isArray(editingSetDraft.tfs) || !editingSetDraft.tfs.length) {
+        const altTf = Array.isArray(editingSetDraft.tfGroups) ? editingSetDraft.tfGroups
+          : (Array.isArray(editingSetDraft.trueFalse) ? editingSetDraft.trueFalse
+          : (Array.isArray(editingSetDraft.tfData) ? editingSetDraft.tfData : []));
+        editingSetDraft.tfs = altTf;
+      }
+      if (!Array.isArray(editingSetDraft.flashcards)) editingSetDraft.flashcards = [];
       document.getElementById("setEditorTitle").textContent = `Soạn đề: ${editingSetDraft.name || key}`;
       document.getElementById("seName").value = editingSetDraft.name || "";
       document.getElementById("seDeadline").value = editingSetDraft.deadline || "";
@@ -1807,7 +1814,9 @@
         let uploaded = 0;
         for (const s of arr) {
           if (!s || typeof s !== "object") continue;
-          const hasData = (Array.isArray(s.mcqs) && s.mcqs.length) || (Array.isArray(s.tfs) && s.tfs.length) || (Array.isArray(s.theory) && s.theory.length);
+          const rawTf = Array.isArray(s.tfs) ? s.tfs : (Array.isArray(s.tfGroups) ? s.tfGroups : (Array.isArray(s.trueFalse) ? s.trueFalse : (Array.isArray(s.tfData) ? s.tfData : [])));
+          if (!Array.isArray(s.tfs) && rawTf.length) s.tfs = rawTf;
+          const hasData = (Array.isArray(s.mcqs) && s.mcqs.length) || rawTf.length || (Array.isArray(s.flashcards) && s.flashcards.length) || (Array.isArray(s.theory) && s.theory.length);
           if (!hasData && !s.rawText) continue;
           const id = s.id || ("set_" + Date.now().toString(36) + "_" + uploaded);
           await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
@@ -1962,23 +1971,31 @@
       ];
       wrap.innerHTML = customQuests.map((q, i) => {
         const curType = q.type || (["adminCorrect","pomodoroDone","scheduleAdded","flashcardDone"].includes(q.id) ? q.id : "instant");
-        return `<div style="display:grid; grid-template-columns:1.2fr 1fr 76px 76px auto; gap:6px; margin-bottom:7px; align-items:center;">
-          <input type="text" class="input" data-dq-t="${i}" value="${escapeHtml(q.title || "")}" placeholder="Tên nhiệm vụ" />
-          <select class="select" data-dq-type="${i}">
-            ${qTypeOpts.map((o) => `<option value="${o.v}" ${curType === o.v ? "selected" : ""}>${o.l}</option>`).join("")}
-          </select>
-          <input type="number" class="input" data-dq-g="${i}" value="${Number(q.target || 1)}" title="Số lần / mục tiêu" placeholder="Mục tiêu" min="1" />
-          <input type="number" class="input" data-dq-r="${i}" value="${Number(q.reward || 5)}" title="Điểm thưởng" placeholder="Điểm" min="1" />
-          <button type="button" class="btn btn-sm btn-danger" data-dq-d="${i}">×</button>
+        if (!q.type) q.type = curType;
+        return `<div style="border:1px dashed var(--ink); border-radius:8px; padding:7px; margin-bottom:8px;">
+          <div style="display:grid; grid-template-columns:1.2fr 1fr 72px 72px auto; gap:6px; align-items:center;">
+            <input type="text" class="input" data-dq-t="${i}" value="${escapeHtml(q.title || "")}" placeholder="Tên nhiệm vụ" />
+            <select class="select" data-dq-type="${i}">
+              ${qTypeOpts.map((o) => `<option value="${o.v}" ${curType === o.v ? "selected" : ""}>${o.l}</option>`).join("")}
+            </select>
+            <input type="number" class="input" data-dq-g="${i}" value="${Number(q.target || 1)}" title="Số lần / mục tiêu" placeholder="Mục tiêu" min="1" />
+            <input type="number" class="input" data-dq-r="${i}" value="${Number(q.reward || 5)}" title="Điểm thưởng" placeholder="Điểm" min="1" />
+            <button type="button" class="btn btn-sm btn-danger" data-dq-d="${i}">×</button>
+          </div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.76rem; color:var(--ink-muted); margin-top:5px; cursor:pointer;">
+            <input type="checkbox" data-dq-once="${i}" ${q.removeOnComplete ? "checked" : ""} />
+            Tới khi nào hoàn thành (xong tự ẩn khỏi tài khoản học sinh)
+          </label>
         </div>`;
       }).join("");
       wrap.querySelectorAll("[data-dq-t]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqT].title = el.value));
       wrap.querySelectorAll("[data-dq-type]").forEach((el) => el.addEventListener("change", () => customQuests[el.dataset.dqType].type = el.value));
+      wrap.querySelectorAll("[data-dq-once]").forEach((el) => el.addEventListener("change", () => customQuests[el.dataset.dqOnce].removeOnComplete = !!el.checked));
       wrap.querySelectorAll("[data-dq-g]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqG].target = Math.max(1, Number(el.value) || 1)));
       wrap.querySelectorAll("[data-dq-r]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqR].reward = Math.max(1, Number(el.value) || 1)));
       wrap.querySelectorAll("[data-dq-d]").forEach((el) => el.addEventListener("click", () => { customQuests.splice(Number(el.dataset.dqD), 1); renderDynamicQuests(); }));
     }
-    document.getElementById("addQuestRowBtn").addEventListener("click", () => { customQuests.push({ id: "q_" + Date.now().toString(36), title: "Nhiệm vụ mới", target: 1, reward: 5 }); renderDynamicQuests(); });
+    document.getElementById("addQuestRowBtn").addEventListener("click", () => { customQuests.push({ id: "q_" + Date.now().toString(36), type: "instant", title: "Nhiệm vụ mới", target: 1, reward: 5, removeOnComplete: false }); renderDynamicQuests(); });
     document.getElementById("saveQuestsBtn").addEventListener("click", async () => {
       await fetch(`${FB_ROOT}/quests.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customQuests) });
       await addAuditLog("Lưu nhiệm vụ động", `${customQuests.length} nhiệm vụ`);
@@ -2821,7 +2838,23 @@
       const qClearEl = document.getElementById("seMcqSearchClearBtn");
       if (qClearEl) qClearEl.style.display = kw ? "inline-flex" : "none";
       const list = editingSetDraft.tfs || [];
-      const indexed = list.map((q, idx) => ({ q, idx })).filter(({ q }) => {
+      // Flatten grouped tfGroups ({ title, items: [...] }) if needed so every Đ/S item is directly editable
+      const flat = [];
+      list.forEach((g) => {
+        if (g && Array.isArray(g.items)) {
+          g.items.forEach((it) => flat.push({
+            statement: it.statement || it.text || it.question || "",
+            question: it.question || it.statement || it.text || "",
+            answer: (it.answer === true || String(it.answer).toLowerCase() === "true" || Number(it.answer) === 1 || String(it.correct).toLowerCase() === "true")
+          }));
+        } else if (g && typeof g === "object") {
+          flat.push(g);
+        }
+      });
+      if (flat.length !== list.length || list.some((g) => g && Array.isArray(g.items))) {
+        editingSetDraft.tfs = flat;
+      }
+      const indexed = editingSetDraft.tfs.map((q, idx) => ({ q, idx })).filter(({ q }) => {
         if (!kw) return true;
         return String(q.statement || q.question || q.text || "").toLowerCase().includes(kw);
       });
