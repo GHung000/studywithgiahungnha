@@ -3134,6 +3134,229 @@
       }
     }
 
+
+    /* === UPGRADE: PODIUM (NHÌ - NHẤT - BA), SEASON TIMER, PROFILE MODAL & GIFTS === */
+    .lb-podium-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 10px;
+      align-items: end;
+      margin: 14px 0 18px;
+    }
+    .podium-card {
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      background: var(--paper);
+      padding: 12px 8px 10px;
+      text-align: center;
+      box-shadow: 3px 3px 0 var(--ink);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      min-width: 0;
+    }
+    .podium-card:hover { transform: translateY(-2px); box-shadow: 4px 5px 0 var(--ink); }
+    .podium-card.podium-1 {
+      background: linear-gradient(180deg, rgba(255,232,148,0.95), #fffdf6);
+      padding-top: 18px;
+      padding-bottom: 14px;
+      min-height: 148px;
+    }
+    .podium-card.podium-2 {
+      background: linear-gradient(180deg, rgba(226,232,240,0.9), #ffffff);
+      min-height: 124px;
+    }
+    .podium-card.podium-3 {
+      background: linear-gradient(180deg, rgba(244,210,178,0.9), #fffaf4);
+      min-height: 112px;
+    }
+    .podium-medal { font-size: 1.5rem; line-height: 1; margin-bottom: 4px; }
+    .podium-rank-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+    .podium-name {
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin: 4px 0 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .podium-pts {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .podium-sub {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .lb-name-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: left;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+    }
+    .lb-name-btn:hover { opacity: 0.72; }
+    .season-timer-bar {
+      margin-top: 10px;
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 9px 12px;
+      background: rgba(255,248,220,0.85);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .gift-msg-img {
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink);
+      margin-top: 8px;
+      object-fit: contain;
+      background: #fff;
+      display: block;
+    }
+    .gift-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #fff3cd;
+      margin-top: 6px;
+    }
+    .profile-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .profile-stat-box {
+      border: 1.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 9px 10px;
+      background: var(--paper);
+    }
+    .profile-stat-box .lbl {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+    .profile-stat-box .val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .custom-ach-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #eef6ff;
+      color: var(--ink);
+    }
+    @media (max-width: 520px) {
+      .lb-podium-wrap { gap: 6px; }
+      .podium-card { padding: 10px 4px 8px; }
+      .podium-card.podium-1 { min-height: 132px; padding-top: 13px; }
+      .podium-card.podium-2 { min-height: 112px; }
+      .podium-card.podium-3 { min-height: 102px; }
+      .podium-name { font-size: 0.78rem; }
+      .podium-pts { font-size: 0.74rem; }
+      .podium-medal { font-size: 1.25rem; }
+    }
+
+    /* === AVATAR & COMPACT MOBILE POLISH === */
+    .podium-avatar-img, .podium-avatar-init {
+      width: 34px; height: 34px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      margin: 2px auto 3px;
+      object-fit: cover;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.85rem;
+      background: var(--ink); color: var(--paper);
+    }
+    .podium-card.podium-1 .podium-avatar-img,
+    .podium-card.podium-1 .podium-avatar-init {
+      width: 40px; height: 40px; font-size: 0.95rem;
+    }
+    .lb-name-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .lb-row-avatar, .lb-row-avatar-init {
+      width: 24px; height: 24px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      object-fit: cover;
+      flex: 0 0 auto;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 800;
+      background: var(--ink); color: var(--paper);
+    }
+    @media (max-width: 768px) {
+      html { font-size: 14px; }
+      section, .hero, .studio-section, .lb-section { padding-top: 22px !important; padding-bottom: 22px !important; }
+      .hero-title, h1 { font-size: 1.65rem !important; line-height: 1.2 !important; margin-bottom: 8px !important; }
+      h2 { font-size: 1.28rem !important; line-height: 1.25 !important; }
+      h3 { font-size: 1.05rem !important; }
+      .hero-desc { font-size: 0.88rem !important; line-height: 1.45 !important; margin-bottom: 12px !important; }
+      .hero-cta-row { gap: 8px !important; margin-bottom: 10px !important; }
+      .hero-stamps { gap: 5px !important; }
+      .stamp-pill { font-size: 0.68rem !important; padding: 3px 8px !important; }
+      .glass-card, .hero-card, .lb-card, .studio-card { padding: 12px !important; border-radius: 12px !important; }
+      .lb-stats-row { gap: 6px !important; margin: 10px 0 !important; }
+      .lb-stat-card { padding: 8px 10px !important; }
+      .lb-stat-card strong { font-size: 1.02rem !important; }
+      .lb-stat-card span { font-size: 0.7rem !important; }
+      .lb-podium-wrap { gap: 5px !important; margin: 10px 0 12px !important; }
+      .podium-card { padding: 8px 4px 7px !important; box-shadow: 2px 2px 0 var(--ink) !important; }
+      .podium-card.podium-1 { min-height: 118px !important; padding-top: 10px !important; }
+      .podium-card.podium-2 { min-height: 104px !important; }
+      .podium-card.podium-3 { min-height: 96px !important; }
+      .podium-medal { font-size: 1.1rem !important; margin-bottom: 2px !important; }
+      .podium-avatar-img, .podium-avatar-init { width: 28px !important; height: 28px !important; font-size: 0.75rem !important; }
+      .podium-card.podium-1 .podium-avatar-img,
+      .podium-card.podium-1 .podium-avatar-init { width: 32px !important; height: 32px !important; }
+      .podium-name { font-size: 0.74rem !important; }
+      .podium-pts { font-size: 0.7rem !important; }
+      .lb-table th, .lb-table td { padding: 6px 5px !important; font-size: 0.74rem !important; }
+      .rank-pill { font-size: 0.66rem !important; padding: 2px 6px !important; }
+      .badges-strip { gap: 5px !important; }
+      .ach-badge { font-size: 0.7rem !important; padding: 3px 7px !important; }
+      .modal-card { padding: 14px !important; max-width: 94vw !important; }
+    }
+    body.view-mobile { font-size: 14px; }
+    body.view-mobile .hero-title, body.view-mobile h1 { font-size: 1.6rem !important; line-height: 1.2 !important; }
+    body.view-mobile .lb-table th, body.view-mobile .lb-table td { padding: 6px 5px !important; font-size: 0.74rem !important; }
+    body.view-mobile .podium-card { padding: 8px 4px 7px !important; }
+    body.view-mobile .lb-stat-card { padding: 8px 10px !important; }
+    body.view-mobile .lb-stat-card strong { font-size: 1.02rem !important; }
   </style>
 </head>
 <body>
@@ -3244,13 +3467,10 @@
             </p>
             <div class="hero-cta-row">
               <a href="#luyen-tap" class="btn btn-primary glass-sweep">
-                Thử đề ngay
+                Bắt Đầu
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
-              </a>
-              <a href="#luyen-tap" class="btn btn-secondary glass-sweep delay-1">
-                Tải đề lên ngay
               </a>
             </div>
             <div class="hero-stamps">
@@ -3749,6 +3969,10 @@
           <div class="rival-card" id="rivalCardWrap" style="display:none;">
             <span id="rivalCardText">Đang tính toán khoảng cách tới người xếp trên bạn...</span>
           </div>
+        <div id="seasonTimerWrap" class="season-timer-bar" style="display:none;">
+          <div><strong id="seasonTimerTitle">🏆 Mùa giải đang diễn ra</strong> <span id="seasonTimerRange" class="font-mono" style="font-size:0.72rem; color:var(--ink-muted);"></span></div>
+          <span class="font-mono" id="seasonTimerCountdown" style="font-weight:800;">--:--:--</span>
+        </div>
         <div id="hallOfFameWrap" style="display:none; margin-top:14px; border:1.5px solid var(--ink); border-radius:12px; padding:12px 14px; background:var(--paper);">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <strong class="font-serif" style="font-size:1.05rem;">🏆 Hall of Fame (Vinh danh mùa trước)</strong>
@@ -3778,6 +4002,7 @@
             </div>
           </div>
 
+          <div id="lbPodiumWrap" class="lb-podium-wrap" style="display:none;" aria-label="Bục vinh danh Nhì Nhất Ba"></div>
           <div class="lb-table-wrap">
             <table class="lb-table">
               <thead>
@@ -4200,6 +4425,13 @@
         <div style="min-width:0;">
           <h3 class="font-serif" id="accInfoTitle" style="margin:0; font-size:1.35rem; line-height:1.2;">Học sinh</h3>
           <div class="font-mono" id="accInfoSub" style="font-size:0.75rem; color:var(--ink-muted); margin-top:2px; word-break:break-all;"></div>
+          <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
+            <label class="mini-btn" style="cursor:pointer; margin:0; padding:3px 9px; font-size:0.72rem;">
+              📷 Đổi ảnh
+              <input type="file" id="accAvatarFileInput" accept="image/*" style="display:none;" />
+            </label>
+            <button type="button" class="mini-btn" id="accAvatarClearBtn" style="padding:3px 8px; font-size:0.72rem; display:none;">Xóa ảnh</button>
+          </div>
         </div>
       </div>
 
@@ -6068,7 +6300,7 @@ ${examText}`;
 
     let customTheoryData = null; // extracted from uploaded file
     let activeStudySetId = null;
-    let activeStudySetName = "Đề mẫu STUDY WITH GIAHUNG";
+    let activeStudySetName = "-";
 
     function getOrCreateDeviceId() {
       try {
@@ -7405,13 +7637,14 @@ ${examText}`;
         email: emailVal || "",
         loginType: emailVal ? "gmail" : "name",
         deviceId,
-        setName: setName || activeStudySetName || "Tự học",
+        setName: (setName && setName !== "Đề mẫu STUDY WITH GIAHUNG" ? setName : (activeStudySetName && activeStudySetName !== "Đề mẫu STUDY WITH GIAHUNG" ? activeStudySetName : "-")),
         points: pts,
         scoreTen: pts,
         rankLabel: rank.label,
         attempts,
         streak: loadStreakCount(),
         studySeconds: (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0,
+        avatar: (typeof loadCustomAvatar === "function" && loadCustomAvatar()) ? loadCustomAvatar() : undefined,
         dateStr: new Date().toLocaleDateString("vi-VN"),
         ts: Date.now()
       };
@@ -7514,6 +7747,39 @@ ${examText}`;
         else modeBadge.textContent = "Chưa kết nối Firebase — đang hiển thị cục bộ (kiểm tra Rules trên Firebase)";
       }
 
+      window._swgLastLbSorted = sorted;
+
+      // Render Podium (Nhì - Nhất - Ba)
+      const podiumWrap = document.getElementById("lbPodiumWrap");
+      if (podiumWrap) {
+        if (sorted.length > 0) {
+          const order = [];
+          if (sorted[1]) order.push({ idx: 1, cls: "podium-2", medal: "🥈", label: "Á quân · Nhì" });
+          if (sorted[0]) order.push({ idx: 0, cls: "podium-1", medal: "🥇", label: "Quán quân · Nhất" });
+          if (sorted[2]) order.push({ idx: 2, cls: "podium-3", medal: "🥉", label: "Hạng Ba" });
+          podiumWrap.style.display = "grid";
+          podiumWrap.innerHTML = order.map((p) => {
+            const e = sorted[p.idx];
+            const pts = getEntryPoints(e);
+            const rk = getRankInfo(pts);
+            const avHtml = e.avatar
+              ? `<img src="${escapeHtml(e.avatar)}" alt="" class="podium-avatar-img" />`
+              : `<div class="podium-avatar-init">${escapeHtml((e.name || "H").trim().charAt(0).toUpperCase())}</div>`;
+            return `<button type="button" class="podium-card ${p.cls}" data-open-profile-idx="${p.idx}" title="Xem thành tựu của ${escapeHtml(e.name || "Học sinh")}">
+              <div class="podium-medal">${p.medal}</div>
+              ${avHtml}
+              <div class="podium-rank-label">${p.label}</div>
+              <div class="podium-name">${escapeHtml(e.name || "Học sinh")}</div>
+              <div class="podium-pts">${pts} điểm</div>
+              <div class="podium-sub">${escapeHtml(rk.label)}</div>
+            </button>`;
+          }).join("");
+        } else {
+          podiumWrap.style.display = "none";
+          podiumWrap.innerHTML = "";
+        }
+      }
+
       if (!tbody) return;
       if (sorted.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:20px;">Chưa có lượt cộng điểm nào. Hãy làm bộ đề Admin giao hoặc hoàn thành 1 nhiệm vụ ngày!</td></tr>`;
@@ -7523,13 +7789,21 @@ ${examText}`;
       tbody.innerHTML = sorted.map((e, i) => {
         const pts = getEntryPoints(e);
         const rk = getRankInfo(pts);
+        const rankTxt = i === 0 ? "🥇 #1" : (i === 1 ? "🥈 #2" : (i === 2 ? "🥉 #3" : `#${i + 1}`));
+        const streakNum = Number(e.streak) || 0;
+        const streakTag = streakNum > 0 ? ` <span class="font-mono" style="font-size:0.7rem; color:#b45309;">🔥${streakNum}</span>` : "";
+        const rawSet = String(e.setName || "").trim();
+        const displaySet = (!rawSet || rawSet === "Đề mẫu STUDY WITH GIAHUNG") ? "-" : rawSet;
+        const rowAv = e.avatar
+          ? `<img src="${escapeHtml(e.avatar)}" alt="" class="lb-row-avatar" />`
+          : `<span class="lb-row-avatar-init">${escapeHtml((e.name || "H").trim().charAt(0).toUpperCase())}</span>`;
         return `
         <tr>
-          <td class="lb-rank">${i === 0 ? "★ #1" : `#${i + 1}`}</td>
-          <td><strong>${escapeHtml(e.name || "Học sinh")}</strong></td>
+          <td class="lb-rank">${rankTxt}</td>
+          <td><div class="lb-name-cell">${rowAv}<button type="button" class="lb-name-btn" data-open-profile-idx="${i}" title="Bấm để xem thành tựu & huy chương">${escapeHtml(e.name || "Học sinh")}</button>${streakTag}</div></td>
           <td><span class="rank-pill ${rk.cls}">${escapeHtml(rk.label)}</span></td>
           <td class="font-mono"><strong>${pts}</strong> điểm</td>
-          <td>${escapeHtml(e.setName || "Tự học")}</td>
+          <td>${escapeHtml(displaySet)}</td>
           <td class="font-mono">${escapeHtml(e.dateStr || "")}</td>
         </tr>`;
       }).join("");
@@ -9454,7 +9728,9 @@ Yêu cầu:
               <strong style="font-size:0.92rem;">${!m.read ? "● " : ""}${escapeHtml(m.title || "Thông báo")}</strong>
               <span class="font-mono" style="font-size:0.7rem; color:var(--ink-muted); white-space:nowrap;">${escapeHtml(m.dateStr || "")}</span>
             </div>
+            ${m.giftType ? `<div class="gift-tag-pill">🎁 ${escapeHtml(m.giftType)}${m.giftAmount ? ` · ${escapeHtml(m.giftAmount)}` : ""}</div>` : ""}
             <div style="font-size:0.85rem; margin-top:6px; line-height:1.5; white-space:pre-wrap;">${escapeHtml(m.body || "")}</div>
+            ${m.giftImage ? `<img class="gift-msg-img" src="${escapeHtml(m.giftImage)}" alt="Ảnh quà tặng" loading="lazy" />` : ""}
             ${!m.read ? `<div style="display:flex; justify-content:flex-end; margin-top:8px;">
               <button type="button" class="mini-btn" data-mark-read-uid="${escapeHtml(m.uid)}" data-mark-read-key="${escapeHtml(m.key)}">✓ Đánh dấu đã đọc</button>
             </div>` : ""}
@@ -9578,8 +9854,11 @@ Yêu cầu:
 
         const av = document.getElementById("accInfoAvatar");
         const init = document.getElementById("accInfoInitials");
-        if (isGmail && currentGoogleUser.photoURL) {
-          av.src = currentGoogleUser.photoURL;
+        const clrAvBtn = document.getElementById("accAvatarClearBtn");
+        const customAv = (typeof loadCustomAvatar === "function") ? loadCustomAvatar() : "";
+        const bestAv = customAv || ((isGmail && currentGoogleUser.photoURL) ? currentGoogleUser.photoURL : "");
+        if (bestAv) {
+          av.src = bestAv;
           av.style.display = "block";
           init.style.display = "none";
         } else {
@@ -9587,6 +9866,7 @@ Yêu cầu:
           init.style.display = "flex";
           init.textContent = (name.trim()[0] || "H").toUpperCase();
         }
+        if (clrAvBtn) clrAvBtn.style.display = customAv ? "inline-flex" : "none";
         document.getElementById("accInfoTitle").textContent = name;
         document.getElementById("accInfoSub").textContent = email || "Tài khoản học sinh trên thiết bị";
         document.getElementById("accInfoPoints").textContent = `${pts} điểm`;
@@ -9770,6 +10050,393 @@ Yêu cầu:
     setTimeout(loadAdminBridgeData, 800);
     setInterval(loadAdminBridgeData, 60000);
 
+    // ============================================================
+    //   UPGRADE: DYNAMIC MEDALS, PROFILE VIEWER, SEASON SCHEDULE
+    // ============================================================
+    let _swgCustomMedals = [];
+    let _swgSeasonSchedule = null;
+    let _swgSeasonTickTimer = null;
+    let _swgSeasonClosing = false;
+
+    function _formatStudyTimeVi(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      if (s < 60) return s + " giây";
+      const mins = Math.floor(s / 60);
+      if (mins < 60) return mins + " phút";
+      const hrs = Math.floor(mins / 60);
+      const remM = mins % 60;
+      return remM > 0 ? `${hrs} giờ ${remM} phút` : `${hrs} giờ`;
+    }
+
+    function _getDefaultMedalDefs(pts, streak, schLen, pomo) {
+      return [
+        { id: "def_start", icon: "✦", label: "Khởi Đầu (≥2đ)", name: "Khởi Đầu", desc: "Đạt từ 2 điểm tích lũy", type: "points", threshold: 2, ok: pts >= 2 },
+        { id: "def_s3", icon: "🔥", label: "Chuỗi 3 ngày", name: "Chuỗi 3 ngày", desc: "Học liên tiếp 3 ngày", type: "streak", threshold: 3, ok: streak >= 3 },
+        { id: "def_s7", icon: "⚡", label: "Chuỗi 7 ngày", name: "Chuỗi 7 ngày", desc: "Học liên tiếp 7 ngày", type: "streak", threshold: 7, ok: streak >= 7 },
+        { id: "def_p50", icon: "●", label: "Mốc 50 điểm", name: "Mốc 50 điểm", desc: "Đạt từ 50 điểm tích lũy", type: "points", threshold: 50, ok: pts >= 50 },
+        { id: "def_p100", icon: "▲", label: "Học Bá 100đ", name: "Học Bá 100đ", desc: "Đạt từ 100 điểm tích lũy", type: "points", threshold: 100, ok: pts >= 100 },
+        { id: "def_p250", icon: "◆", label: "Thủ Khoa 250đ", name: "Thủ Khoa 250đ", desc: "Đạt từ 250 điểm tích lũy", type: "points", threshold: 250, ok: pts >= 250 },
+        { id: "def_sch", icon: "📅", label: "Nhà Lập Lịch", name: "Nhà Lập Lịch", desc: "Tạo ít nhất 1 lịch học", type: "manual", threshold: 0, ok: schLen >= 1 },
+        { id: "def_pomo", icon: "◷", label: "Tập Trung (Pomo)", name: "Tập Trung", desc: "Hoàn thành 1 phiên Pomodoro", type: "manual", threshold: 0, ok: pomo >= 1 }
+      ];
+    }
+
+    function _computeMedalsForStudent(entry, isSelf) {
+      const pts = entry ? (Number(entry.points) || Number(entry.scoreTen) || 0) : (typeof loadTotalPoints === "function" ? loadTotalPoints() : 0);
+      const streak = entry ? (Number(entry.streak) || 0) : (typeof loadStreakCount === "function" ? loadStreakCount() : 0);
+      const schLen = isSelf && typeof loadSchedules === "function" ? loadSchedules().length : 0;
+      const pomo = isSelf && typeof loadPomoTodayCount === "function" ? loadPomoTodayCount() : 0;
+      const assignedIds = Array.isArray(entry && entry.customMedals) ? entry.customMedals.map(String) : [];
+
+      const base = _getDefaultMedalDefs(pts, streak, schLen, pomo).map((d) => ({
+        ...d,
+        ok: d.ok || assignedIds.includes(d.id)
+      }));
+
+      const customList = Array.isArray(_swgCustomMedals) ? _swgCustomMedals : [];
+      const customRendered = customList.map((m) => {
+        const id = String(m.id || "");
+        const type = m.type || "manual";
+        const th = Number(m.threshold) || 0;
+        let ok = assignedIds.includes(id);
+        if (type === "points" && pts >= th) ok = true;
+        if (type === "streak" && streak >= th) ok = true;
+        return {
+          id,
+          icon: m.icon || "🏅",
+          label: m.name || "Huy chương",
+          desc: m.desc || (type === "points" ? `Đạt ${th} điểm` : (type === "streak" ? `Chuỗi ${th} ngày` : "Huy chương Admin trao")),
+          ok
+        };
+      });
+
+      return [...base, ...customRendered];
+    }
+
+    renderAchievements = function() {
+      const strip = document.getElementById("achievementsStrip");
+      if (!strip) return;
+      const list = Array.isArray(window._swgLastLbSorted) ? window._swgLastLbSorted : [];
+      const myName = (typeof getDisplayName === "function" ? getDisplayName() : "").trim().toLowerCase();
+      const myEmail = (typeof getDisplayEmail === "function" ? getDisplayEmail() : "").trim().toLowerCase();
+      const me = list.find((e) => (myEmail && e.email && String(e.email).toLowerCase() === myEmail) || (myName && myName !== "khách" && e.name && String(e.name).trim().toLowerCase() === myName)) || null;
+      const defs = _computeMedalsForStudent(me, true);
+      strip.innerHTML = defs.map((d) => `<span class="ach-badge${d.ok ? " unlocked" : ""}" title="${escapeHtml(d.desc || d.label)}">${escapeHtml(d.icon)} ${escapeHtml(d.label)}</span>`).join("");
+    };
+
+    function openStudentProfileModal(entry, rankIndex) {
+      const modal = document.getElementById("studentProfileModal");
+      if (!modal || !entry) return;
+      const name = entry.name || "Học sinh";
+      const pts = typeof getEntryPoints === "function" ? getEntryPoints(entry) : (Number(entry.points) || Number(entry.scoreTen) || 0);
+      const rk = typeof getRankInfo === "function" ? getRankInfo(pts) : { label: "Tân Binh", cls: "tier-1" };
+      const streak = Number(entry.streak) || 0;
+      const attempts = Number(entry.attempts) || 0;
+      const studySec = Number(entry.studySeconds) || 0;
+
+      const av = document.getElementById("spAvatar");
+      if (av) {
+        if (entry.avatar) {
+          av.innerHTML = `<img src="${escapeHtml(entry.avatar)}" alt="" style="width:100%; height:100%; object-fit:cover; border-radius:999px;" />`;
+        } else {
+          av.textContent = name.trim().charAt(0).toUpperCase() || "H";
+        }
+      }
+      const nm = document.getElementById("spModalName");
+      if (nm) nm.textContent = name;
+      const rkp = document.getElementById("spRankPill");
+      if (rkp) { rkp.textContent = rk.label; rkp.className = `rank-pill ${rk.cls || ""}`; }
+      const stl = document.getElementById("spStandingLabel");
+      if (stl) stl.textContent = rankIndex >= 0 ? (rankIndex === 0 ? "🥇 Hạng #1" : rankIndex === 1 ? "🥈 Hạng #2" : rankIndex === 2 ? "🥉 Hạng #3" : `Hạng #${rankIndex + 1}`) : "Học viên";
+
+      const titleWrap = document.getElementById("spCustomTitleWrap");
+      const titleTxt = document.getElementById("spCustomTitleText");
+      if (titleWrap && titleTxt) {
+        if (entry.title && String(entry.title).trim()) {
+          titleWrap.style.display = "block";
+          titleTxt.textContent = `✦ Danh hiệu: ${String(entry.title).trim()}`;
+        } else {
+          titleWrap.style.display = "none";
+        }
+      }
+
+      const elPts = document.getElementById("spPoints"); if (elPts) elPts.textContent = `${pts} điểm`;
+      const elStk = document.getElementById("spStreak"); if (elStk) elStk.textContent = `${streak} ngày`;
+      const elAtt = document.getElementById("spAttempts"); if (elAtt) elAtt.textContent = `${attempts} lượt`;
+      const elStu = document.getElementById("spStudyTime"); if (elStu) elStu.textContent = _formatStudyTimeVi(studySec);
+
+      const achList = document.getElementById("spAchievementsList");
+      if (achList) {
+        const customAch = Array.isArray(entry.customAchievements)
+          ? entry.customAchievements.filter(Boolean).map(String)
+          : (typeof entry.customAchievements === "string" ? entry.customAchievements.split(",").map((s) => s.trim()).filter(Boolean) : []);
+        const autoAch = [];
+        if (pts >= 10) autoAch.push("Chăm chỉ (≥10đ)");
+        if (streak >= 3) autoAch.push(`Giữ chuỗi ${streak} ngày`);
+        if (attempts >= 5) autoAch.push(`Đã nộp ${attempts} lượt`);
+        const allAch = [...new Set([...customAch, ...autoAch])];
+        achList.innerHTML = allAch.length > 0
+          ? allAch.map((a) => `<span class="custom-ach-pill">★ ${escapeHtml(a)}</span>`).join("")
+          : `<span style="font-size:0.8rem; color:var(--ink-muted);">Chưa có thành tựu riêng nào.</span>`;
+      }
+
+      const medList = document.getElementById("spMedalsList");
+      if (medList) {
+        const medals = _computeMedalsForStudent(entry, false);
+        const unlocked = medals.filter((m) => m.ok);
+        medList.innerHTML = medals.map((m) => `<span class="ach-badge${m.ok ? " unlocked" : ""}" title="${escapeHtml(m.desc || m.label)}">${escapeHtml(m.icon)} ${escapeHtml(m.label)}</span>`).join("");
+        if (!unlocked.length) {
+          medList.insertAdjacentHTML("beforeend", `<div style="width:100%; font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">Học sinh này chưa mở khóa huy chương nào.</div>`);
+        }
+      }
+
+      modal.classList.add("open");
+    }
+
+    function closeStudentProfileModal() {
+      const modal = document.getElementById("studentProfileModal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    document.getElementById("closeStudentProfileBtn")?.addEventListener("click", closeStudentProfileModal);
+    document.getElementById("spCloseOkBtn")?.addEventListener("click", closeStudentProfileModal);
+    document.getElementById("studentProfileModal")?.addEventListener("click", (e) => {
+      if (e.target && e.target.id === "studentProfileModal") closeStudentProfileModal();
+    });
+
+    document.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-open-profile-idx]") : null;
+      if (!btn) return;
+      const idx = Number(btn.getAttribute("data-open-profile-idx"));
+      const list = Array.isArray(window._swgLastLbSorted) ? window._swgLastLbSorted : [];
+      if (list[idx]) openStudentProfileModal(list[idx], idx);
+    });
+
+    function _fmtCountdown(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    async function _tryAutoCloseSeasonIfEnded(sch) {
+      if (!sch || !sch.endTs || sch.autoClosed || _swgSeasonClosing) return;
+      if (Date.now() < Number(sch.endTs)) return;
+      _swgSeasonClosing = true;
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL.replace(/\/+$/, "") : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      try {
+        const freshRes = await fetch(`${dbBase}/settings/seasonSchedule.json?_t=${Date.now()}`, { cache: "no-store" });
+        const fresh = freshRes.ok ? await freshRes.json() : null;
+        if (!fresh || fresh.autoClosed) { _swgSeasonClosing = false; return; }
+        const lbRes = await fetch(`${dbBase}/leaderboard.json?_t=${Date.now()}`, { cache: "no-store" });
+        const lbData = lbRes.ok ? await lbRes.json() : {};
+        const entries = Object.entries(lbData || {}).filter(([, v]) => v && typeof v === "object").map(([k, v]) => ({ key: k, ...v }));
+        entries.sort((a, b) => (Number(b.points || b.scoreTen) || 0) - (Number(a.points || a.scoreTen) || 0));
+        const top3 = entries.slice(0, 3).map((e) => ({ name: e.name || "Học sinh", points: Number(e.points || e.scoreTen) || 0 }));
+        const sid = fresh.seasonId || `season_${fresh.endTs}`;
+        await fetch(`${dbBase}/hall_of_fame/${encodeURIComponent(sid)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            seasonName: fresh.seasonName || "Mùa giải tự động",
+            top: top3,
+            dateStr: new Date().toLocaleDateString("vi-VN"),
+            ts: Date.now(),
+            autoClosed: true
+          })
+        });
+        await fetch(`${dbBase}/settings/seasonSchedule.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ autoClosed: true, closedAt: Date.now() })
+        });
+        if (fresh.autoReset) {
+          await Promise.all(entries.map((e) =>
+            fetch(`${dbBase}/leaderboard/${encodeURIComponent(e.key)}.json`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ points: 0, scoreTen: 0 })
+            })
+          ));
+        }
+        if (_swgSeasonSchedule) _swgSeasonSchedule.autoClosed = true;
+      } catch (err) {
+      } finally {
+        _swgSeasonClosing = false;
+      }
+    }
+
+    function updateSeasonTimerUI() {
+      const wrap = document.getElementById("seasonTimerWrap");
+      const titleEl = document.getElementById("seasonTimerTitle");
+      const rangeEl = document.getElementById("seasonTimerRange");
+      const cdEl = document.getElementById("seasonTimerCountdown");
+      if (!wrap || !titleEl || !cdEl) return;
+      const sch = _swgSeasonSchedule;
+      if (!sch || (!sch.startTs && !sch.endTs)) {
+        wrap.style.display = "none";
+        return;
+      }
+      wrap.style.display = "flex";
+      const now = Date.now();
+      const sName = sch.seasonName || "Mùa giải";
+      const startTs = Number(sch.startTs) || 0;
+      const endTs = Number(sch.endTs) || 0;
+      const fmtDt = (ts) => ts ? new Date(ts).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+      if (rangeEl) rangeEl.textContent = (startTs || endTs) ? `(${fmtDt(startTs)} → ${fmtDt(endTs)})` : "";
+
+      if (startTs && now < startTs) {
+        titleEl.textContent = `⏳ Sắp bắt đầu: ${sName}`;
+        cdEl.textContent = `Còn ${_fmtCountdown(startTs - now)}`;
+      } else if (endTs && now < endTs) {
+        titleEl.textContent = `🏆 Đang diễn ra: ${sName}`;
+        cdEl.textContent = `Còn ${_fmtCountdown(endTs - now)}`;
+      } else {
+        titleEl.textContent = `✓ Đã kết thúc: ${sName}`;
+        cdEl.textContent = sch.autoClosed ? "Đã chốt Top 3" : "Đang chốt Top 3...";
+        _tryAutoCloseSeasonIfEnded(sch);
+      }
+    }
+
+    async function loadExtraAdminDataV7() {
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const t = Date.now();
+      try {
+        const [medData, schData] = await Promise.all([
+          fetch(`${dbBase}/medals.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${dbBase}/settings/seasonSchedule.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)
+        ]);
+        if (medData && typeof medData === "object") {
+          _swgCustomMedals = Object.entries(medData).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
+        }
+        if (schData && typeof schData === "object") {
+          _swgSeasonSchedule = schData;
+        }
+        if (typeof renderAchievements === "function") renderAchievements();
+        updateSeasonTimerUI();
+        if (!_swgSeasonTickTimer && _swgSeasonSchedule) {
+          _swgSeasonTickTimer = setInterval(updateSeasonTimerUI, 1000);
+        }
+      } catch (e) {}
+    }
+
+    setTimeout(loadExtraAdminDataV7, 900);
+    setInterval(loadExtraAdminDataV7, 60000);
+
+
   </script>
+
+  <!-- STUDENT PUBLIC PROFILE MODAL (Click any name on leaderboard/podium/HoF) -->
+  <div class="modal-backdrop" id="studentProfileModal" role="dialog" aria-modal="true" aria-labelledby="spModalName">
+    <div class="modal-card" style="max-width:460px; max-height:88vh; overflow-y:auto;">
+      <button type="button" class="modal-close" id="closeStudentProfileBtn" aria-label="Đóng">×</button>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
+        <div id="spAvatar" style="width:50px; height:50px; border-radius:999px; border:2px solid var(--ink); background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.25rem; flex:0 0 auto;">H</div>
+        <div style="min-width:0;">
+          <h3 class="font-serif" id="spModalName" style="margin:0; font-size:1.35rem; line-height:1.2;">Học sinh</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px;">
+            <span class="rank-pill" id="spRankPill">Tân Binh</span>
+            <span class="font-mono" id="spStandingLabel" style="font-size:0.74rem; color:var(--ink-muted);">Hạng #1</span>
+          </div>
+        </div>
+      </div>
+      <div id="spCustomTitleWrap" style="display:none; margin:6px 0 8px; padding:5px 10px; border:1.5px dashed var(--ink); border-radius:8px; font-size:0.8rem; background:#fff8dc;">
+        <span id="spCustomTitleText"></span>
+      </div>
+      <div class="profile-stat-grid">
+        <div class="profile-stat-box"><div class="lbl">Điểm tích lũy (∞)</div><div class="val" id="spPoints">0 điểm</div></div>
+        <div class="profile-stat-box"><div class="lbl">Chuỗi ngày học</div><div class="val" id="spStreak">0 ngày</div></div>
+        <div class="profile-stat-box"><div class="lbl">Lượt nộp bài</div><div class="val" id="spAttempts">0 lượt</div></div>
+        <div class="profile-stat-box"><div class="lbl">Tổng giờ học</div><div class="val" id="spStudyTime">0 phút</div></div>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="field-label" style="margin-bottom:6px;">★ Thành tựu nổi bật</div>
+        <div id="spAchievementsList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+      <div style="margin-top:12px;">
+        <div class="field-label" style="margin-bottom:6px;">🏅 Bộ sưu tập Huy chương</div>
+        <div id="spMedalsList" class="badges-strip"></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn btn-primary" id="spCloseOkBtn" style="padding:8px 18px;">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+
+    // === CUSTOM ALBUM AVATAR (save per account key + sync Firebase) ===
+    function _getAvatarStorageKey() {
+      const k = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      return `swg_avatar_v1_${k}`;
+    }
+    function loadCustomAvatar() {
+      try { return localStorage.getItem(_getAvatarStorageKey()) || ""; } catch (e) { return ""; }
+    }
+    async function saveCustomAvatarAndSync(dataUrl) {
+      const k = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      try {
+        if (dataUrl) localStorage.setItem(_getAvatarStorageKey(), dataUrl);
+        else localStorage.removeItem(_getAvatarStorageKey());
+      } catch (e) {}
+      if (k !== "guest") {
+        const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+          ? FB_ROOT_URL.replace(/\/+$/, "")
+          : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+        try {
+          await fetch(`${dbBase}/leaderboard/${encodeURIComponent(k)}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ avatar: dataUrl || "" })
+          });
+        } catch (err) {}
+      }
+      const av = document.getElementById("accInfoAvatar");
+      const init = document.getElementById("accInfoInitials");
+      const clr = document.getElementById("accAvatarClearBtn");
+      if (av && init) {
+        if (dataUrl) { av.src = dataUrl; av.style.display = "block"; init.style.display = "none"; }
+        else { av.style.display = "none"; init.style.display = "flex"; }
+      }
+      if (clr) clr.style.display = dataUrl ? "inline-flex" : "none";
+      if (typeof renderLeaderboard === "function") renderLeaderboard();
+      if (typeof showToast === "function") showToast(dataUrl ? "Đã cập nhật ảnh đại diện!" : "Đã xóa ảnh đại diện.");
+    }
+
+    document.getElementById("accAvatarFileInput")?.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 160;
+          const minSide = Math.min(img.width, img.height);
+          const sx = Math.floor((img.width - minSide) / 2);
+          const sy = Math.floor((img.height - minSide) / 2);
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          saveCustomAvatarAndSync(dataUrl);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("accAvatarClearBtn")?.addEventListener("click", () => {
+      saveCustomAvatarAndSync("");
+    });
+
+</script>
 </body>
 </html>

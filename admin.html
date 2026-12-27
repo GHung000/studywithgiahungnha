@@ -263,6 +263,131 @@
       body:not(.adm-desktop) textarea { font-size: 16px !important; }
     }
 
+
+    /* === V7: 4 MASTER TABS + CLASS HUB (TỔNG QUÁT / RIÊNG BIỆT) + MEDALS + GIFTS === */
+    .tabs.master-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      overflow: visible;
+    }
+    .tabs.master-tabs .tab-btn {
+      text-align: center;
+      justify-content: center;
+      font-weight: 800;
+      padding: 10px 8px;
+      white-space: nowrap;
+    }
+    .sub-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 0 0 14px;
+      padding: 8px 10px;
+      border: 1.5px solid var(--ink);
+      border-radius: 12px;
+      background: var(--paper);
+    }
+    .sub-tab-btn {
+      border: 1.5px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sub-tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+    .class-mode-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .class-mode-btn {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 10px 12px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+    .class-mode-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+    .medal-check-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 7px;
+      margin-top: 8px;
+    }
+    .medal-check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1.5px solid var(--ink);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 0.8rem;
+      background: #fff;
+      cursor: pointer;
+    }
+    .gift-paste-zone {
+      border: 2px dashed var(--ink);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+      background: var(--paper);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .gift-preview-img {
+      max-width: 100%;
+      max-height: 180px;
+      border: 1.5px solid var(--ink);
+      border-radius: 8px;
+      margin-top: 8px;
+      display: none;
+      object-fit: contain;
+      background: #fff;
+    }
+    @media (max-width: 520px) {
+      .tabs.master-tabs { gap: 5px; }
+      .tabs.master-tabs .tab-btn { font-size: 0.78rem; padding: 9px 4px; }
+    }
+
+    /* === V8: COMPACT MOBILE POLISH === */
+    @media (max-width: 768px) {
+      html { font-size: 13.5px; }
+      body { padding: 8px !important; }
+      .panel { padding: 12px !important; }
+      .panel-head { margin-bottom: 10px !important; gap: 8px !important; }
+      .panel-head h2 { font-size: 1.05rem !important; }
+      .box-card { padding: 10px !important; margin-top: 10px !important; }
+      .stat-card { padding: 10px !important; }
+      .stat-card strong { font-size: 1.25rem !important; }
+      .tabs.master-tabs { gap: 4px !important; margin-bottom: 8px !important; }
+      .tabs.master-tabs .tab-btn { font-size: 0.74rem !important; padding: 8px 4px !important; }
+      .class-mode-btn { font-size: 0.82rem !important; padding: 8px 8px !important; }
+      .sub-tabs { gap: 5px !important; padding: 6px 8px !important; margin-bottom: 10px !important; }
+      .sub-tab-btn { font-size: 0.72rem !important; padding: 4px 9px !important; }
+      table th, table td { padding: 6px 5px !important; font-size: 0.74rem !important; }
+      .btn-sm { padding: 4px 8px !important; font-size: 0.72rem !important; }
+      .input { padding: 7px 9px !important; font-size: 0.82rem !important; }
+    }
+    body.view-mobile { font-size: 13.5px; }
+    body.view-mobile .panel { padding: 12px !important; }
+    body.view-mobile .stat-card { padding: 10px !important; }
+    body.view-mobile table th, body.view-mobile table td { padding: 6px 5px !important; font-size: 0.74rem !important; }
   </style>
 </head>
 <body>
@@ -304,21 +429,236 @@
       </div>
     </header>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="overview">1. Thống kê</button>
-      <button type="button" class="tab-btn" data-tab="leaderboard">2. BXH (∞) &amp; Gộp TK</button>
-      <button type="button" class="tab-btn" data-tab="sets">3. Kho đề &amp; Soạn câu</button>
-      <button type="button" class="tab-btn" data-tab="seasons">4. Mùa giải &amp; Hall of Fame</button>
-      <button type="button" class="tab-btn" data-tab="giftcodes">5. Giftcode điểm</button>
-      <button type="button" class="tab-btn" data-tab="inbox">6. Inbox &amp; Báo lỗi</button>
-      <button type="button" class="tab-btn" data-tab="dynamic">7. Nhiệm vụ &amp; Cấp bậc</button>
-      <button type="button" class="tab-btn" data-tab="schedules">8. Lịch học &amp; Chat</button>
-      <button type="button" class="tab-btn" data-tab="announcement">9. Thông báo</button>
-      <button type="button" class="tab-btn" data-tab="ban">10. Chặn &amp; Anti-cheat</button>
-      <button type="button" class="tab-btn" data-tab="backup">11. Backup &amp; Log</button>
-      <button type="button" class="tab-btn" data-tab="settings">12. Cài đặt &amp; Mật khẩu</button>
-      <button type="button" class="tab-btn" data-tab="notes">13. Ghi chú &amp; Báo cáo</button>
+    <nav class="tabs master-tabs" role="tablist" aria-label="Menu chính Admin">
+      <button type="button" class="tab-btn active" data-master="overview">1. Tổng quan</button>
+      <button type="button" class="tab-btn" data-master="class">2. Lớp</button>
+      <button type="button" class="tab-btn" data-master="sets">3. Kho đề</button>
+      <button type="button" class="tab-btn" data-master="system">4. Hệ thống</button>
     </nav>
+
+    <!-- Sub-bar inside MASTER: LỚP (2 sub-tabs: Tổng quát / Riêng biệt) -->
+    <div id="classMasterBar" style="display:none; margin-bottom:10px;">
+      <div class="class-mode-bar">
+        <button type="button" class="class-mode-btn active" data-class-mode="general">📋 Tổng quát</button>
+        <button type="button" class="class-mode-btn" data-class-mode="individual">👤 Riêng biệt</button>
+      </div>
+      <div class="sub-tabs" id="classGeneralSubTabs">
+        <button type="button" class="sub-tab-btn active" data-sub-tab="class-general">Học sinh &amp; Huy chương</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="leaderboard">BXH (∞) &amp; Gộp TK</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="seasons">Hall of Fame &amp; Hẹn giờ</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="giftcodes">Giftcode</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="dynamic">Nhiệm vụ &amp; Cấp bậc</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="schedules">Lịch học &amp; Chat</button>
+        <button type="button" class="sub-tab-btn" data-sub-tab="inbox">Inbox &amp; Báo lỗi</button>
+      </div>
+    </div>
+
+    <!-- Sub-bar inside MASTER: HỆ THỐNG -->
+    <div class="sub-tabs" id="systemSubTabs" style="display:none;">
+      <button type="button" class="sub-tab-btn active" data-sub-tab="announcement">Thông báo chung</button>
+      <button type="button" class="sub-tab-btn" data-sub-tab="ban">Chặn &amp; Anti-cheat</button>
+      <button type="button" class="sub-tab-btn" data-sub-tab="backup">Backup &amp; Log</button>
+      <button type="button" class="sub-tab-btn" data-sub-tab="settings">Cài đặt &amp; Mật khẩu</button>
+      <button type="button" class="sub-tab-btn" data-sub-tab="notes">Ghi chú &amp; Báo cáo</button>
+    </div>
+
+    <!-- NEW PANEL: LỚP -> TỔNG QUÁT (All Students + Create/Edit/Delete Medals) -->
+    <section class="panel" id="tab-class-general">
+      <div class="panel-head">
+        <h2>Quản lý Lớp — Tất cả học sinh đã đăng nhập</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" class="input" id="classSearchInput" placeholder="Tìm tên hoặc Gmail..." style="width:200px; padding:6px 10px;" />
+          <button type="button" class="btn btn-sm btn-primary" id="classGoAddBtn">+ Thêm học sinh</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Học sinh</th>
+              <th>Loại TK</th>
+              <th>Điểm (∞)</th>
+              <th>Chuỗi</th>
+              <th>Lượt / Giờ</th>
+              <th>Huy chương</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="classStudentsBody"></tbody>
+        </table>
+      </div>
+
+      <!-- CREATE / MANAGE MEDALS (HUY CHƯƠNG) -->
+      <div class="box-card" style="margin-top:18px;">
+        <h3 style="margin:0 0 10px; font-size:1rem;">🏅 Tạo &amp; Quản lý Huy chương (đồng bộ trang học sinh)</h3>
+        <form id="medalForm" class="grid-3" style="align-items:end; gap:10px;">
+          <div>
+            <label for="medalIconInput">Biểu tượng (Emoji / Ký tự)</label>
+            <input type="text" class="input" id="medalIconInput" placeholder="VD: 🏆, 👑, ⚡" maxlength="8" />
+          </div>
+          <div>
+            <label for="medalNameInput">Tên huy chương *</label>
+            <input type="text" class="input" id="medalNameInput" placeholder="VD: Chiến thần Toán" required />
+          </div>
+          <div>
+            <label for="medalTypeSelect">Loại mở khóa</label>
+            <select class="input" id="medalTypeSelect">
+              <option value="manual">Admin trao tay</option>
+              <option value="points">Tự mở khi đạt mốc điểm</option>
+              <option value="streak">Tự mở khi đạt chuỗi ngày</option>
+            </select>
+          </div>
+          <div>
+            <label for="medalThresholdInput">Mốc số (nếu tự mở)</label>
+            <input type="number" class="input" id="medalThresholdInput" min="0" value="0" />
+          </div>
+          <div>
+            <label for="medalDescInput">Mô tả ngắn</label>
+            <input type="text" class="input" id="medalDescInput" placeholder="VD: Dành cho bạn dẫn đầu tuần" />
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="submit" class="btn btn-primary btn-sm" id="medalSaveBtn" style="flex:1;">+ Lưu huy chương</button>
+            <button type="button" class="btn btn-sm" id="medalCancelEditBtn" style="display:none;">Hủy</button>
+          </div>
+        </form>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table>
+            <thead><tr><th>Icon</th><th>Tên huy chương</th><th>Loại</th><th>Mốc</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
+            <tbody id="medalsListBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEW PANEL: LỚP -> RIÊNG BIỆT (Full Editor, Medals, Gifts w/ Image Paste, Private Msg) -->
+    <section class="panel" id="tab-class-individual">
+      <div class="panel-head">
+        <h2>Chỉnh sửa riêng biệt từng học sinh</h2>
+        <select class="input" id="indStudentSelect" style="min-width:240px; max-width:100%;"></select>
+      </div>
+      <div id="indEmptyState" class="box-card" style="text-align:center; color:var(--ink-muted); padding:24px;">
+        Hãy chọn một học sinh ở danh sách trên (hoặc bấm <strong>Chỉnh sửa →</strong> trong mục <strong>Tổng quát</strong>).
+      </div>
+      <div id="indEditorWrap" style="display:none;">
+        <div class="box-card" style="margin-top:0;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <strong id="indHeaderName" style="font-size:1.1rem;">Học sinh</strong>
+              <div id="indMetaText" style="font-size:0.78rem; color:var(--ink-muted); font-family:monospace;"></div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="indBanBtn">Chặn TK</button>
+              <button type="button" class="btn btn-sm btn-danger" id="indDeleteBtn">Xóa học sinh</button>
+            </div>
+          </div>
+
+          <div class="grid-3" style="gap:10px;">
+            <div>
+              <label for="indNameInput">Tên hiển thị</label>
+              <input type="text" class="input" id="indNameInput" />
+            </div>
+            <div>
+              <label for="indPointsInput">Điểm tích lũy (∞)</label>
+              <input type="number" class="input" id="indPointsInput" min="0" />
+            </div>
+            <div>
+              <label for="indStreakInput">Chuỗi ngày (Streak)</label>
+              <input type="number" class="input" id="indStreakInput" min="0" />
+            </div>
+            <div>
+              <label for="indAttemptsInput">Tổng lượt nộp bài</label>
+              <input type="number" class="input" id="indAttemptsInput" min="0" />
+            </div>
+            <div>
+              <label for="indStudyMinInput">Tổng giờ học (phút)</label>
+              <input type="number" class="input" id="indStudyMinInput" min="0" />
+            </div>
+            <div>
+              <label for="indTitleInput">Danh hiệu riêng (hiển thị trên hồ sơ)</label>
+              <input type="text" class="input" id="indTitleInput" placeholder="VD: Lớp trưởng gương mẫu" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="indAchInput">Thành tựu riêng (phân cách bằng dấu phẩy)</label>
+            <input type="text" class="input" id="indAchInput" placeholder="VD: Top 1 Kiểm tra 15p, Hoàn thành 100% bài tập" />
+          </div>
+
+          <div style="margin-top:12px;">
+            <label>Trao / Gỡ Huy chương (tích chọn để trao cho học sinh này)</label>
+            <div class="medal-check-grid" id="indMedalsGrid"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+            <button type="button" class="btn btn-primary" id="indSaveProfileBtn">💾 Lưu toàn bộ thay đổi</button>
+          </div>
+        </div>
+
+        <!-- SEND GIFT WITH IMAGE PASTE -->
+        <div class="box-card" style="margin-top:14px;">
+          <h3 style="margin:0 0 10px; font-size:1rem;">🎁 Gửi quà tặng cho học sinh này</h3>
+          <div class="grid-3" style="gap:10px;">
+            <div>
+              <label for="indGiftType">Loại quà</label>
+              <select class="input" id="indGiftType">
+                <option value="Tiền (VNĐ)">💵 Tiền (VNĐ)</option>
+                <option value="Bánh kẹo">🍬 Bánh kẹo</option>
+                <option value="Nước uống">🧋 Nước uống</option>
+                <option value="Quà khác">🎁 Quà khác</option>
+              </select>
+            </div>
+            <div>
+              <label for="indGiftAmount">Số lượng / Giá trị</label>
+              <input type="text" class="input" id="indGiftAmount" placeholder="VD: 50.000đ / 1 ly trà sữa" />
+            </div>
+            <div>
+              <label for="indGiftTitle">Tiêu đề hộp thư</label>
+              <input type="text" class="input" id="indGiftTitle" value="🎁 Bạn nhận được một phần quà từ Admin!" />
+            </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label for="indGiftBody">Lời nhắn kèm quà</label>
+            <textarea class="input" id="indGiftBody" rows="2" placeholder="Chúc mừng em đã giữ vững thành tích nhé!"></textarea>
+          </div>
+          <div style="margin-top:10px;">
+            <label>Ảnh quà tặng (dán <strong>Ctrl+V</strong>, chọn file ảnh từ máy/ĐT, hoặc dán link)</label>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+              <input type="text" class="input" id="indGiftImgUrl" placeholder="Dán link ảnh https://... (tùy chọn)" style="flex:1; min-width:180px;" />
+              <label class="btn btn-sm" style="cursor:pointer; margin:0;">
+                📁 Chọn ảnh
+                <input type="file" id="indGiftImgFile" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" class="btn btn-sm" id="indGiftClearImgBtn">Xóa ảnh</button>
+            </div>
+            <div class="gift-paste-zone" id="indGiftPasteZone" tabindex="0">
+              Bấm vào đây rồi nhấn <strong>Ctrl + V</strong> để dán ảnh chụp màn hình / ảnh quà trực tiếp
+            </div>
+            <img id="indGiftPreview" class="gift-preview-img" alt="Xem trước ảnh quà" />
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="indSendGiftBtn">🎁 Gửi quà ngay</button>
+          </div>
+        </div>
+
+        <!-- SEND PRIVATE MESSAGE (INBOX) -->
+        <div class="box-card" style="margin-top:14px;">
+          <h3 style="margin:0 0 10px; font-size:1rem;">✉ Gửi thông báo riêng (Inbox)</h3>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label for="indMsgTitle">Tiêu đề</label>
+              <input type="text" class="input" id="indMsgTitle" placeholder="VD: Nhắc nhở bài tập tuần này" />
+            </div>
+            <div>
+              <label for="indMsgBody">Nội dung</label>
+              <input type="text" class="input" id="indMsgBody" placeholder="Nhập nội dung tin nhắn riêng..." />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+            <button type="button" class="btn btn-sm btn-primary" id="indSendMsgBtn">✉ Gửi thông báo riêng</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- TAB 1: OVERVIEW -->
     <section class="panel active" id="tab-overview">
@@ -421,9 +761,38 @@
         <h2>Đua Top theo mùa &amp; Bảng Vàng Hall of Fame (#8, #9)</h2>
       </div>
       <div class="box-card" style="margin-top:0;">
+        <h3 style="margin:0 0 8px; font-size:0.95rem;">⏰ Đặt hẹn thời gian Bắt đầu &amp; Kết thúc mùa giải</h3>
+        <div class="grid-3" style="align-items:end; gap:10px;">
+          <div>
+            <label for="seasonSchedName">Tên mùa giải</label>
+            <input type="text" class="input" id="seasonSchedName" placeholder="VD: Đua Top Tuần 1 - T12" />
+          </div>
+          <div>
+            <label for="seasonStartInput">Thời gian bắt đầu</label>
+            <input type="datetime-local" class="input" id="seasonStartInput" />
+          </div>
+          <div>
+            <label for="seasonEndInput">Thời gian kết thúc</label>
+            <input type="datetime-local" class="input" id="seasonEndInput" />
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:7px; font-size:0.82rem; cursor:pointer; margin:0;">
+            <input type="checkbox" id="seasonAutoResetCheck" />
+            Tự động đặt lại điểm BXH về 0 sau khi chốt Top 3 lúc hết giờ
+          </label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-sm" id="clearSeasonSchedBtn">Xóa hẹn giờ</button>
+            <button type="button" class="btn btn-sm btn-primary" id="saveSeasonSchedBtn">💾 Lưu lịch mùa giải</button>
+          </div>
+        </div>
+        <div id="seasonSchedStatus" style="margin-top:8px; font-size:0.78rem; color:var(--ink-muted); font-family:monospace;">Chưa đặt hẹn thời gian mùa giải.</div>
+      </div>
+
+      <div class="box-card" style="margin-top:12px;">
         <div class="grid-3" style="align-items:end;">
           <div>
-            <label for="seasonNameInput">Tên mùa giải muốn chốt</label>
+            <label for="seasonNameInput">Chốt tay mùa giải ngay</label>
             <input type="text" class="input" id="seasonNameInput" placeholder="VD: Tuần 1 - Tháng 12/2026" />
           </div>
           <div style="font-size:0.8rem; color:var(--ink-muted);">
@@ -740,6 +1109,10 @@
     let globalChatMap = {};
     let customQuests = [];
     let customRanks = [];
+    let medalsMap = {};
+    let editingMedalId = null;
+    let selectedIndKey = null;
+    let indGiftImageDataUrl = "";
     let editingKey = null;
     let editingSetKey = null;
     let editingSetDraft = null;
@@ -962,6 +1335,12 @@
         globalChatMap = chat && typeof chat === "object" ? chat : {};
         customQuests = Array.isArray(qst) && qst.length ? qst : defaultQuests();
         customRanks = Array.isArray(rnk) && rnk.length ? rnk : defaultRanks();
+        const _med = await fbGet("medals").catch(() => ({}));
+        medalsMap = _med && typeof _med === "object" ? _med : {};
+        if (typeof renderClassGeneral === "function") renderClassGeneral();
+        if (typeof renderMedalsTable === "function") renderMedalsTable();
+        if (typeof renderIndStudentSelect === "function") renderIndStudentSelect();
+        if (typeof loadSeasonScheduleUI === "function") loadSeasonScheduleUI();
         auditLogs = logs && typeof logs === "object"
           ? Object.values(logs).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0))
           : [];
@@ -1099,7 +1478,7 @@
             <button type="button" class="btn btn-sm" data-delta="50" data-key="${escapeHtml(r._key)}">+50</button>
             <button type="button" class="btn btn-sm" data-delta="-10" data-key="${escapeHtml(r._key)}">-10</button>
           </div></td>
-          <td style="font-size:0.77rem;"><div>${escapeHtml(r.setName || "Tự học")}</div><div class="font-mono" style="color:var(--ink-muted);">${escapeHtml(r.dateStr || "")}</div></td>
+          <td style="font-size:0.77rem;"><div>${escapeHtml((!r.setName || r.setName === "Đề mẫu STUDY WITH GIAHUNG") ? "-" : r.setName)}</div><div class="font-mono" style="color:var(--ink-muted);">${escapeHtml(r.dateStr || "")}</div></td>
           <td><div class="row-actions">
             <button type="button" class="btn btn-sm" data-edit="${escapeHtml(r._key)}">Sửa</button>
             <button type="button" class="btn btn-sm btn-danger" data-del="${escapeHtml(r._key)}">Xóa</button>
@@ -1816,6 +2195,486 @@
       const n = await persistMergedDuplicatesToFirebase();
       showToast(`Đã gộp sạch ${n} nhóm trùng tên trên Firebase!`);
       syncAll();
+    });
+
+
+    // ============================================================
+    //   V7: 4 MASTER TABS, CLASS HUB, MEDALS, GIFTS, SEASON SCHED
+    const esc = (typeof escapeHtml === 'function') ? escapeHtml : (s) => String(s ?? '');
+    const toast = (typeof showToast === 'function') ? showToast : (m) => console.log(m);
+    // ============================================================
+    const DEFAULT_MEDAL_LIST = [
+      { id: "def_start", icon: "✦", name: "Khởi Đầu (≥2đ)" },
+      { id: "def_s3", icon: "🔥", name: "Chuỗi 3 ngày" },
+      { id: "def_s7", icon: "⚡", name: "Chuỗi 7 ngày" },
+      { id: "def_p50", icon: "●", name: "Mốc 50 điểm" },
+      { id: "def_p100", icon: "▲", name: "Học Bá 100đ" },
+      { id: "def_p250", icon: "◆", name: "Thủ Khoa 250đ" },
+      { id: "def_sch", icon: "📅", name: "Nhà Lập Lịch" },
+      { id: "def_pomo", icon: "◷", name: "Tập Trung (Pomo)" }
+    ];
+
+    function fmtStudyMinVi(sec) {
+      const m = Math.round((Number(sec) || 0) / 60);
+      if (m < 60) return m + "p";
+      return `${Math.floor(m / 60)}g${m % 60 > 0 ? (m % 60) + "p" : ""}`;
+    }
+
+    function showPanelById(tabName) {
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.add("active");
+    }
+
+    let currentMaster = "overview";
+    let currentClassMode = "general";
+    let currentClassGeneralSub = "class-general";
+    let currentSystemSub = "announcement";
+
+    function applyMasterNav() {
+      document.querySelectorAll(".tab-btn[data-master]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.master === currentMaster);
+      });
+      const classBar = document.getElementById("classMasterBar");
+      const classGenSubs = document.getElementById("classGeneralSubTabs");
+      const sysSubs = document.getElementById("systemSubTabs");
+      if (classBar) classBar.style.display = currentMaster === "class" ? "block" : "none";
+      if (sysSubs) sysSubs.style.display = currentMaster === "system" ? "flex" : "none";
+
+      if (currentMaster === "overview") {
+        showPanelById("overview");
+      } else if (currentMaster === "sets") {
+        showPanelById("sets");
+      } else if (currentMaster === "class") {
+        document.querySelectorAll(".class-mode-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.classMode === currentClassMode);
+        });
+        if (classGenSubs) classGenSubs.style.display = currentClassMode === "general" ? "flex" : "none";
+        if (currentClassMode === "individual") {
+          showPanelById("class-individual");
+          renderIndStudentSelect();
+          if (selectedIndKey) loadStudentIntoIndEditor(selectedIndKey);
+        } else {
+          document.querySelectorAll("#classGeneralSubTabs .sub-tab-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.subTab === currentClassGeneralSub);
+          });
+          showPanelById(currentClassGeneralSub);
+        }
+      } else if (currentMaster === "system") {
+        document.querySelectorAll("#systemSubTabs .sub-tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.subTab === currentSystemSub);
+        });
+        showPanelById(currentSystemSub);
+      }
+    }
+
+    document.querySelectorAll(".tab-btn[data-master]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentMaster = btn.dataset.master;
+        applyMasterNav();
+      });
+    });
+    document.querySelectorAll(".class-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentClassMode = btn.dataset.classMode;
+        applyMasterNav();
+      });
+    });
+    document.querySelectorAll("#classGeneralSubTabs .sub-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentClassGeneralSub = btn.dataset.subTab;
+        applyMasterNav();
+      });
+    });
+    document.querySelectorAll("#systemSubTabs .sub-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentSystemSub = btn.dataset.subTab;
+        applyMasterNav();
+      });
+    });
+    document.getElementById("classGoAddBtn")?.addEventListener("click", () => {
+      document.getElementById("openAddScoreBtn")?.click();
+    });
+
+    // --- Class General Table ---
+    function renderClassGeneral() {
+      const tbody = document.getElementById("classStudentsBody");
+      if (!tbody) return;
+      const q = (document.getElementById("classSearchInput")?.value || "").trim().toLowerCase();
+      const rows = (lbRows || []).filter((r) => {
+        if (!q) return true;
+        return String(r.name || "").toLowerCase().includes(q) || String(r.email || "").toLowerCase().includes(q);
+      });
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--ink-muted); padding:16px;">Chưa có học sinh nào phù hợp.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => {
+        const pts = Math.max(Number(r.points) || 0, Number(r.scoreTen) || 0);
+        const streak = Number(r.streak) || 0;
+        const att = Number(r.attempts) || 0;
+        const medCount = Array.isArray(r.customMedals) ? r.customMedals.length : 0;
+        const isGmail = !!(r.email || r.loginType === "gmail");
+        return `<tr>
+          <td><strong>${esc(r.name || "Học sinh")}</strong>${r.title ? `<div style="font-size:0.72rem; color:#92400e;">✦ ${esc(r.title)}</div>` : ""}${r.email ? `<div style="font-size:0.7rem; color:var(--ink-muted);">${esc(r.email)}</div>` : ""}</td>
+          <td>${isGmail ? "Gmail" : "Tên"}</td>
+          <td style="font-family:monospace; font-weight:800;">${pts}</td>
+          <td style="font-family:monospace;">🔥 ${streak}</td>
+          <td style="font-family:monospace; font-size:0.78rem;">${att} lượt / ${fmtStudyMinVi(r.studySeconds)}</td>
+          <td style="font-family:monospace;">${medCount > 0 ? `🏅 ${medCount}` : "—"}</td>
+          <td style="white-space:nowrap;"><div class="row-actions"><button type="button" class="btn btn-sm btn-primary" data-edit-ind-key="${esc(r._key)}">Chỉnh sửa →</button><button type="button" class="btn btn-sm btn-danger" data-del-class-key="${esc(r._key)}">Xóa</button></div></td>
+        </tr>`;
+      }).join("");
+    }
+    document.getElementById("classSearchInput")?.addEventListener("input", renderClassGeneral);
+    document.addEventListener("click", async (e) => {
+      const db = e.target && e.target.closest ? e.target.closest("[data-del-class-key]") : null;
+      if (!db) return;
+      const key = db.dataset.delClassKey;
+      const row = (lbRows || []).find((x) => x._key === key);
+      if (!confirm(`Xóa tài khoản "${row ? (row.name || key) : key}" khỏi bảng tính điểm?`)) return;
+      await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(key)}.json`, { method: "DELETE" });
+      if (typeof addAuditLog === "function") await addAuditLog("Xóa HS (Lớp)", row ? (row.name || key) : key);
+      toast("Đã xóa tài khoản khỏi bảng tính điểm!");
+      syncAll();
+    });
+    document.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest("[data-edit-ind-key]") : null;
+      if (!btn) return;
+      selectedIndKey = btn.dataset.editIndKey;
+      currentMaster = "class";
+      currentClassMode = "individual";
+      applyMasterNav();
+    });
+
+    // --- Medals CRUD (/medals.json) ---
+    function getAllMedalsForUI() {
+      const custom = Object.entries(medalsMap || {})
+        .filter(([, v]) => v && typeof v === "object")
+        .map(([id, v]) => ({ id, icon: v.icon || "🏅", name: v.name || "Huy chương", desc: v.desc || "", type: v.type || "manual", threshold: Number(v.threshold) || 0, custom: true }));
+      return [...DEFAULT_MEDAL_LIST.map((m) => ({ ...m, custom: false })), ...custom];
+    }
+
+    function renderMedalsTable() {
+      const tbody = document.getElementById("medalsListBody");
+      if (!tbody) return;
+      const custom = Object.entries(medalsMap || {}).filter(([, v]) => v && typeof v === "object");
+      if (!custom.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:14px;">Chưa có huy chương tự tạo nào (trang học sinh vẫn đang hiện 8 huy chương mặc định).</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = custom.map(([id, m]) => {
+        const typeTxt = m.type === "points" ? "Theo điểm" : (m.type === "streak" ? "Theo chuỗi" : "Admin trao tay");
+        return `<tr>
+          <td style="font-size:1.25rem; text-align:center;">${esc(m.icon || "🏅")}</td>
+          <td><strong>${esc(m.name || "")}</strong></td>
+          <td>${typeTxt}</td>
+          <td style="font-family:monospace;">${m.type === "manual" ? "—" : (Number(m.threshold) || 0)}</td>
+          <td style="font-size:0.8rem;">${esc(m.desc || "")}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm" data-edit-medal="${esc(id)}">Sửa</button>
+            <button type="button" class="btn btn-sm btn-danger" data-del-medal="${esc(id)}">Xóa</button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.getElementById("medalForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("medalNameInput").value.trim();
+      if (!name) return;
+      const icon = document.getElementById("medalIconInput").value.trim() || "🏅";
+      const type = document.getElementById("medalTypeSelect").value;
+      const threshold = Number(document.getElementById("medalThresholdInput").value) || 0;
+      const desc = document.getElementById("medalDescInput").value.trim();
+      const id = editingMedalId || `med_${Date.now()}`;
+      const payload = { icon, name, type, threshold, desc, updatedAt: Date.now() };
+      await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      medalsMap[id] = payload;
+      editingMedalId = null;
+      document.getElementById("medalForm").reset();
+      document.getElementById("medalCancelEditBtn").style.display = "none";
+      document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
+      renderMedalsTable();
+      if (selectedIndKey) loadStudentIntoIndEditor(selectedIndKey);
+      toast("Đã lưu huy chương lên Firebase!");
+    });
+    document.getElementById("medalCancelEditBtn")?.addEventListener("click", () => {
+      editingMedalId = null;
+      document.getElementById("medalForm").reset();
+      document.getElementById("medalCancelEditBtn").style.display = "none";
+      document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
+    });
+    document.addEventListener("click", async (e) => {
+      const eb = e.target.closest ? e.target.closest("[data-edit-medal]") : null;
+      if (eb) {
+        const id = eb.dataset.editMedal;
+        const m = medalsMap[id];
+        if (!m) return;
+        editingMedalId = id;
+        document.getElementById("medalIconInput").value = m.icon || "";
+        document.getElementById("medalNameInput").value = m.name || "";
+        document.getElementById("medalTypeSelect").value = m.type || "manual";
+        document.getElementById("medalThresholdInput").value = Number(m.threshold) || 0;
+        document.getElementById("medalDescInput").value = m.desc || "";
+        document.getElementById("medalCancelEditBtn").style.display = "inline-flex";
+        document.getElementById("medalSaveBtn").textContent = "Cập nhật";
+        return;
+      }
+      const db = e.target.closest ? e.target.closest("[data-del-medal]") : null;
+      if (db) {
+        const id = db.dataset.delMedal;
+        if (!confirm("Xóa huy chương này?")) return;
+        await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+        delete medalsMap[id];
+        renderMedalsTable();
+        toast("Đã xóa huy chương.");
+      }
+    });
+
+    // --- Class Individual Editor ---
+    function renderIndStudentSelect() {
+      const sel = document.getElementById("indStudentSelect");
+      if (!sel) return;
+      const cur = selectedIndKey || sel.value;
+      sel.innerHTML = `<option value="">-- Chọn học sinh cần chỉnh sửa --</option>` +
+        (lbRows || []).map((r) => {
+          const pts = Math.max(Number(r.points) || 0, Number(r.scoreTen) || 0);
+          return `<option value="${esc(r._key)}">${esc(r.name || "Học sinh")} (${pts}đ · 🔥${Number(r.streak) || 0})</option>`;
+        }).join("");
+      if (cur && (lbRows || []).some((r) => r._key === cur)) sel.value = cur;
+    }
+
+    function loadStudentIntoIndEditor(key) {
+      selectedIndKey = key;
+      const sel = document.getElementById("indStudentSelect");
+      if (sel) sel.value = key || "";
+      const row = (lbRows || []).find((r) => r._key === key);
+      const empty = document.getElementById("indEmptyState");
+      const wrap = document.getElementById("indEditorWrap");
+      if (!row || !wrap || !empty) {
+        if (empty) empty.style.display = "block";
+        if (wrap) wrap.style.display = "none";
+        return;
+      }
+      empty.style.display = "none";
+      wrap.style.display = "block";
+      document.getElementById("indHeaderName").textContent = row.name || "Học sinh";
+      document.getElementById("indMetaText").textContent = `Key: ${row._key} · Loại: ${row.email ? "Gmail (" + row.email + ")" : "Đăng nhập bằng tên"} · Cập nhật: ${row.dateStr || "—"}`;
+      document.getElementById("indNameInput").value = row.name || "";
+      document.getElementById("indPointsInput").value = Math.max(Number(row.points) || 0, Number(row.scoreTen) || 0);
+      document.getElementById("indStreakInput").value = Number(row.streak) || 0;
+      document.getElementById("indAttemptsInput").value = Number(row.attempts) || 0;
+      document.getElementById("indStudyMinInput").value = Math.round((Number(row.studySeconds) || 0) / 60);
+      document.getElementById("indTitleInput").value = row.title || "";
+      document.getElementById("indAchInput").value = Array.isArray(row.customAchievements) ? row.customAchievements.join(", ") : (row.customAchievements || "");
+
+      const assigned = new Set(Array.isArray(row.customMedals) ? row.customMedals.map(String) : []);
+      const grid = document.getElementById("indMedalsGrid");
+      if (grid) {
+        grid.innerHTML = getAllMedalsForUI().map((m) =>
+          `<label class="medal-check-item"><input type="checkbox" class="ind-medal-chk" value="${esc(m.id)}" ${assigned.has(m.id) ? "checked" : ""} /> <span>${esc(m.icon)} ${esc(m.name)}</span></label>`
+        ).join("");
+      }
+    }
+
+    document.getElementById("indStudentSelect")?.addEventListener("change", (e) => {
+      loadStudentIntoIndEditor(e.target.value);
+    });
+
+    document.getElementById("indSaveProfileBtn")?.addEventListener("click", async () => {
+      if (!selectedIndKey) return;
+      const pts = Math.max(0, Number(document.getElementById("indPointsInput").value) || 0);
+      const streak = Math.max(0, Number(document.getElementById("indStreakInput").value) || 0);
+      const attempts = Math.max(0, Number(document.getElementById("indAttemptsInput").value) || 0);
+      const studySeconds = Math.max(0, Math.round((Number(document.getElementById("indStudyMinInput").value) || 0) * 60));
+      const name = document.getElementById("indNameInput").value.trim() || "Học sinh";
+      const title = document.getElementById("indTitleInput").value.trim();
+      const customAchievements = document.getElementById("indAchInput").value.split(",").map((s) => s.trim()).filter(Boolean);
+      const customMedals = Array.from(document.querySelectorAll(".ind-medal-chk:checked")).map((c) => c.value);
+
+      const patch = { name, points: pts, scoreTen: pts, streak, attempts, studySeconds, title, customAchievements, customMedals, ts: Date.now() };
+      await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(selectedIndKey)}.json`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch)
+      });
+      await addAuditLog("Chỉnh sửa học sinh", `${name}: ${pts}đ, chuỗi ${streak}, ${customMedals.length} huy chương`);
+      toast("Đã lưu toàn bộ thông tin học sinh!");
+      syncAll();
+    });
+
+    document.getElementById("indBanBtn")?.addEventListener("click", async () => {
+      const row = (lbRows || []).find((r) => r._key === selectedIndKey);
+      if (!row) return;
+      const val = row.email || row.name || row._key;
+      if (!confirm(`Chặn học sinh "${val}"?`)) return;
+      await fetch(`${FB_ROOT}/banned.json`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value: val, reason: "Chặn từ mục Lớp", dateStr: new Date().toLocaleDateString("vi-VN"), ts: Date.now() })
+      });
+      toast("Đã thêm vào danh sách chặn!");
+      syncAll();
+    });
+
+    document.getElementById("indDeleteBtn")?.addEventListener("click", async () => {
+      const row = (lbRows || []).find((r) => r._key === selectedIndKey);
+      if (!row) return;
+      if (!confirm(`Xóa vĩnh viễn tài khoản "${row.name || row._key}" khỏi bảng xếp hạng?`)) return;
+      await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(row._key)}.json`, { method: "DELETE" });
+      selectedIndKey = null;
+      toast("Đã xóa học sinh.");
+      syncAll();
+    });
+
+    // --- Gift Image Paste / File Compress / URL ---
+    function setGiftPreview(srcUrl) {
+      indGiftImageDataUrl = srcUrl || "";
+      const img = document.getElementById("indGiftPreview");
+      if (!img) return;
+      if (srcUrl) { img.src = srcUrl; img.style.display = "block"; }
+      else { img.removeAttribute("src"); img.style.display = "none"; }
+    }
+
+    function compressImageFileToDataUrl(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 560;
+          const scale = img.width > maxW ? (maxW / img.width) : 1;
+          const c = document.createElement("canvas");
+          c.width = Math.round(img.width * scale);
+          c.height = Math.round(img.height * scale);
+          const ctx2 = c.getContext("2d");
+          ctx2.drawImage(img, 0, 0, c.width, c.height);
+          setGiftPreview(c.toDataURL("image/jpeg", 0.78));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.getElementById("indGiftImgFile")?.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) compressImageFileToDataUrl(f);
+    });
+    document.getElementById("indGiftImgUrl")?.addEventListener("input", (e) => {
+      const v = e.target.value.trim();
+      if (v) setGiftPreview(v);
+    });
+    document.getElementById("indGiftClearImgBtn")?.addEventListener("click", () => {
+      document.getElementById("indGiftImgUrl").value = "";
+      document.getElementById("indGiftImgFile").value = "";
+      setGiftPreview("");
+    });
+    document.getElementById("indGiftPasteZone")?.addEventListener("paste", (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) || [];
+      for (const it of items) {
+        if (it.type && it.type.startsWith("image/")) {
+          const f = it.getAsFile();
+          if (f) { compressImageFileToDataUrl(f); toast("Đã dán ảnh quà tặng!"); }
+          e.preventDefault();
+          return;
+        }
+      }
+    });
+
+    document.getElementById("indSendGiftBtn")?.addEventListener("click", async () => {
+      if (!selectedIndKey) return toast("Hãy chọn học sinh trước!");
+      const giftType = document.getElementById("indGiftType").value;
+      const giftAmount = document.getElementById("indGiftAmount").value.trim();
+      const title = document.getElementById("indGiftTitle").value.trim() || `🎁 Quà tặng: ${giftType}`;
+      const body = document.getElementById("indGiftBody").value.trim() || `Admin vừa gửi tặng bạn ${giftType}${giftAmount ? " (" + giftAmount + ")" : ""}.`;
+      const payload = {
+        title, body, giftType, giftAmount,
+        giftImage: indGiftImageDataUrl || "",
+        read: false,
+        dateStr: new Date().toLocaleDateString("vi-VN"),
+        ts: Date.now()
+      };
+      await fetch(`${FB_ROOT}/inbox/${encodeURIComponent(selectedIndKey)}.json`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      await addAuditLog("Gửi quà tặng", `Tới ${selectedIndKey}: ${giftType} ${giftAmount}`);
+      document.getElementById("indGiftAmount").value = "";
+      document.getElementById("indGiftBody").value = "";
+      document.getElementById("indGiftImgUrl").value = "";
+      setGiftPreview("");
+      toast("🎁 Đã gửi quà tới hộp thư học sinh!");
+    });
+
+    document.getElementById("indSendMsgBtn")?.addEventListener("click", async () => {
+      if (!selectedIndKey) return toast("Hãy chọn học sinh trước!");
+      const title = document.getElementById("indMsgTitle").value.trim() || "Thông báo từ Admin";
+      const body = document.getElementById("indMsgBody").value.trim();
+      if (!body) return toast("Vui lòng nhập nội dung thông báo.");
+      await fetch(`${FB_ROOT}/inbox/${encodeURIComponent(selectedIndKey)}.json`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, body, read: false, dateStr: new Date().toLocaleDateString("vi-VN"), ts: Date.now() })
+      });
+      document.getElementById("indMsgTitle").value = "";
+      document.getElementById("indMsgBody").value = "";
+      toast("✉ Đã gửi thông báo riêng!");
+    });
+
+    // --- Season Schedule Save / Load / Clear ---
+    function toLocalDatetimeInput(ts) {
+      if (!ts) return "";
+      const d = new Date(Number(ts));
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function loadSeasonScheduleUI() {
+      const sch = settingsMap && settingsMap.seasonSchedule;
+      const status = document.getElementById("seasonSchedStatus");
+      if (!sch || (!sch.startTs && !sch.endTs)) {
+        if (status) status.textContent = "Chưa đặt hẹn thời gian mùa giải.";
+        return;
+      }
+      document.getElementById("seasonSchedName").value = sch.seasonName || "";
+      document.getElementById("seasonStartInput").value = toLocalDatetimeInput(sch.startTs);
+      document.getElementById("seasonEndInput").value = toLocalDatetimeInput(sch.endTs);
+      document.getElementById("seasonAutoResetCheck").checked = !!sch.autoReset;
+      if (status) {
+        status.textContent = `Đã đặt: ${sch.seasonName || "Mùa giải"} | Trạng thái: ${sch.autoClosed ? "Đã chốt Top 3 tự động" : "Đang hẹn giờ"}`;
+      }
+    }
+
+    document.getElementById("saveSeasonSchedBtn")?.addEventListener("click", async () => {
+      const seasonName = document.getElementById("seasonSchedName").value.trim() || "Mùa giải mới";
+      const startVal = document.getElementById("seasonStartInput").value;
+      const endVal = document.getElementById("seasonEndInput").value;
+      const startTs = startVal ? new Date(startVal).getTime() : 0;
+      const endTs = endVal ? new Date(endVal).getTime() : 0;
+      if (startTs && endTs && endTs <= startTs) return toast("Giờ kết thúc phải sau giờ bắt đầu!");
+      const payload = {
+        seasonId: `season_${Date.now()}`,
+        seasonName,
+        startTs,
+        endTs,
+        autoReset: !!document.getElementById("seasonAutoResetCheck").checked,
+        autoClosed: false,
+        updatedAt: Date.now()
+      };
+      await fetch(`${FB_ROOT}/settings/seasonSchedule.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      });
+      settingsMap.seasonSchedule = payload;
+      loadSeasonScheduleUI();
+      toast("⏰ Đã lưu lịch hẹn mùa giải!");
+    });
+
+    document.getElementById("clearSeasonSchedBtn")?.addEventListener("click", async () => {
+      if (!confirm("Xóa hẹn giờ mùa giải hiện tại?")) return;
+      await fetch(`${FB_ROOT}/settings/seasonSchedule.json`, { method: "DELETE" });
+      delete settingsMap.seasonSchedule;
+      document.getElementById("seasonSchedName").value = "";
+      document.getElementById("seasonStartInput").value = "";
+      document.getElementById("seasonEndInput").value = "";
+      loadSeasonScheduleUI();
+      toast("Đã xóa hẹn giờ mùa giải.");
     });
 
   </script>
