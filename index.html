@@ -3358,6 +3358,28 @@
     body.view-mobile .lb-stat-card { padding: 8px 10px !important; }
     body.view-mobile .lb-stat-card strong { font-size: 1.02rem !important; }
 
+    .swg-q-img {
+      display: block;
+      max-width: 100%;
+      max-height: 280px;
+      margin: 10px auto 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink, #1c1917);
+      object-fit: contain;
+      background: #fff;
+      cursor: zoom-in;
+    }
+    .swg-tf-opt-img {
+      display: block;
+      max-width: 100%;
+      max-height: 170px;
+      margin: 6px 0 2px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink, #1c1917);
+      object-fit: contain;
+      background: #fff;
+      cursor: zoom-in;
+    }
     .ocr-status-box {
       display: none;
       margin: 8px 0 10px;
@@ -5153,7 +5175,16 @@
       document.getElementById("quizSubject").textContent = (item.subject || "TRẮC NGHIỆM").toUpperCase();
       document.getElementById("quizCounter").textContent = `Câu ${quizIndex + 1} / ${list.length}`;
       const prefix = item.label ? `${item.label}: ` : `Câu ${quizIndex + 1}: `;
-      document.getElementById("quizQuestion").textContent = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      const _mqEl = document.getElementById("quizQuestion");
+      const _mqTxt = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      _mqEl.textContent = _mqTxt;
+      if (item.image) {
+        const _img = document.createElement("img");
+        _img.src = item.image;
+        _img.alt = "Hình minh họa câu hỏi";
+        _img.className = "swg-q-img";
+        _mqEl.appendChild(_img);
+      }
       document.getElementById("quizProgress").style.width = `${((quizIndex + 1) / list.length) * 100}%`;
 
       const optionsEl = document.getElementById("quizOptions");
@@ -5264,7 +5295,15 @@
 
       document.getElementById("tfSubject").textContent = (grp.subject || "ĐÚNG / SAI 2 LỰA CHỌN").toUpperCase();
       document.getElementById("tfCounter").textContent = `Câu ${tfGroupIndex + 1} / ${groups.length}`;
-      document.getElementById("tfStem").textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      const _tfsEl = document.getElementById("tfStem");
+      _tfsEl.textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      if (grp.image) {
+        const _img = document.createElement("img");
+        _img.src = grp.image;
+        _img.alt = "Hình minh họa câu Đúng/Sai";
+        _img.className = "swg-q-img";
+        _tfsEl.appendChild(_img);
+      }
 
       const listEl = document.getElementById("tfList");
       listEl.innerHTML = "";
@@ -5291,7 +5330,7 @@
 
         row.innerHTML = `
           <div class="tf-statement">
-            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}
+            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
           </div>
           <div class="tf-controls">
             <button type="button" class="tf-choice ${trueBtnCls}" data-id="${item.id}" data-val="true">ĐÚNG</button>
@@ -6882,7 +6921,16 @@ ${examText}`;
       document.getElementById("focusQuizSubject").textContent = (item.subject || "TRẮC NGHIỆM").toUpperCase();
       document.getElementById("focusQuizCounter").textContent = `Câu ${focusMcqIdx + 1} / ${focusMcqPool.length}`;
       const prefix = item.label ? `${item.label}: ` : `Câu ${focusMcqIdx + 1}: `;
-      document.getElementById("focusQuizQuestion").textContent = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      const _fqEl = document.getElementById("focusQuizQuestion");
+      const _fqTxt = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      _fqEl.textContent = _fqTxt;
+      if (item.image) {
+        const _img = document.createElement("img");
+        _img.src = item.image;
+        _img.alt = "Hình minh họa câu hỏi";
+        _img.className = "swg-q-img";
+        _fqEl.appendChild(_img);
+      }
       document.getElementById("focusQuizProgress").style.width = `${((focusMcqIdx + 1) / focusMcqPool.length) * 100}%`;
 
       const optsEl = document.getElementById("focusQuizOptions");
@@ -6976,7 +7024,15 @@ ${examText}`;
       const grp = focusTfPool[focusTfIdx];
       document.getElementById("focusTfSubject").textContent = (grp.subject || "ĐÚNG / SAI").toUpperCase();
       document.getElementById("focusTfCounter").textContent = `Câu ${focusTfIdx + 1} / ${focusTfPool.length}`;
-      document.getElementById("focusTfStem").textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      const _ftfsEl = document.getElementById("focusTfStem");
+      _ftfsEl.textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      if (grp.image) {
+        const _img = document.createElement("img");
+        _img.src = grp.image;
+        _img.alt = "Hình minh họa câu Đúng/Sai";
+        _img.className = "swg-q-img";
+        _ftfsEl.appendChild(_img);
+      }
 
       const listEl = document.getElementById("focusTfList");
       listEl.innerHTML = "";
@@ -7001,7 +7057,7 @@ ${examText}`;
 
         row.innerHTML = `
           <div class="tf-statement">
-            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}
+            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
           </div>
           <div class="tf-controls">
             <button type="button" class="tf-choice ${tCls}" data-fid="${item.id}" data-fval="true">ĐÚNG</button>
@@ -11019,6 +11075,17 @@ Yêu cầu:
     document.getElementById("closeFocusBtn")?.addEventListener("click", () => {
       saveCurrentAdminSetProgress();
       if (typeof syncAdminControls === "function") setTimeout(syncAdminControls, 150);
+    });
+
+
+    document.addEventListener("click", (e) => {
+      const img = e.target.closest && e.target.closest(".swg-q-img, .swg-tf-opt-img");
+      if (!img) return;
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;";
+      ov.innerHTML = `<img src="${img.src}" alt="" style="max-width:95vw;max-height:92vh;border-radius:10px;background:#fff;box-shadow:0 8px 32px rgba(0,0,0,0.4);" />`;
+      ov.addEventListener("click", () => ov.remove());
+      document.body.appendChild(ov);
     });
 
 </script>

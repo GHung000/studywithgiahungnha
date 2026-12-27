@@ -114,6 +114,8 @@
     .box-card { border: 1.5px solid var(--ink); border-radius: 12px; padding: 13px; background: var(--paper); margin-top: 12px; }
     .set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin-top: 12px; }
     .set-card { border: 1.5px solid var(--ink); border-radius: 12px; padding: 14px; background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
+    .img-attach-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:5px 0 4px; }
+    .img-attach-thumb { max-height:64px; max-width:140px; border-radius:6px; border:1.5px solid var(--ink); object-fit:contain; background:#fff; display:block; }
     .q-edit-card { border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px; background: #fff; margin-bottom: 10px; }
 
     .switch-row {
@@ -1759,6 +1761,7 @@
             </div>
           </div>
           <input type="text" class="input" data-qtext="${idx}" value="${escapeHtml(q.question || "")}" placeholder="Nội dung câu hỏi" style="margin-bottom:6px;" />
+          ${_buildQImgEditor("mcq:" + idx, q.image || "", "Dán link ảnh câu hỏi (hoặc chọn file)...")}
           <div class="grid-2">
             ${["A","B","C","D"].map((ltr, oi) => `<input type="text" class="input" data-qopt="${idx}_${oi}" value="${escapeHtml(opts[oi] || "")}" placeholder="Đáp án ${ltr}" />`).join("")}
           </div>
@@ -1772,6 +1775,7 @@
         if (!editingSetDraft.mcqs[qi].options) editingSetDraft.mcqs[qi].options = ["", "", "", ""];
         editingSetDraft.mcqs[qi].options[oi] = el.value;
       }));
+      _bindQImgEditorEvents(box, () => renderSetEditorMcqs());
       box.querySelectorAll("[data-qdel]").forEach((el) => el.addEventListener("click", () => {
         editingSetDraft.mcqs.splice(Number(el.dataset.qdel), 1);
         renderSetEditorMcqs();
@@ -2976,7 +2980,8 @@
             const items = g.items.slice(0, 4).map((it, idx) => ({
               id: TF_LABELS[idx] || String(it && it.id || idx + 1),
               statement: String((it && (it.statement ?? it.text ?? it.question)) || ""),
-              answer: _parseTfBool(it ? (it.answer !== undefined ? it.answer : it.correct) : true)
+              answer: _parseTfBool(it ? (it.answer !== undefined ? it.answer : it.correct) : true),
+              image: String((it && it.image) || "")
             }));
             while (items.length < 4) {
               items.push({ id: TF_LABELS[items.length], statement: "", answer: true });
@@ -2984,6 +2989,7 @@
             groups.push({
               subject: g.subject || "ĐÚNG / SAI 2 LỰA CHỌN",
               stem: String(g.stem ?? g.title ?? g.prompt ?? g.text ?? g.question ?? ""),
+              image: String(g.image || ""),
               items
             });
           } else {
@@ -3048,13 +3054,18 @@
         const rowsHtml = (g.items || []).map((it, ii) => {
           const lbl = TF_LABELS[ii] || it.id || String(ii + 1);
           const isTrue = _parseTfBool(it.answer);
-          return `<div style="display:flex; gap:8px; align-items:center; margin-top:7px;">
-            <strong class="font-mono" style="min-width:26px; text-align:center; font-size:0.9rem;">${lbl})</strong>
-            <input type="text" class="input" data-tfstmt="${gi}:${ii}" value="${escapeHtml(it.statement || "")}" placeholder="Nhập ý ${lbl})..." style="flex:1;" />
-            <select class="select" data-tfans="${gi}:${ii}" style="width:92px; padding:6px 8px;">
-              <option value="true" ${isTrue ? "selected" : ""}>Đúng</option>
-              <option value="false" ${!isTrue ? "selected" : ""}>Sai</option>
-            </select>
+          return `<div style="margin-top:8px; padding-top:6px; border-top:1px dashed #d6d3d1;">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <strong class="font-mono" style="min-width:26px; text-align:center; font-size:0.9rem;">${lbl})</strong>
+              <input type="text" class="input" data-tfstmt="${gi}:${ii}" value="${escapeHtml(it.statement || "")}" placeholder="Nhập ý ${lbl})..." style="flex:1;" />
+              <select class="select" data-tfans="${gi}:${ii}" style="width:92px; padding:6px 8px;">
+                <option value="true" ${isTrue ? "selected" : ""}>Đúng</option>
+                <option value="false" ${!isTrue ? "selected" : ""}>Sai</option>
+              </select>
+            </div>
+            <div style="padding-left:34px;">
+              ${_buildQImgEditor(`tfi:${gi}:${ii}`, it.image || "", `Link ảnh ý ${lbl}) (hoặc chọn file)...`)}
+            </div>
           </div>`;
         }).join("");
 
@@ -3065,6 +3076,7 @@
           </div>
           <label style="font-size:0.78rem; color:var(--ink-muted); display:block; margin-bottom:4px;">Nội dung câu dẫn / đề bài:</label>
           <textarea class="input" rows="2" data-tfstem="${gi}" placeholder="Nhập nội dung câu ${gi + 1} (VD: Đọc đoạn tư liệu sau...)" style="width:100%; resize:vertical; margin-bottom:4px;">${escapeHtml(g.stem || "")}</textarea>
+          ${_buildQImgEditor(`tfg:${gi}`, g.image || "", `Link ảnh câu dẫn ${gi + 1} (hoặc chọn file)...`)}
           ${rowsHtml}
         </div>`;
       }).join("");
@@ -3085,6 +3097,7 @@
           editingSetDraft.tfs[gi].items[ii].answer = (el.value === "true");
         }
       }));
+      _bindQImgEditorEvents(box, () => renderSetEditorTfs());
       box.querySelectorAll("[data-tfdel]").forEach((el) => el.addEventListener("click", () => {
         editingSetDraft.tfs.splice(Number(el.dataset.tfdel), 1);
         renderSetEditorTfs();
@@ -3188,6 +3201,96 @@
     setInterval(() => { if (!document.hidden && typeof syncAll === "function") syncAll(); }, 15000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof syncAll === "function") syncAll(); });
     window.addEventListener("focus", () => { if (typeof syncAll === "function") syncAll(); });
+
+
+    // --- Question / Option Image Attachment Helpers (MCQ & True/False) ---
+    function _compressImgFile(file, maxW = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không đọc được file ảnh"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("File ảnh không hợp lệ"));
+          img.onload = () => {
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function _setDraftImg(ref, url) {
+      if (!editingSetDraft) return;
+      const parts = String(ref || "").split(":");
+      const kind = parts[0];
+      if (kind === "mcq") {
+        const qi = Number(parts[1]);
+        if (editingSetDraft.mcqs && editingSetDraft.mcqs[qi]) editingSetDraft.mcqs[qi].image = url;
+      } else if (kind === "tfg") {
+        const gi = Number(parts[1]);
+        if (editingSetDraft.tfs && editingSetDraft.tfs[gi]) editingSetDraft.tfs[gi].image = url;
+      } else if (kind === "tfi") {
+        const gi = Number(parts[1]), ii = Number(parts[2]);
+        if (editingSetDraft.tfs && editingSetDraft.tfs[gi] && editingSetDraft.tfs[gi].items && editingSetDraft.tfs[gi].items[ii]) {
+          editingSetDraft.tfs[gi].items[ii].image = url;
+        }
+      }
+    }
+
+    function _buildQImgEditor(ref, currentUrl, placeholder) {
+      const safeUrl = String(currentUrl || "").trim();
+      const preview = safeUrl
+        ? `<div style="display:flex; align-items:center; gap:8px; width:100%; margin-top:2px;">
+            <img src="${escapeHtml(safeUrl)}" class="img-attach-thumb" alt="Ảnh đính kèm" />
+            <button type="button" class="btn btn-sm btn-danger" data-img-clear="${escapeHtml(ref)}" style="padding:3px 8px; font-size:0.74rem;">× Xóa ảnh</button>
+          </div>`
+        : "";
+      return `<div class="img-attach-row">
+        <input type="file" accept="image/*" data-img-file="${escapeHtml(ref)}" style="display:none;" />
+        <button type="button" class="btn btn-sm" data-img-pick="${escapeHtml(ref)}" style="padding:4px 8px; font-size:0.76rem;">🖼 Chèn ảnh</button>
+        <input type="text" class="input" data-img-url="${escapeHtml(ref)}" value="${escapeHtml(safeUrl.startsWith("data:") ? "" : safeUrl)}" placeholder="${escapeHtml(placeholder || "Dán link ảnh...")}" style="flex:1; min-width:140px; padding:4px 8px; font-size:0.78rem;" />
+        ${preview}
+      </div>`;
+    }
+
+    function _bindQImgEditorEvents(box, rerender) {
+      if (!box) return;
+      box.querySelectorAll("[data-img-pick]").forEach((btn) => btn.addEventListener("click", () => {
+        const ref = btn.dataset.imgPick;
+        const fi = box.querySelector(`[data-img-file="${ref}"]`);
+        if (fi) fi.click();
+      }));
+      box.querySelectorAll("[data-img-file]").forEach((fi) => fi.addEventListener("change", async () => {
+        const file = fi.files && fi.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await _compressImgFile(file);
+          _setDraftImg(fi.dataset.imgFile, dataUrl);
+          if (typeof rerender === "function") rerender();
+          toast("🖼 Đã chèn ảnh (bấm Lưu để cập nhật online)!");
+        } catch (err) {
+          toast("Không thể đọc ảnh: " + (err.message || err));
+        }
+        fi.value = "";
+      }));
+      box.querySelectorAll("[data-img-url]").forEach((inp) => inp.addEventListener("change", () => {
+        const val = inp.value.trim();
+        if (val) {
+          _setDraftImg(inp.dataset.imgUrl, val);
+          if (typeof rerender === "function") rerender();
+        }
+      }));
+      box.querySelectorAll("[data-img-clear]").forEach((btn) => btn.addEventListener("click", () => {
+        _setDraftImg(btn.dataset.imgClear, "");
+        if (typeof rerender === "function") rerender();
+      }));
+    }
 
   </script>
 </body>
