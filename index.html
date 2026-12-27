@@ -11050,6 +11050,16 @@ Yêu cầu:
     // ============================================================
     let _swgActiveAdminSetId = null;
     let _swgPendingResumeSet = null;
+    let _swgFbProgSyncTimer = null;
+    let _swgLastProgPayload = null;
+    let _swgFbProgMap = {};
+
+    function _safeFbSetKey(setObjOrId) {
+      const rawId = typeof setObjOrId === "string"
+        ? setObjOrId
+        : (setObjOrId && (setObjOrId.id || setObjOrId.name)) || "default";
+      return String(rawId).replace(/[.#$\[\]\/]/g, "_").slice(0, 120) || "default";
+    }
 
     function _getAdminSetProgKey(setObjOrId) {
       const uid = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
@@ -11059,18 +11069,97 @@ Yêu cầu:
       return `swg_admin_prog_v1::${uid}::${String(rawId)}`;
     }
 
+    function _getFbProgBaseUrl(setObjOrId) {
+      if (typeof FB_ROOT_URL === "undefined" || !FB_ROOT_URL) return null;
+      const uid = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      if (!uid || uid === "guest") return null;
+      const safeUid = encodeURIComponent(String(uid));
+      if (!setObjOrId) return `${FB_ROOT_URL}/leaderboard/${safeUid}/setProgress.json`;
+      return `${FB_ROOT_URL}/leaderboard/${safeUid}/setProgress/${encodeURIComponent(_safeFbSetKey(setObjOrId))}.json`;
+    }
+
+    function _pushProgToFirebase(setId, payload, immediate = false) {
+      const url = _getFbProgBaseUrl(setId);
+      if (!url || !payload) return;
+      const send = () => {
+        try {
+          if (immediate && navigator.sendBeacon) {
+            // Best-effort keepalive fetch first (supports PUT cleanly)
+            fetch(url, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              keepalive: true
+            }).catch(() => {});
+            return;
+          }
+          fetch(url, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            keepalive: immediate
+          }).catch(() => {});
+        } catch (e) {}
+      };
+      if (_swgFbProgSyncTimer) { clearTimeout(_swgFbProgSyncTimer); _swgFbProgSyncTimer = null; }
+      if (immediate) send();
+      else _swgFbProgSyncTimer = setTimeout(send, 450);
+    }
+
+    async function syncAllAdminSetProgressFromFirebase(rerender = false) {
+      const url = _getFbProgBaseUrl(null);
+      if (!url) return;
+      try {
+        const res = await fetch(`${url}?_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || typeof data !== "object") return;
+        _swgFbProgMap = data;
+        Object.entries(data).forEach(([safeKey, remote]) => {
+          if (!remote || typeof remote !== "object") return;
+          const origId = remote.setId || safeKey;
+          const lsKey = _getAdminSetProgKey(origId);
+          let local = null;
+          try { local = JSON.parse(localStorage.getItem(lsKey) || "null"); } catch (e) {}
+          const rTs = Number(remote.updatedAt) || 0;
+          const lTs = Number(local && local.updatedAt) || 0;
+          const rCnt = Number(remote.answeredCount) || 0;
+          const lCnt = Number(local && local.answeredCount) || 0;
+          if (!local || rTs > lTs || (rTs === lTs && rCnt > lCnt)) {
+            try { localStorage.setItem(lsKey, JSON.stringify(remote)); } catch (e) {}
+          }
+        });
+        if (rerender && typeof renderAdminSharedSets === "function") {
+          try { renderAdminSharedSets(); } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
     function loadAdminSetProgress(setObjOrId) {
+      let local = null;
       try {
         const raw = localStorage.getItem(_getAdminSetProgKey(setObjOrId));
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) { return null; }
+        local = raw ? JSON.parse(raw) : null;
+      } catch (e) {}
+      const remote = _swgFbProgMap[_safeFbSetKey(setObjOrId)] || null;
+      if (remote && typeof remote === "object") {
+        const rTs = Number(remote.updatedAt) || 0;
+        const lTs = Number(local && local.updatedAt) || 0;
+        if (!local || rTs > lTs) return remote;
+      }
+      return local;
     }
 
     function clearAdminSetProgress(setObjOrId) {
       try { localStorage.removeItem(_getAdminSetProgKey(setObjOrId)); } catch (e) {}
+      delete _swgFbProgMap[_safeFbSetKey(setObjOrId)];
+      const url = _getFbProgBaseUrl(setObjOrId);
+      if (url) {
+        fetch(url, { method: "DELETE" }).catch(() => {});
+      }
     }
 
-    function saveCurrentAdminSetProgress() {
+    function saveCurrentAdminSetProgress(immediate = false) {
       if (!isCurrentSetFromAdmin || !_swgActiveAdminSetId) return;
       if (typeof examHideFeedback !== "undefined" && examHideFeedback) return;
       try {
@@ -11079,7 +11168,8 @@ Yêu cầu:
         const answeredCount = Object.values(mcqAns).filter(Boolean).length + Object.values(tfChk).filter(Boolean).length;
         const totalCount = ((typeof focusMcqPool !== "undefined" && Array.isArray(focusMcqPool)) ? focusMcqPool.length : 0)
           + ((typeof focusTfPool !== "undefined" && Array.isArray(focusTfPool)) ? focusTfPool.length : 0);
-        localStorage.setItem(_getAdminSetProgKey(_swgActiveAdminSetId), JSON.stringify({
+        const payload = {
+          setId: String(_swgActiveAdminSetId),
           focusMcqIdx: (typeof focusMcqIdx === "number") ? focusMcqIdx : 0,
           focusMcqAnswered: mcqAns,
           focusMcqChoices: (typeof focusMcqChoices === "object" && focusMcqChoices) ? focusMcqChoices : {},
@@ -11089,9 +11179,25 @@ Yêu cầu:
           answeredCount,
           totalCount,
           updatedAt: Date.now()
-        }));
+        };
+        _swgLastProgPayload = payload;
+        _swgFbProgMap[_safeFbSetKey(_swgActiveAdminSetId)] = payload;
+        localStorage.setItem(_getAdminSetProgKey(_swgActiveAdminSetId), JSON.stringify(payload));
+        _pushProgToFirebase(_swgActiveAdminSetId, payload, immediate);
       } catch (e) {}
     }
+
+    // Flush progress to Firebase when closing tab / exiting page / switching apps
+    window.addEventListener("pagehide", () => {
+      if (_swgActiveAdminSetId && isCurrentSetFromAdmin) saveCurrentAdminSetProgress(true);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && _swgActiveAdminSetId && isCurrentSetFromAdmin) {
+        saveCurrentAdminSetProgress(true);
+      }
+    });
+    // Hydrate cloud progress automatically on load
+    setTimeout(() => { syncAllAdminSetProgressFromFirebase(true); }, 900);
 
     function _launchAdminSet(setObj, resumeProg) {
       _swgActiveAdminSetId = String(setObj.id || setObj.name || "default");
@@ -11122,7 +11228,10 @@ Yêu cầu:
       }
     }
 
-    function openAdminSetWithResumePrompt(setObj) {
+    async function openAdminSetWithResumePrompt(setObj) {
+      if (!loadAdminSetProgress(setObj)) {
+        await syncAllAdminSetProgressFromFirebase(false);
+      }
       const prog = loadAdminSetProgress(setObj);
       const totalQ = ((setObj.mcqs || []).length) + ((setObj.tfs || []).length);
       if (prog && prog.answeredCount > 0) {
@@ -11172,8 +11281,9 @@ Yêu cầu:
     document.getElementById("focusQuizPrevBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
     document.getElementById("focusQuizNextBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
     document.getElementById("exitFocusBtn")?.addEventListener("click", () => {
-      saveCurrentAdminSetProgress();
-      if (typeof syncAdminControls === "function") setTimeout(syncAdminControls, 150);
+      saveCurrentAdminSetProgress(true);
+      if (typeof syncAdminControls === "function") setTimeout(syncAdminControls, 220);
+      setTimeout(() => { syncAllAdminSetProgressFromFirebase(true); }, 400);
     });
 
 
