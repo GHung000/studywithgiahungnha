@@ -504,8 +504,15 @@
             <label for="medalTypeSelect">Loại mở khóa</label>
             <select class="input" id="medalTypeSelect">
               <option value="manual">Admin trao tay</option>
-              <option value="points">Tự mở khi đạt mốc điểm</option>
-              <option value="streak">Tự mở khi đạt chuỗi ngày</option>
+              <option value="points">Điểm ≥ mốc</option>
+              <option value="streak">Chuỗi ≥ mốc</option>
+              <option value="top_points">🏆 Điểm cao nhất (tự chuyển chủ)</option>
+              <option value="top_streak">🔥 Chuỗi dài nhất (tự chuyển chủ)</option>
+              <option value="top_study_time">⏱ Chăm chỉ nhất / Giờ học cao nhất</option>
+              <option value="top3_points">🥇 Top 3 dẫn đầu (tự cập nhật)</option>
+              <option value="missed_days">🐢 Chuỗi âm (nghỉ ≥ X ngày)</option>
+              <option value="zero_streak">❄ Đứt chuỗi (0 ngày)</option>
+              <option value="lowest_points">⚠ Điểm thấp nhất (bét bảng)</option>
             </select>
           </div>
           <div>
@@ -1080,6 +1087,11 @@
       <div class="grid-2" style="margin-bottom:12px;">
         <div><label for="seName">Tên bộ đề</label><input type="text" class="input" id="seName" /></div>
         <div><label for="seDeadline">Hạn chót (Deadline — để trống nếu không giới hạn)</label><input type="datetime-local" class="input" id="seDeadline" /></div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
+        <input type="text" class="input" id="seMcqSearchInput" placeholder="🔍 Tìm câu hỏi theo từ khóa..." style="flex:1; min-width:180px; padding:7px 10px;" />
+        <span class="font-mono" id="seMcqSearchCount" style="font-size:0.75rem; color:var(--ink-muted);"></span>
+        <button type="button" class="btn btn-sm" id="seMcqSearchClearBtn" style="display:none;">Xóa tìm</button>
       </div>
       <div id="seMcqList" style="max-height:50vh; overflow-y:auto; padding-right:4px;"></div>
       <div class="row-actions" style="justify-content:flex-end; margin-top:12px;">
@@ -1666,11 +1678,30 @@
 
     function renderSetEditorMcqs() {
       const box = document.getElementById("seMcqList");
+      const qSearchEl = document.getElementById("seMcqSearchInput");
+      const qCountEl = document.getElementById("seMcqSearchCount");
+      const qClearEl = document.getElementById("seMcqSearchClearBtn");
+      const kw = (qSearchEl ? qSearchEl.value : "").trim().toLowerCase();
+      if (qClearEl) qClearEl.style.display = kw ? "inline-flex" : "none";
       if (!editingSetDraft.mcqs.length) {
+        if (qCountEl) qCountEl.textContent = "0 câu";
         box.innerHTML = `<div style="color:var(--ink-muted); font-size:0.84rem;">Chưa có câu trắc nghiệm nào. Bấm "+ Thêm câu TN".</div>`;
         return;
       }
-      box.innerHTML = editingSetDraft.mcqs.map((q, idx) => {
+      const indexed = editingSetDraft.mcqs
+        .map((q, idx) => ({ q, idx }))
+        .filter(({ q }) => {
+          if (!kw) return true;
+          const txt = String(q.question || "").toLowerCase();
+          const optTxt = Array.isArray(q.options) ? q.options.join(" ").toLowerCase() : "";
+          return txt.includes(kw) || optTxt.includes(kw);
+        });
+      if (qCountEl) qCountEl.textContent = kw ? `${indexed.length}/${editingSetDraft.mcqs.length} câu` : `${editingSetDraft.mcqs.length} câu`;
+      if (!indexed.length) {
+        box.innerHTML = `<div style="color:var(--ink-muted); font-size:0.84rem; padding:10px 0;">Không tìm thấy câu hỏi nào chứa "${escapeHtml(kw)}".</div>`;
+        return;
+      }
+      box.innerHTML = indexed.map(({ q, idx }) => {
         const opts = q.options || ["", "", "", ""];
         return `<div class="q-edit-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -1702,6 +1733,13 @@
         renderSetEditorMcqs();
       }));
     }
+
+    document.getElementById("seMcqSearchInput")?.addEventListener("input", () => { if (editingSetDraft) renderSetEditorMcqs(); });
+    document.getElementById("seMcqSearchClearBtn")?.addEventListener("click", () => {
+      const inp = document.getElementById("seMcqSearchInput");
+      if (inp) inp.value = "";
+      if (editingSetDraft) renderSetEditorMcqs();
+    });
 
     function shuffleArr(a) {
       const c = [...a];
@@ -1884,12 +1922,27 @@
     // #12, #13 Dynamic Quests & Ranks
     function renderDynamicQuests() {
       const wrap = document.getElementById("dynQuestsWrap");
-      wrap.innerHTML = customQuests.map((q, i) => `<div class="grid-3" style="margin-bottom:6px;">
-        <input type="text" class="input" data-dq-t="${i}" value="${escapeHtml(q.title || "")}" placeholder="Tên nhiệm vụ" />
-        <input type="number" class="input" data-dq-g="${i}" value="${Number(q.target || 1)}" placeholder="Mục tiêu" min="1" />
-        <div class="row-actions"><input type="number" class="input" data-dq-r="${i}" value="${Number(q.reward || 5)}" style="width:70px;" min="1" /><button type="button" class="btn btn-sm btn-danger" data-dq-d="${i}">×</button></div>
-      </div>`).join("");
+      const qTypeOpts = [
+        { v: "instant", l: "⚡ Bấm nhận luôn" },
+        { v: "adminCorrect", l: "📝 Làm trắc nghiệm / Đề Admin" },
+        { v: "pomodoroDone", l: "⏱ Đồng hồ Pomodoro (lần)" },
+        { v: "scheduleAdded", l: "📅 Lên lịch học (lần)" },
+        { v: "flashcardDone", l: "🃏 Lật Flashcard (lần)" }
+      ];
+      wrap.innerHTML = customQuests.map((q, i) => {
+        const curType = q.type || (["adminCorrect","pomodoroDone","scheduleAdded","flashcardDone"].includes(q.id) ? q.id : "instant");
+        return `<div style="display:grid; grid-template-columns:1.2fr 1fr 76px 76px auto; gap:6px; margin-bottom:7px; align-items:center;">
+          <input type="text" class="input" data-dq-t="${i}" value="${escapeHtml(q.title || "")}" placeholder="Tên nhiệm vụ" />
+          <select class="select" data-dq-type="${i}">
+            ${qTypeOpts.map((o) => `<option value="${o.v}" ${curType === o.v ? "selected" : ""}>${o.l}</option>`).join("")}
+          </select>
+          <input type="number" class="input" data-dq-g="${i}" value="${Number(q.target || 1)}" title="Số lần / mục tiêu" placeholder="Mục tiêu" min="1" />
+          <input type="number" class="input" data-dq-r="${i}" value="${Number(q.reward || 5)}" title="Điểm thưởng" placeholder="Điểm" min="1" />
+          <button type="button" class="btn btn-sm btn-danger" data-dq-d="${i}">×</button>
+        </div>`;
+      }).join("");
       wrap.querySelectorAll("[data-dq-t]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqT].title = el.value));
+      wrap.querySelectorAll("[data-dq-type]").forEach((el) => el.addEventListener("change", () => customQuests[el.dataset.dqType].type = el.value));
       wrap.querySelectorAll("[data-dq-g]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqG].target = Math.max(1, Number(el.value) || 1)));
       wrap.querySelectorAll("[data-dq-r]").forEach((el) => el.addEventListener("input", () => customQuests[el.dataset.dqR].reward = Math.max(1, Number(el.value) || 1)));
       wrap.querySelectorAll("[data-dq-d]").forEach((el) => el.addEventListener("click", () => { customQuests.splice(Number(el.dataset.dqD), 1); renderDynamicQuests(); }));
@@ -2364,12 +2417,24 @@
         return;
       }
       tbody.innerHTML = custom.map(([id, m]) => {
-        const typeTxt = m.type === "points" ? "Theo điểm" : (m.type === "streak" ? "Theo chuỗi" : "Admin trao tay");
+        const _mTypeLabels = {
+          manual: "Admin trao tay",
+          points: "Điểm ≥ mốc",
+          streak: "Chuỗi ≥ mốc",
+          top_points: "🏆 Điểm cao nhất",
+          top_streak: "🔥 Chuỗi dài nhất",
+          top_study_time: "⏱ Giờ học cao nhất",
+          top3_points: "🥇 Top 3 dẫn đầu",
+          missed_days: "🐢 Chuỗi âm (nghỉ ngày)",
+          zero_streak: "❄ Đứt chuỗi (0 ngày)",
+          lowest_points: "⚠ Điểm thấp nhất"
+        };
+        const typeTxt = _mTypeLabels[m.type] || "Admin trao tay";
         return `<tr>
           <td style="font-size:1.25rem; text-align:center;">${esc(m.icon || "🏅")}</td>
           <td><strong>${esc(m.name || "")}</strong></td>
           <td>${typeTxt}</td>
-          <td style="font-family:monospace;">${m.type === "manual" ? "—" : (Number(m.threshold) || 0)}</td>
+          <td style="font-family:monospace;">${["points","streak","missed_days"].includes(m.type) ? (Number(m.threshold) || 0) : "Tự động"}</td>
           <td style="font-size:0.8rem;">${esc(m.desc || "")}</td>
           <td style="white-space:nowrap;">
             <button type="button" class="btn btn-sm" data-edit-medal="${esc(id)}">Sửa</button>
@@ -2501,6 +2566,10 @@
       });
       await addAuditLog("Chỉnh sửa học sinh", `${name}: ${pts}đ, chuỗi ${streak}, ${customMedals.length} huy chương`);
       toast("Đã lưu toàn bộ thông tin học sinh!");
+      currentMaster = "class";
+      currentClassMode = "general";
+      currentClassGeneralSub = "class-general";
+      applyMasterNav();
       syncAll();
     });
 

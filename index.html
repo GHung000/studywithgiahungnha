@@ -4126,51 +4126,7 @@
     <!-- ============================================================
          CTA SECTION
          ============================================================ -->
-    <section id="cta">
-      <div class="container">
-        <div class="glass-card glass-dark glass-sweep cta-box reveal">
-          <div>
-            <span class="eyebrow" style="border-color: rgba(255,255,255,0.5); color: #faf9f5; background: rgba(255,255,255,0.08); box-shadow: 2px 2px 0 rgba(255,255,255,0.22);">
-              03 · Bắt đầu hành trình
-            </span>
-            <h2>Sẵn sàng biến mỗi buổi tối ôn bài thành một quỹ đạo rõ ràng?</h2>
-            <p>
-              Để lại email hoặc tên lớp của bạn để lưu lộ trình ôn tập mẫu của <strong>STUDY WITH GIAHUNG</strong>
-              (bộ đề trắc nghiệm, câu hỏi đúng/sai và flashcard tự tạo).
-            </p>
-            <form class="cta-form" id="ctaForm">
-              <input
-                type="email"
-                class="cta-input"
-                id="ctaEmail"
-                placeholder="Nhập email học sinh (ví dụ: ten@gmail.com)"
-                required
-              />
-              <button type="submit" class="btn btn-light">Nhận sổ tay miễn phí</button>
-            </form>
-            <div class="cta-note">✦ Không spam · Bạn có thể hủy nhận bất kỳ lúc nào.</div>
-          </div>
 
-          <div class="cta-bg-drum" aria-hidden="true">
-            <svg width="230" height="230" viewBox="0 0 220 220" fill="none">
-              <g class="spin-dial" style="transform-origin: 110px 110px;">
-                <circle cx="110" cy="110" r="96" stroke="#faf9f5" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.7" />
-                <circle cx="110" cy="110" r="78" stroke="#faf9f5" stroke-width="1.5" opacity="0.9" />
-                <circle cx="110" cy="110" r="56" stroke="#faf9f5" stroke-width="1" opacity="0.6" />
-                <line x1="110" y1="14" x2="110" y2="34" stroke="#faf9f5" stroke-width="1.5" />
-                <line x1="110" y1="186" x2="110" y2="206" stroke="#faf9f5" stroke-width="1.5" />
-                <line x1="14" y1="110" x2="34" y2="110" stroke="#faf9f5" stroke-width="1.5" />
-                <line x1="186" y1="110" x2="206" y2="110" stroke="#faf9f5" stroke-width="1.5" />
-                <circle cx="110" cy="14" r="3" fill="#faf9f5" />
-                <circle cx="206" cy="110" r="3" fill="#faf9f5" />
-              </g>
-              <path d="M110 74 L118 98 L142 104 L122 118 L128 142 L110 128 L92 142 L98 118 L78 104 L102 98 Z" fill="#faf9f5" />
-              <circle cx="110" cy="110" r="6" fill="#0f0f0f" />
-            </svg>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ============================================================
          FAQ SECTION
@@ -5465,7 +5421,7 @@
     // ============================================================
     // 12. CTA FORM HANDLER
     // ============================================================
-    document.getElementById("ctaForm").addEventListener("submit", (e) => {
+    document.getElementById("ctaForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const input = document.getElementById("ctaEmail");
       const email = input.value.trim();
@@ -7257,6 +7213,7 @@ ${examText}`;
     function startAutoCountdown(kind, onComplete) {
       clearAutoCountdown();
       if (!autoNextEnabled) return;
+      if (typeof isExamMode !== "undefined" && isExamMode) return;
 
       const wrapId = kind === "quiz" ? "focusQuizCountdown" : "focusTfCountdown";
       const textId = kind === "quiz" ? "focusQuizCountdownText" : "focusTfCountdownText";
@@ -7313,7 +7270,21 @@ ${examText}`;
     };
 
     const _origCloseFocusMode = closeFocusMode;
-    closeFocusMode = function() {
+    closeFocusMode = function(skipExamPrompt = false) {
+      if (!skipExamPrompt && typeof isExamMode !== "undefined" && isExamMode) {
+        const ok = confirm("Bạn đang ở chế độ Thi thử. Thoát bây giờ sẽ tự động NỘP BÀI và chấm điểm. Tiếp tục?");
+        if (!ok) return;
+        isExamMode = false;
+        if (typeof stopExamCountdown === "function") stopExamCountdown();
+        if (typeof updateShuffleExamUI === "function") updateShuffleExamUI();
+        clearAutoCountdown();
+        stopFocusTimer();
+        const finBtn = document.getElementById("finishFocusBtn");
+        if (finBtn) {
+          finBtn.click();
+          return;
+        }
+      }
       clearAutoCountdown();
       stopFocusTimer();
       if (typeof stopExamCountdown === "function") stopExamCountdown();
@@ -7644,7 +7615,7 @@ ${examText}`;
         attempts,
         streak: loadStreakCount(),
         studySeconds: (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0,
-        avatar: (typeof loadCustomAvatar === "function" && loadCustomAvatar()) ? loadCustomAvatar() : undefined,
+        avatar: (typeof loadCustomAvatar === "function" && loadCustomAvatar()) ? loadCustomAvatar() : ((typeof currentGoogleUser !== "undefined" && currentGoogleUser && currentGoogleUser.photoURL) ? currentGoogleUser.photoURL : undefined),
         dateStr: new Date().toLocaleDateString("vi-VN"),
         ts: Date.now()
       };
@@ -7739,7 +7710,7 @@ ${examText}`;
 
       const result = await fetchLeaderboardEntries();
       const sorted = [...result.entries]
-        .sort((a, b) => (getEntryPoints(b) - getEntryPoints(a)) || ((Number(b.ts) || 0) - (Number(a.ts) || 0)))
+        .sort((a, b) => (getEntryPoints(b) - getEntryPoints(a)) || ((Number(a.ts) || 0) - (Number(b.ts) || 0)))
         .slice(0, 30);
 
       if (modeBadge) {
@@ -7944,9 +7915,20 @@ ${examText}`;
 
       const q = loadDailyQuests();
       grid.innerHTML = "";
-      QUEST_DEFS.forEach((def) => {
-        const prog = Math.min(def.target, Number(q.progress[def.id]) || 0);
-        const done = prog >= def.target;
+      const activeQuestList = (typeof _swgDynamicQuests !== "undefined" && Array.isArray(_swgDynamicQuests) && _swgDynamicQuests.length)
+        ? _swgDynamicQuests.map((dq, idx) => ({
+            id: dq.id || `dq_${idx}`,
+            type: dq.type || dq.id || "instant",
+            title: dq.title || "Nhiệm vụ",
+            target: Math.max(1, Number(dq.target) || 1),
+            reward: Math.max(1, Number(dq.reward) || 5)
+          }))
+        : QUEST_DEFS.map((d) => ({ ...d, type: d.id }));
+      activeQuestList.forEach((def) => {
+        const isInstant = (def.type === "instant");
+        const rawProg = isInstant ? def.target : Math.max(Number(q.progress[def.id]) || 0, Number(q.progress[def.type]) || 0);
+        const prog = Math.min(def.target, rawProg);
+        const done = isInstant || prog >= def.target;
         const claimed = !!(q.claimed && q.claimed[def.id]);
         const pct = Math.round((prog / def.target) * 100);
 
@@ -7975,12 +7957,12 @@ ${examText}`;
         } else if (!done && !claimed) {
           btn.addEventListener("click", () => {
             let target = null;
-            if (def.id === "adminCorrect") {
+            if (def.type === "adminCorrect" || def.id === "adminCorrect") {
               const wrap = document.getElementById("onlineSharedSetsWrap");
               target = (wrap && wrap.style.display !== "none") ? wrap : document.getElementById("luyen-tap");
-            } else if (def.id === "pomodoroDone") {
+            } else if (def.type === "pomodoroDone" || def.id === "pomodoroDone") {
               target = document.getElementById("pomoClockDisplay");
-            } else if (def.id === "scheduleAdded") {
+            } else if (def.type === "scheduleAdded" || def.id === "scheduleAdded") {
               target = document.getElementById("scheduleForm");
               setTimeout(() => {
                 const ti = document.getElementById("schedTitleInput");
@@ -9914,9 +9896,9 @@ Yêu cầu:
     // 25. ADMIN <-> STUDENT LIVE BRIDGE:
     //     BAN LIST, GIFTCODES, HALL OF FAME, DYNAMIC QUESTS & RANKS
     // ============================================================
-    let _swgBannedMap = {};
-    let _swgDynamicRanks = null;
-    let _swgDynamicQuests = null;
+    var _swgBannedMap = {};
+    var _swgDynamicRanks = null;
+    var _swgDynamicQuests = null;
 
     async function loadAdminBridgeData() {
       const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
@@ -9977,10 +9959,11 @@ Yêu cầu:
       const _baseRankInfo = getRankInfo;
       getRankInfo = function(pts) {
         if (Array.isArray(_swgDynamicRanks) && _swgDynamicRanks.length > 0) {
-          const sorted = [..._swgDynamicRanks].sort((a, b) => (Number(b.minPoints) || 0) - (Number(a.minPoints) || 0));
+          const sorted = [..._swgDynamicRanks].sort((a, b) => Number(b.min ?? b.minPoints ?? 0) - Number(a.min ?? a.minPoints ?? 0));
           for (const r of sorted) {
-            if (Number(pts) >= (Number(r.minPoints) || 0)) {
-              return { label: r.label || r.name || "Tân Binh", cls: r.cls || "tier-1", minPoints: Number(r.minPoints) || 0 };
+            const threshold = Number(r.min ?? r.minPoints ?? 0);
+            if (Number(pts) >= threshold) {
+              return { label: r.label || r.name || "Tân Binh", cls: r.cls || "tier-1", minPoints: threshold };
             }
           }
         }
@@ -10053,7 +10036,7 @@ Yêu cầu:
     // ============================================================
     //   UPGRADE: DYNAMIC MEDALS, PROFILE VIEWER, SEASON SCHEDULE
     // ============================================================
-    let _swgCustomMedals = [];
+    var _swgCustomMedals = [];
     let _swgSeasonSchedule = null;
     let _swgSeasonTickTimer = null;
     let _swgSeasonClosing = false;
@@ -10093,19 +10076,61 @@ Yêu cầu:
         ok: d.ok || assignedIds.includes(d.id)
       }));
 
+      const allLb = Array.isArray(window._swgLastLbSorted) ? window._swgLastLbSorted : [];
+      const studySec = entry ? (Number(entry.studySeconds) || 0) : (typeof loadStudySeconds === "function" ? loadStudySeconds() : 0);
+      const lastTs = entry ? (Number(entry.ts) || 0) : Date.now();
+      const missedDays = lastTs > 0 ? Math.max(0, Math.floor((Date.now() - lastTs) / 86400000)) : 0;
+
+      const allPts = allLb.map((e) => (typeof getEntryPoints === "function" ? getEntryPoints(e) : (Number(e.points) || Number(e.scoreTen) || 0)));
+      const maxPts = allPts.length ? Math.max(...allPts) : 0;
+      const minPts = allPts.length ? Math.min(...allPts) : 0;
+      const top3Cutoff = allPts.length >= 3 ? [...allPts].sort((a, b) => b - a)[2] : (allPts.length ? Math.min(...allPts) : 0);
+      const allStreaks = allLb.map((e) => Number(e.streak) || 0);
+      const maxStreak = allStreaks.length ? Math.max(...allStreaks) : 0;
+      const allStudy = allLb.map((e) => Number(e.studySeconds) || 0);
+      const maxStudy = allStudy.length ? Math.max(...allStudy) : 0;
+
       const customList = Array.isArray(_swgCustomMedals) ? _swgCustomMedals : [];
       const customRendered = customList.map((m) => {
         const id = String(m.id || "");
         const type = m.type || "manual";
         const th = Number(m.threshold) || 0;
         let ok = assignedIds.includes(id);
-        if (type === "points" && pts >= th) ok = true;
-        if (type === "streak" && streak >= th) ok = true;
+        let defaultDesc = "Huy chương Admin trao";
+        if (type === "points") {
+          defaultDesc = `Đạt từ ${th} điểm`;
+          if (pts >= th) ok = true;
+        } else if (type === "streak") {
+          defaultDesc = `Chuỗi từ ${th} ngày`;
+          if (streak >= th) ok = true;
+        } else if (type === "top_points") {
+          defaultDesc = "Người có điểm cao nhất (đồng hạng #1 đều nhận)";
+          ok = allLb.length > 0 && maxPts > 0 && pts === maxPts;
+        } else if (type === "top_streak") {
+          defaultDesc = "Người có chuỗi ngày dài nhất (đồng hạng đều nhận)";
+          ok = allLb.length > 0 && maxStreak > 0 && streak === maxStreak;
+        } else if (type === "top_study_time") {
+          defaultDesc = "Người có tổng giờ học cao nhất (đồng hạng đều nhận)";
+          ok = allLb.length > 0 && maxStudy > 0 && studySec === maxStudy;
+        } else if (type === "top3_points") {
+          defaultDesc = "Nằm trong Top 3 điểm cao nhất (đồng hạng đều nhận)";
+          ok = allLb.length > 0 && pts >= top3Cutoff && pts > 0;
+        } else if (type === "missed_days") {
+          const reqDays = Math.max(1, th || 1);
+          defaultDesc = `Chuỗi âm: nghỉ học ≥ ${reqDays} ngày`;
+          ok = entry ? (missedDays >= reqDays) : false;
+        } else if (type === "zero_streak") {
+          defaultDesc = "Đứt chuỗi (0 ngày liên tiếp)";
+          ok = streak === 0;
+        } else if (type === "lowest_points") {
+          defaultDesc = "Người có điểm thấp nhất bảng (đồng hạng bét đều nhận)";
+          ok = allLb.length > 1 && pts === minPts;
+        }
         return {
           id,
           icon: m.icon || "🏅",
           label: m.name || "Huy chương",
-          desc: m.desc || (type === "points" ? `Đạt ${th} điểm` : (type === "streak" ? `Chuỗi ${th} ngày` : "Huy chương Admin trao")),
+          desc: m.desc || defaultDesc,
           ok
         };
       });
@@ -10198,10 +10223,15 @@ Yêu cầu:
       if (modal) modal.classList.remove("open");
     }
 
-    document.getElementById("closeStudentProfileBtn")?.addEventListener("click", closeStudentProfileModal);
-    document.getElementById("spCloseOkBtn")?.addEventListener("click", closeStudentProfileModal);
-    document.getElementById("studentProfileModal")?.addEventListener("click", (e) => {
-      if (e.target && e.target.id === "studentProfileModal") closeStudentProfileModal();
+    document.addEventListener("click", (e) => {
+      const t = e.target;
+      if (!t) return;
+      if (t.id === "closeStudentProfileBtn" || t.id === "spCloseOkBtn" || t.id === "studentProfileModal" || (t.closest && (t.closest("#closeStudentProfileBtn") || t.closest("#spCloseOkBtn")))) {
+        closeStudentProfileModal();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeStudentProfileModal();
     });
 
     document.addEventListener("click", (e) => {
@@ -10333,7 +10363,8 @@ Yêu cầu:
 
   <!-- STUDENT PUBLIC PROFILE MODAL (Click any name on leaderboard/podium/HoF) -->
   <div class="modal-backdrop" id="studentProfileModal" role="dialog" aria-modal="true" aria-labelledby="spModalName">
-    <div class="modal-card" style="max-width:460px; max-height:88vh; overflow-y:auto;">
+    <div class="modal-card" style="max-width:460px; max-height:88vh; display:flex; flex-direction:column; padding:18px 18px 0;">
+      <div style="overflow-y:auto; padding-bottom:10px; flex:1 1 auto;">
       <button type="button" class="modal-close" id="closeStudentProfileBtn" aria-label="Đóng">×</button>
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px;">
         <div id="spAvatar" style="width:50px; height:50px; border-radius:999px; border:2px solid var(--ink); background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:1.25rem; flex:0 0 auto;">H</div>
@@ -10362,8 +10393,9 @@ Yêu cầu:
         <div class="field-label" style="margin-bottom:6px;">🏅 Bộ sưu tập Huy chương</div>
         <div id="spMedalsList" class="badges-strip"></div>
       </div>
-      <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-        <button type="button" class="btn btn-primary" id="spCloseOkBtn" style="padding:8px 18px;">Đóng</button>
+      </div>
+      <div style="display:flex; justify-content:flex-end; padding:10px 0 14px; border-top:1px solid rgba(0,0,0,0.08); background:var(--paper); flex:0 0 auto;">
+        <button type="button" class="btn btn-primary" id="spCloseOkBtn" style="padding:8px 20px;">Đóng</button>
       </div>
     </div>
   </div>
