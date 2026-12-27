@@ -3884,6 +3884,7 @@
               <div class="mini-btn-row">
                 <input type="file" id="ocrImageInput" accept="image/*" multiple style="display:none;" />
                 <button type="button" class="mini-btn" id="ocrImageBtn" title="Chọn 1 hoặc nhiều ảnh để chuyển thành văn bản">📷 Đọc chữ từ ảnh</button>
+                <button type="button" class="mini-btn" id="cleanNoiseBtn" title="Xóa PHẦN I, II, III, tiêu đề trường/sở, số trang, hướng dẫn thừa">🧹 Lọc rác đề</button>
                 <button type="button" class="mini-btn" id="togglePromptBtn">Xem Prompt 8 bước</button>
                 <button type="button" class="mini-btn" id="clearExamBtn">Xóa nội dung</button>
               </div>
@@ -5603,7 +5604,7 @@ Yêu cầu trả lời:
             }
             const arrayBuffer = await file.arrayBuffer();
             const result = await window.mammoth.extractRawText({ arrayBuffer });
-            const text = cleanExamBoilerplate(result.value || "");
+            const text = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(result.value || "") : cleanExamBoilerplate(result.value || "");
             extractedChunks.push(text);
             statusMessages.push(`✓ ${name} (Word · ${text.length} ký tự)`);
           } else if (lower.endsWith(".pdf")) {
@@ -5623,7 +5624,7 @@ Yêu cầu trả lời:
             if (!fullText) {
               statusMessages.push(`⚠ ${name} (PDF dạng ảnh/scan, chưa trích xuất được chữ — hãy chụp ảnh tải lên hoặc gõ tay)`);
             } else {
-              extractedChunks.push(cleanExamBoilerplate(fullText));
+              extractedChunks.push((typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(fullText) : cleanExamBoilerplate(fullText));
               statusMessages.push(`✓ ${name} (PDF · ${pdf.numPages} trang)`);
             }
           } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(lower)) {
@@ -5770,21 +5771,82 @@ ${examText}`;
     // Automatically strip exam boilerplate & section headers (Phần I/II/III, Thí sinh trả lời..., HẾT, Trang X/Y...)
     function cleanExamBoilerplate(text) {
       let s = String(text || "").replace(/\r\n/g, "\n");
-      // Remove common exam instruction / section header lines & inline fragments
       const noisePatterns = [
-        /(?:^|\n|\s)(?:PHẦN|Phần)\s+(?:I|II|III|IV|V|\d+)\s*[.:–-]?\s*(?:CÂU\s+TRẮC\s+NGHIỆM|Câu\s+trắc\s+nghiệm|TRẮC\s+NGHIỆM|Trắc\s+nghiệm|TỰ\s+LUẬN|Tự\s+luận|ĐÚNG\s*\/\s*SAI|Đúng\s*\/\s*Sai)[^\n.]*(?:[.:])?/gi,
-        /(?:^|\n|\s)(?:PHẦN|Phần)\s+(?:I|II|III|IV|V|\d+)\s*[.:–-]\s*[^\n]+/g,
+        // PHẦN I, II, III, IV, V, VI, VII, VIII, IX, X, 1, 2... (with or without subtitle/colon)
+        /(?:^|\n)\s*(?:PHẦN|Phần)\s+(?:[IVX]+|\d+)\b[^\n]*/g,
+        /(?:^|\n|\s)(?:PHẦN|Phần)\s+(?:[IVX]+|\d+)\s*[.:–\-]?\s*(?:CÂU\s+TRẮC\s+NGHIỆM|Câu\s+trắc\s+nghiệm|TRẮC\s+NGHIỆM|Trắc\s+nghiệm|TỰ\s+LUẬN|Tự\s+luận|ĐÚNG\s*\/\s*SAI|Đúng\s*\/\s*Sai|TRẢ\s+LỜI\s+NGẮN|Trả\s+lời\s+ngắn|NHIỀU\s+PHƯƠNG\s+ÁN|Nhiều\s+phương\s+án)[^\n.]*(?:[.:])?/gi,
+        /(?:^|\n|\s)(?:PHẦN|Phần)\s+(?:I|II|III|IV|V|VI|VII|VIII|IX|X)(?=\s*[:.–\-]|\s+Câu\b|\s*$)/g,
+
+        // Standalone Roman numeral section headers: I. TRẮC NGHIỆM, II. ĐÚNG/SAI, III. TỰ LUẬN...
+        /(?:^|\n)\s*(?:I|II|III|IV|V|VI|VII|VIII|IX|X)\s*[.)–\-]\s*(?:TRẮC\s+NGHIỆM|TỰ\s+LUẬN|ĐÚNG\s*\/\s*SAI|TRẢ\s+LỜI\s+NGẮN|LÝ\s+THUYẾT|BÀI\s+TẬP|CÂU\s+HỎI|ĐỌC\s+HIỂU|LÀM\s+VĂN|KIẾN\s+THỨC)[^\n]*/gi,
+
+        // School / Ministry / Exam header lines
+        /(?:^|\n)\s*(?:BỘ|SỞ|PHÒNG)\s+(?:GD|GIÁO\s+DỤC)[^\n]*/gi,
+        /(?:^|\n)\s*TRƯỜNG\s+(?:THPT|THCS|TIỂU\s+HỌC|CHUYÊN)[^\n]*/gi,
+        /(?:^|\n)\s*(?:ĐỀ\s+CHÍNH\s+THỨC|ĐỀ\s+MINH\s+HỌA|ĐỀ\s+THAM\s+KHẢO|ĐỀ\s+THI\s+THỬ|ĐỀ\s+KIỂM\s+TRA|KỲ\s+THI\s+TỐT\s+NGHIỆP|ĐỀ\s+GỒM\s+CÓ)[^\n]*/gi,
+        /(?:^|\n)\s*(?:Môn\s*(?:thi)?|Thời\s+gian\s+làm\s+bài|Họ\s+và\s+tên(?:\s+thí\s+sinh)?|Số\s+báo\s+danh|Lớp|Năm\s+học)\s*[:.].{0,80}(?=\n|$)/gi,
+        /(?:^|\n)\s*\(?(?:Đề\s+(?:thi\s+)?(?:có|gồm)\s+\d+\s+trang[^)\n]*)\)?\s*(?=\n|$)/gi,
+        /(?:^|\n)\s*[-–—=*\s]*(?:Thí\s+sinh\s+không\s+được\s+sử\s+dụng\s+tài\s+liệu|Cán\s+bộ\s+coi\s+thi\s+không\s+giải\s+thích\s+gì\s+thêm|Giám\s+thị\s+không\s+giải\s+thích\s+gì\s+thêm)[^.\n]*\.?/gi,
+
+        // Instructions inside exam sections
         /(?:^|\n|\s)Thí\s+sinh\s+trả\s+lời\s+từ\s+câu\s+\d+\s+đến\s+câu\s+\d+[^.\n]*(?:\.)?/gi,
         /(?:^|\n|\s)Trong\s+mỗi\s+ý\s+a\s*\)?,?\s*b\s*\)?,?\s*c\s*\)?,?\s*d\s*\)?[^.\n]*(?:đúng\s+hoặc\s+sai)?(?:\.)?/gi,
         /(?:^|\n|\s)Mỗi\s+câu\s+hỏi\s+thí\s+sinh\s+chỉ\s+chọn\s+một\s+phương\s+án[^.\n]*(?:\.)?/gi,
+        /(?:^|\n|\s)Hãy\s+chọn\s+(?:đáp\s+án|phương\s+án)\s+đúng\s+nhất[^.\n]*(?:\.)?/gi,
+
+        // End marker, page number, exam code, decorative separator lines
         /(?:^|\n)\s*[-–—=*\s]*HẾT[-–—=*\s]*(?=\n|$)/gi,
-        /(?:^|\n)\s*Trang\s+\d+\s*\/\s*\d+\s*(?=\n|$)/gi,
-        /(?:^|\n)\s*Mã\s+đề(?:\s+thi)?\s*[:.]?\s*\w+\s*(?=\n|$)/gi
+        /(?:^|\n)\s*(?:Trang|Page)\s+\d+\s*(?:\/\s*\d+)?\s*(?=\n|$)/gi,
+        /(?:^|\n)\s*Mã\s+đề(?:\s+thi)?\s*[:.]?\s*\w+\s*(?=\n|$)/gi,
+        /(?:^|\n)\s*[-–—=_*•·]{4,}\s*(?=\n|$)/g
       ];
       noisePatterns.forEach((re) => {
         s = s.replace(re, "\n");
       });
-      return s.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+      const lines = s
+        .split("\n")
+        .map((line) => line.replace(/[ \t]{2,}/g, " ").trim())
+        .filter((line) => line.length > 0);
+      return lines.join("\n").trim();
+    }
+
+    function extractOnlyQuestionsAndOptions(rawText) {
+      const cleaned = cleanExamBoilerplate(rawText);
+      if (!cleaned) return "";
+      let normalized = cleaned.replace(
+        /([^\n])\s+(Câu\s+\d+(?:\s*[:.)]|\s+(?=[A-ZÀ-ỸĐ0-9“"'\(])))/g,
+        (full, prevChar, cauPart, offset) => {
+          const before = cleaned.slice(Math.max(0, offset - 12), offset + 1).toLowerCase();
+          if (/(từ|ở|trong|đến|theo|xem|làm|giữa|như|với|và)$/.test(before.trim())) return full;
+          return `${prevChar}\n${cauPart}`;
+        }
+      );
+      normalized = normalized.replace(/\s+(\*?[A-D]\s*[.)]\s+)/g, "\n$1");
+      const lines = normalized.split("\n").map((l) => l.trim()).filter(Boolean);
+      const firstQIdx = lines.findIndex((l) => /^Câu\s+\d+\b/i.test(l));
+      const bodyLines = firstQIdx >= 0 ? lines.slice(firstQIdx) : lines;
+      const kept = [];
+      let inQuestion = firstQIdx < 0;
+      for (const line of bodyLines) {
+        if (/^Câu\s+\d+\b/i.test(line)) {
+          inQuestion = true;
+          kept.push(line);
+          continue;
+        }
+        if (/^(BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN\s+THAM\s+KHẢO|HƯỚNG\s+DẪN\s+CHẤM|GHI\s+CHÚ|LƯU\s+Ý)\b/i.test(line)) {
+          inQuestion = false;
+          continue;
+        }
+        if (/^(\*?\s*[A-D]\s*[.)\]]\s+|[a-d]\s*[.)]\s+)/i.test(line)) {
+          if (inQuestion) kept.push(line);
+          continue;
+        }
+        if (inQuestion) {
+          if (/^\d{1,2}$/.test(line) || line.length <= 1) continue;
+          kept.push(line);
+        }
+      }
+      return kept.join("\n").trim() || cleaned;
     }
 
     // Parse Vietnamese exam text into MCQ (4 options A-D) & True/False (a-d)
@@ -8542,24 +8604,35 @@ ${examText}`;
               const mcLen = (setObj.mcqs || []).length;
               const tfLen = (setObj.tfs || []).length;
               const thLen = (setObj.theory || []).length;
+              const prog = (typeof loadAdminSetProgress === "function") ? loadAdminSetProgress(setObj) : null;
+              const hasProg = !!(prog && prog.answeredCount > 0);
+              const totalQ = mcLen + tfLen;
+              const progBadge = hasProg
+                ? `<span class="note-subject" style="background:#fef3c7; color:#92400e; border-color:#92400e;">Đã làm ${Math.min(prog.answeredCount, totalQ || prog.answeredCount)}/${totalQ || prog.totalCount || "?"}</span>`
+                : "";
               const card = document.createElement("div");
               card.className = "saved-set-card";
               card.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
                   <span class="note-subject" style="background:var(--ok-bg); color:var(--ok); border-color:var(--ok);">ADMIN · +2đ/CÂU</span>
+                  ${progBadge}
                 </div>
                 <h5>${escapeHtml(setObj.name || "Bộ đề chung")}</h5>
                 <div class="saved-set-meta">${mcLen} TN · ${tfLen} Đ/S · ${thLen} Lý thuyết</div>
                 <div class="saved-set-actions">
-                  <button type="button" class="mini-btn" style="background:var(--ink); color:#fff;">Bắt đầu học</button>
+                  <button type="button" class="mini-btn" style="background:var(--ink); color:#fff;">${hasProg ? "Học tiếp / Học lại" : "Bắt đầu học"}</button>
                   <button type="button" class="mini-btn">Lưu về máy</button>
                 </div>
               `;
               const btns = card.querySelectorAll("button");
               btns[0].addEventListener("click", () => {
-                isCurrentSetFromAdmin = true;
-                loadStudySetIntoMemory(Object.assign({}, setObj, { isAdminSet: true }));
-                openFocusMode();
+                if (typeof openAdminSetWithResumePrompt === "function") {
+                  openAdminSetWithResumePrompt(setObj);
+                } else {
+                  isCurrentSetFromAdmin = true;
+                  loadStudySetIntoMemory(Object.assign({}, setObj, { isAdminSet: true }));
+                  openFocusMode();
+                }
               });
               btns[1].addEventListener("click", () => {
                 const sets = loadSavedSets();
@@ -10764,7 +10837,7 @@ Yêu cầu:
           if (txt) txt.textContent = "⚠ Không nhận diện được chữ nào trong ảnh. Hãy thử ảnh rõ nét hơn.";
           if (typeof showToast === "function") showToast("Không tìm thấy chữ trong ảnh.");
         } else {
-          const combined = results.join("\n\n");
+          const combined = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(results.join("\n\n")) : results.join("\n\n");
           if (ed) {
             const cur = ed.value.trim();
             ed.value = cur ? `${cur}\n\n${combined}` : combined;
@@ -10784,6 +10857,21 @@ Yêu cầu:
       }
     }
 
+    document.getElementById("cleanNoiseBtn")?.addEventListener("click", () => {
+      const ed = document.getElementById("examEditor");
+      if (!ed || !ed.value.trim()) {
+        if (typeof showToast === "function") showToast("Chưa có nội dung để lọc.");
+        return;
+      }
+      const beforeLen = ed.value.length;
+      const cleaned = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(ed.value) : cleanExamBoilerplate(ed.value);
+      const removed = Math.max(0, beforeLen - cleaned.length);
+      ed.value = cleaned;
+      ed.dispatchEvent(new Event("input", { bubbles: true }));
+      if (typeof showToast === "function") {
+        showToast(removed > 0 ? `🧹 Đã lọc bỏ ${removed} ký tự thừa (PHẦN I/II, tiêu đề, số trang...)!` : "Nội dung đã sạch, không còn rác đề thừa.");
+      }
+    });
     document.getElementById("ocrImageBtn")?.addEventListener("click", () => {
       document.getElementById("ocrImageInput")?.click();
     });
@@ -10801,6 +10889,151 @@ Yêu cầu:
       }
     });
 
+
+    // ============================================================
+    // ADMIN SHARED SET PROGRESS (HỌC TIẾP TỤC / HỌC LẠI TỪ ĐẦU)
+    // ============================================================
+    let _swgActiveAdminSetId = null;
+    let _swgPendingResumeSet = null;
+
+    function _getAdminSetProgKey(setObjOrId) {
+      const uid = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      const rawId = typeof setObjOrId === "string"
+        ? setObjOrId
+        : (setObjOrId && (setObjOrId.id || setObjOrId.name)) || "default";
+      return `swg_admin_prog_v1::${uid}::${String(rawId)}`;
+    }
+
+    function loadAdminSetProgress(setObjOrId) {
+      try {
+        const raw = localStorage.getItem(_getAdminSetProgKey(setObjOrId));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    function clearAdminSetProgress(setObjOrId) {
+      try { localStorage.removeItem(_getAdminSetProgKey(setObjOrId)); } catch (e) {}
+    }
+
+    function saveCurrentAdminSetProgress() {
+      if (!isCurrentSetFromAdmin || !_swgActiveAdminSetId) return;
+      if (typeof examHideFeedback !== "undefined" && examHideFeedback) return;
+      try {
+        const mcqAns = (typeof focusMcqAnswered === "object" && focusMcqAnswered) ? focusMcqAnswered : {};
+        const tfChk = (typeof focusTfChecked === "object" && focusTfChecked) ? focusTfChecked : {};
+        const answeredCount = Object.values(mcqAns).filter(Boolean).length + Object.values(tfChk).filter(Boolean).length;
+        const totalCount = ((typeof focusMcqPool !== "undefined" && Array.isArray(focusMcqPool)) ? focusMcqPool.length : 0)
+          + ((typeof focusTfPool !== "undefined" && Array.isArray(focusTfPool)) ? focusTfPool.length : 0);
+        localStorage.setItem(_getAdminSetProgKey(_swgActiveAdminSetId), JSON.stringify({
+          focusMcqIdx: (typeof focusMcqIdx === "number") ? focusMcqIdx : 0,
+          focusMcqAnswered: mcqAns,
+          focusMcqChoices: (typeof focusMcqChoices === "object" && focusMcqChoices) ? focusMcqChoices : {},
+          focusTfIdx: (typeof focusTfIdx === "number") ? focusTfIdx : 0,
+          focusTfSelections: (typeof focusTfSelections === "object" && focusTfSelections) ? focusTfSelections : {},
+          focusTfChecked: tfChk,
+          answeredCount,
+          totalCount,
+          updatedAt: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function _launchAdminSet(setObj, resumeProg) {
+      _swgActiveAdminSetId = String(setObj.id || setObj.name || "default");
+      isCurrentSetFromAdmin = true;
+      loadStudySetIntoMemory(Object.assign({}, setObj, { isAdminSet: true }));
+      openFocusMode();
+      if (resumeProg) {
+        if (resumeProg.focusMcqAnswered && typeof resumeProg.focusMcqAnswered === "object") {
+          focusMcqAnswered = Object.assign({}, resumeProg.focusMcqAnswered);
+        }
+        if (resumeProg.focusMcqChoices && typeof resumeProg.focusMcqChoices === "object") {
+          focusMcqChoices = Object.assign({}, resumeProg.focusMcqChoices);
+        }
+        if (resumeProg.focusTfSelections && typeof resumeProg.focusTfSelections === "object") {
+          focusTfSelections = Object.assign({}, resumeProg.focusTfSelections);
+        }
+        if (resumeProg.focusTfChecked && typeof resumeProg.focusTfChecked === "object") {
+          focusTfChecked = Object.assign({}, resumeProg.focusTfChecked);
+        }
+        const maxMcq = Math.max(0, (Array.isArray(focusMcqPool) ? focusMcqPool.length : 1) - 1);
+        const firstUnans = Array.isArray(focusMcqPool) ? focusMcqPool.findIndex((_, i) => !focusMcqAnswered[i]) : -1;
+        focusMcqIdx = Math.min(maxMcq, firstUnans >= 0 ? firstUnans : (Number(resumeProg.focusMcqIdx) || 0));
+        const maxTf = Math.max(0, (Array.isArray(focusTfPool) ? focusTfPool.length : 1) - 1);
+        focusTfIdx = Math.min(maxTf, Number(resumeProg.focusTfIdx) || 0);
+        if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        if (typeof renderFocusTf === "function") renderFocusTf();
+        if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
+      }
+    }
+
+    function openAdminSetWithResumePrompt(setObj) {
+      const prog = loadAdminSetProgress(setObj);
+      const totalQ = ((setObj.mcqs || []).length) + ((setObj.tfs || []).length);
+      if (prog && prog.answeredCount > 0) {
+        _swgPendingResumeSet = setObj;
+        const modal = document.getElementById("adminSetResumeModal");
+        const sub = document.getElementById("adminResumeSubtitle");
+        if (sub) {
+          sub.textContent = `Bạn đã làm ${Math.min(prog.answeredCount, totalQ || prog.answeredCount)}/${totalQ || prog.totalCount || "?"} câu của bộ đề "${setObj.name || "Bộ đề chung"}". Bạn muốn học tiếp hay làm lại từ đầu?`;
+        }
+        if (modal) { modal.style.display = "flex"; return; }
+      }
+      _launchAdminSet(setObj, null);
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#adminResumeCloseBtn")) {
+        const m = document.getElementById("adminSetResumeModal");
+        if (m) m.style.display = "none";
+        _swgPendingResumeSet = null;
+      } else if (e.target.closest("#adminResumeContinueBtn")) {
+        const m = document.getElementById("adminSetResumeModal");
+        if (m) m.style.display = "none";
+        const s = _swgPendingResumeSet;
+        _swgPendingResumeSet = null;
+        if (s) _launchAdminSet(s, loadAdminSetProgress(s));
+      } else if (e.target.closest("#adminResumeRestartBtn")) {
+        const m = document.getElementById("adminSetResumeModal");
+        if (m) m.style.display = "none";
+        const s = _swgPendingResumeSet;
+        _swgPendingResumeSet = null;
+        if (s) {
+          clearAdminSetProgress(s);
+          _launchAdminSet(s, null);
+          if (typeof showToast === "function") showToast("↺ Đã đặt lại — bắt đầu học lại từ Câu 1!");
+        }
+      }
+    });
+
+    if (typeof updateFocusScoreBadge === "function") {
+      const _origUpdScoreProg = updateFocusScoreBadge;
+      updateFocusScoreBadge = function() {
+        const res = _origUpdScoreProg.apply(this, arguments);
+        saveCurrentAdminSetProgress();
+        return res;
+      };
+    }
+    document.getElementById("focusQuizPrevBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
+    document.getElementById("focusQuizNextBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
+    document.getElementById("closeFocusBtn")?.addEventListener("click", () => {
+      saveCurrentAdminSetProgress();
+      if (typeof syncAdminControls === "function") setTimeout(syncAdminControls, 150);
+    });
+
 </script>
+  <div id="adminSetResumeModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(28,25,23,0.55); align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#fffdf7; border:2.5px solid #1c1917; border-radius:16px; box-shadow:6px 6px 0 #1c1917; max-width:380px; width:100%; padding:18px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:1.08rem;">Tiếp tục phần học Admin giao?</h3>
+        <button type="button" id="adminResumeCloseBtn" aria-label="Đóng" style="border:1.5px solid #1c1917; background:#fff; border-radius:8px; width:30px; height:30px; font-weight:800; cursor:pointer;">×</button>
+      </div>
+      <p id="adminResumeSubtitle" style="margin:0 0 14px; font-size:0.88rem; color:#44403c; line-height:1.45;"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" id="adminResumeContinueBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:10px 14px;">▶ Học tiếp tục</button>
+        <button type="button" id="adminResumeRestartBtn" class="btn btn-secondary" style="width:100%; justify-content:center; padding:10px 14px;">↺ Học lại từ đầu</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
