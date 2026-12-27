@@ -862,6 +862,64 @@
       });
     });
 
+    function normAdmName(name) {
+      return String(name || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function autoMergeDuplicateLbRows(rows) {
+      const map = new Map();
+      (rows || []).forEach((r) => {
+        if (!r || typeof r !== "object") return;
+        const nk = normAdmName(r.name);
+        if (!nk) { map.set("__k_" + r._key, r); return; }
+        const pts = getPts(r);
+        if (!map.has(nk)) {
+          map.set(nk, Object.assign({}, r, { points: pts, scoreTen: pts, _dupKeys: [r._key] }));
+        } else {
+          const cur = map.get(nk);
+          const curPts = getPts(cur);
+          const totalPts = curPts + pts;
+          const keep = (r.email && !cur.email) || pts > curPts ? r : cur;
+          map.set(nk, Object.assign({}, cur, {
+            _key: keep._key,
+            name: keep.name || cur.name,
+            email: cur.email || r.email || "",
+            deviceId: keep.deviceId || cur.deviceId || r.deviceId || "",
+            points: totalPts,
+            scoreTen: totalPts,
+            rankLabel: getRank(totalPts).label,
+            streak: Math.max(Number(cur.streak) || 0, Number(r.streak) || 0),
+            attempts: Math.max(Number(cur.attempts) || 0, Number(r.attempts) || 0),
+            studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(r.studySeconds) || 0),
+            ts: Math.max(Number(cur.ts) || 0, Number(r.ts) || 0),
+            _dupKeys: (cur._dupKeys || [cur._key]).concat([r._key])
+          }));
+        }
+      });
+      return Array.from(map.values());
+    }
+
+    async function persistMergedDuplicatesToFirebase() {
+      const dups = lbRows.filter((r) => Array.isArray(r._dupKeys) && r._dupKeys.length > 1);
+      if (!dups.length) return 0;
+      for (const item of dups) {
+        const clean = Object.assign({}, item);
+        const dupKeys = item._dupKeys;
+        delete clean._key;
+        delete clean._dupKeys;
+        await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(item._key)}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(clean)
+        });
+        for (const dk of dupKeys) {
+          if (dk !== item._key) {
+            await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(dk)}.json`, { method: "DELETE" });
+          }
+        }
+      }
+      await addAuditLog("Tự động gộp trùng tên", `Đã gộp ${dups.length} nhóm tài khoản trùng tên`);
+      return dups.length;
+    }
+
     async function syncAll() {
       const badge = document.getElementById("connBadge");
       badge.textContent = "● Đang đồng bộ...";
@@ -882,9 +940,13 @@
           fbGet("ranks").catch(() => null)
         ]);
 
-        lbRows = lb && typeof lb === "object"
+        const rawLbRows = lb && typeof lb === "object"
           ? Object.entries(lb).filter(([, v]) => v && typeof v === "object").map(([k, v]) => Object.assign({ _key: k }, v))
           : [];
+        lbRows = autoMergeDuplicateLbRows(rawLbRows);
+        if (lbRows.some((r) => Array.isArray(r._dupKeys) && r._dupKeys.length > 1)) {
+          persistMergedDuplicatesToFirebase().catch(() => {});
+        }
         sharedSets = sets && typeof sets === "object" ? sets : {};
         settingsMap = set && typeof set === "object" ? set : {};
         schedulesMap = sch && typeof sch === "object" ? sch : {};

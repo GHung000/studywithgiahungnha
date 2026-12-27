@@ -3116,6 +3116,24 @@
       }
     }
 
+
+    .lb-table-wrap,
+    body.force-mobile .lb-wrap,
+    body.force-mobile .leaderboard-table-wrap {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100% !important;
+    }
+    @media (max-width: 820px) {
+      .lb-table-wrap,
+      .lb-wrap,
+      .leaderboard-table-wrap {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100% !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -7417,9 +7435,49 @@ ${examText}`;
       }
     }
 
+    function normalizeAccountNameKey(name) {
+      return String(name || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+    }
+
+    function mergeDuplicateEntriesByName(entries) {
+      const map = new Map();
+      (entries || []).forEach((item) => {
+        if (!item || typeof item !== "object" || !item.name) return;
+        const normKey = normalizeAccountNameKey(item.name);
+        if (!normKey) return;
+        const pts = getEntryPoints(item);
+        if (!map.has(normKey)) {
+          map.set(normKey, Object.assign({}, item, {
+            points: pts,
+            scoreTen: pts,
+            _mergedCount: 1
+          }));
+        } else {
+          const cur = map.get(normKey);
+          const curPts = getEntryPoints(cur);
+          const totalPts = curPts + pts;
+          const keepMeta = pts > curPts ? item : cur;
+          map.set(normKey, Object.assign({}, cur, {
+            name: keepMeta.name || cur.name,
+            email: cur.email || item.email || "",
+            deviceId: keepMeta.deviceId || cur.deviceId || item.deviceId || "",
+            points: totalPts,
+            scoreTen: totalPts,
+            streak: Math.max(Number(cur.streak) || 0, Number(item.streak) || 0),
+            attempts: Math.max(Number(cur.attempts) || 0, Number(item.attempts) || 0),
+            studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(item.studySeconds) || 0),
+            rankLabel: (typeof getRankInfo === "function") ? getRankInfo(totalPts).label : (keepMeta.rankLabel || cur.rankLabel),
+            ts: Math.max(Number(cur.ts) || 0, Number(item.ts) || 0),
+            _mergedCount: (cur._mergedCount || 1) + 1
+          }));
+        }
+      });
+      return Array.from(map.values());
+    }
+
     async function fetchLeaderboardEntries() {
       try {
-        const res = await fetch(DEFAULT_ONLINE_LB_URL, { method: "GET" });
+        const res = await fetch(`${DEFAULT_ONLINE_LB_URL}?_t=${Date.now()}`, { method: "GET", cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         let arr = [];
@@ -7427,9 +7485,9 @@ ${examText}`;
         else if (data && typeof data === "object") {
           arr = Object.values(data).filter((x) => x && typeof x === "object" && x.name);
         }
-        return { mode: "online", entries: arr };
+        return { mode: "online", entries: mergeDuplicateEntriesByName(arr) };
       } catch (err) {
-        return { mode: "fallback", entries: loadLocalLeaderboard(), error: err.message };
+        return { mode: "fallback", entries: mergeDuplicateEntriesByName(loadLocalLeaderboard()), error: err.message };
       }
     }
 
