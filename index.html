@@ -6118,13 +6118,13 @@ ${examText}`;
         btnLabel.textContent = currentUser.name;
         dot.classList.add("online");
         ownerLabel.textContent = `${currentUser.name} · ${deviceId}`;
-        logoutBtn.style.display = "inline-flex";
+        if (logoutBtn) logoutBtn.style.display = "inline-flex";
         nameInput.value = currentUser.name;
       } else {
         btnLabel.textContent = "Đăng nhập";
         dot.classList.remove("online");
         ownerLabel.textContent = `Khách · ${deviceId}`;
-        logoutBtn.style.display = "none";
+        if (logoutBtn) logoutBtn.style.display = "none";
       }
     }
 
