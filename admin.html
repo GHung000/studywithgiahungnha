@@ -1293,7 +1293,8 @@
           const cur = map.get(nk);
           const curPts = getPts(cur);
           const totalPts = curPts + pts;
-          const keep = (r.email && !cur.email) || pts > curPts ? r : cur;
+          const rIsNewer = (Number(r.ts) || 0) >= (Number(cur.ts) || 0);
+          const keep = (r.email && !cur.email) || rIsNewer ? r : cur;
           map.set(nk, Object.assign({}, cur, {
             _key: keep._key,
             name: keep.name || cur.name,
@@ -1302,7 +1303,7 @@
             points: totalPts,
             scoreTen: totalPts,
             rankLabel: getRank(totalPts).label,
-            streak: ((Number(r.ts) || 0) >= (Number(cur.ts) || 0)) ? (Number(r.streak) || 0) : (Number(cur.streak) || 0),
+            streak: rIsNewer ? (Number(r.streak) || 0) : (Number(cur.streak) || 0),
             attempts: Math.max(Number(cur.attempts) || 0, Number(r.attempts) || 0),
             studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(r.studySeconds) || 0),
             ts: Math.max(Number(cur.ts) || 0, Number(r.ts) || 0),
