@@ -3358,30 +3358,30 @@
     body.view-mobile .lb-stat-card { padding: 8px 10px !important; }
     body.view-mobile .lb-stat-card strong { font-size: 1.02rem !important; }
 
-    .swg-inline-explain {
-      font-size: 0.8rem;
-      line-height: 1.42;
+    .ocr-status-box {
+      display: none;
+      margin: 8px 0 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink, #1c1917);
+      background: #fefce8;
+      font-size: 0.82rem;
       color: var(--ink, #1c1917);
-      font-weight: 400;
-      text-align: left;
-      margin: 0;
     }
-    .swg-inline-explain-tag {
-      font-weight: 700;
-      margin-right: 4px;
+    .ocr-status-box.show { display: block; }
+    .ocr-progress-track {
+      margin-top: 6px;
+      height: 7px;
+      border-radius: 999px;
+      border: 1px solid var(--ink, #1c1917);
+      background: #fff;
+      overflow: hidden;
     }
-    .swg-inline-explain-tag.is-ok { color: var(--ok, #166534); }
-    .swg-inline-explain-tag.is-bad { color: var(--bad, #991b1b); }
-    .swg-inline-explain-hint {
-      display: block;
-      margin-top: 3px;
-      font-size: 0.72rem;
-      color: var(--ink-muted, #57534e);
-      font-style: italic;
-    }
-    .tf-explain .swg-inline-explain {
-      font-size: 0.76rem;
-      line-height: 1.38;
+    .ocr-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #16a34a;
+      transition: width 0.2s ease;
     }
   </style>
 </head>
@@ -3882,9 +3882,15 @@
             <div class="field-label-row">
               <span class="field-label">Nội dung đề thi (có thể chỉnh sửa trực tiếp)</span>
               <div class="mini-btn-row">
+                <input type="file" id="ocrImageInput" accept="image/*" multiple style="display:none;" />
+                <button type="button" class="mini-btn" id="ocrImageBtn" title="Chọn 1 hoặc nhiều ảnh để chuyển thành văn bản">📷 Đọc chữ từ ảnh</button>
                 <button type="button" class="mini-btn" id="togglePromptBtn">Xem Prompt 8 bước</button>
                 <button type="button" class="mini-btn" id="clearExamBtn">Xóa nội dung</button>
               </div>
+            </div>
+            <div class="ocr-status-box" id="ocrStatusBox">
+              <div id="ocrStatusText">Sẵn sàng nhận diện văn bản từ ảnh (tiếng Việt + tiếng Anh, không cần API key).</div>
+              <div class="ocr-progress-track"><div class="ocr-progress-fill" id="ocrProgressFill"></div></div>
             </div>
             <textarea
               class="studio-textarea"
@@ -5180,15 +5186,12 @@
       });
 
       if (alreadyAnswered) {
-        const _ansTxt = (item.options && item.answer >= 0 && item.options[item.answer] !== undefined) ? String(item.options[item.answer]) : "";
-        const _isQOk = (userChoice === item.answer);
-        const _expHtml = (typeof swgBuildExplainHtml === "function")
-          ? swgBuildExplainHtml({ question: item.question || "", correctText: _ansTxt, correctLabel: keys[item.answer] || "", isCorrect: _isQOk, explicitExplain: item.explanation || item.explain || "" })
-          : escapeHtml(item.explanation || "");
         if (item.answer < 0) {
-          feedbackEl.innerHTML = `<span class="swg-inline-explain">Đã ghi nhận đáp án ${keys[userChoice] || ""}. Câu này chưa có đáp án chuẩn — chỉnh ở tab 04.</span>`;
+          feedbackEl.innerHTML = `<strong>Đã ghi nhận đáp án ${keys[userChoice] || ""}.</strong> Câu này chưa có đáp án chuẩn — bạn có thể chỉnh ở tab 04.`;
+        } else if (userChoice === item.answer) {
+          feedbackEl.innerHTML = `<strong>✓ Chính xác!</strong> Đáp án đúng là <strong>${keys[item.answer]}</strong>.`;
         } else {
-          feedbackEl.innerHTML = _expHtml;
+          feedbackEl.innerHTML = `<strong>✗ Chưa đúng.</strong> Đáp án đúng là <strong>${keys[item.answer]}</strong>.`;
         }
         feedbackEl.classList.add("show");
       }
@@ -5294,7 +5297,8 @@
             <button type="button" class="tf-choice ${falseBtnCls}" data-id="${item.id}" data-val="false">SAI</button>
           </div>
           <div class="tf-explain ${isChecked ? "show" : ""}">
-            ${!hasKey ? `<span class="swg-inline-explain">• Chưa có đáp án chuẩn — chọn ở tab 04.</span>` : ((isChecked && typeof swgBuildExplainHtml === "function") ? swgBuildExplainHtml({ question: (grp.stem || "") + " " + (item.statement || ""), correctText: item.statement || "", correctLabel: item.answer ? "ĐÚNG" : "SAI", isCorrect, explicitExplain: item.explain || item.explanation || "", compact: true }) : "")}
+            <strong>${!hasKey ? "• Chưa có đáp án chuẩn:" : (isCorrect ? "✓ Trả lời đúng:" : "✗ Cần lưu ý:")}</strong>
+            ${!hasKey ? "Bạn có thể chọn đáp án đúng cho ý này ở tab 04." : `Đáp án đúng là <strong>${item.answer ? "ĐÚNG" : "SAI"}</strong>.`}
           </div>
         `;
 
@@ -5786,7 +5790,6 @@ ${examText}`;
     // Parse Vietnamese exam text into MCQ (4 options A-D) & True/False (a-d)
     // Handles inline "Câu 13 Sự kiện..." (no colon/newline required) and strips boilerplate
     function parseExamTextToQuestions(rawText) {
-      if (typeof _swgCacheSourceText === "function") _swgCacheSourceText(rawText);
       let text = cleanExamBoilerplate(rawText);
       if (!text) return { mcqs: [], tfs: [] };
 
@@ -6864,15 +6867,12 @@ ${examText}`;
       });
 
       if (done && !examHideFeedback) {
-        const _fAnsTxt = (item.options && item.answer >= 0 && item.options[item.answer] !== undefined) ? String(item.options[item.answer]) : "";
-        const _isFOk = (chosen === item.answer);
-        const _fExpHtml = (typeof swgBuildExplainHtml === "function")
-          ? swgBuildExplainHtml({ question: item.question || "", correctText: _fAnsTxt, correctLabel: keys[item.answer] || "", isCorrect: _isFOk, explicitExplain: item.explanation || item.explain || "" })
-          : escapeHtml(item.explanation || "");
         if (item.answer < 0) {
-          fbEl.innerHTML = `<span class="swg-inline-explain">Đã chọn ${keys[chosen]}. Câu này chưa có đáp án chuẩn.</span>`;
+          fbEl.innerHTML = `<strong>Đã chọn ${keys[chosen]}.</strong> Câu này chưa có đáp án chuẩn.`;
+        } else if (chosen === item.answer) {
+          fbEl.innerHTML = `<strong style="color:var(--ok);">✓ Chính xác!</strong> Đáp án đúng là <strong>${keys[item.answer]}</strong>.`;
         } else {
-          fbEl.innerHTML = _fExpHtml;
+          fbEl.innerHTML = `<strong style="color:var(--bad);">✗ Chưa đúng!</strong> Đáp án đúng là <strong>${keys[item.answer]}</strong>.`;
         }
         fbEl.classList.add("show");
       }
@@ -6946,7 +6946,10 @@ ${examText}`;
             <button type="button" class="tf-choice ${fCls}" data-fid="${item.id}" data-fval="false">SAI</button>
           </div>
           <div class="tf-explain ${isChecked ? "show" : ""}">
-            ${!hasKey ? `<span class="swg-inline-explain">• Chưa có đáp án chuẩn.</span>` : ((isChecked && typeof swgBuildExplainHtml === "function") ? swgBuildExplainHtml({ question: (grp.stem || "") + " " + (item.statement || ""), correctText: item.statement || "", correctLabel: item.answer ? "ĐÚNG" : "SAI", isCorrect, explicitExplain: item.explain || item.explanation || "", compact: true }) : "")}
+            <strong style="color:${!hasKey ? "inherit" : (isCorrect ? "var(--ok)" : "var(--bad)")};">
+              ${!hasKey ? "• Chưa có đáp án chuẩn" : (isCorrect ? "✓ Đúng!" : "✗ Sai!")}
+            </strong>
+            ${hasKey ? `Đáp án chuẩn: <strong>${item.answer ? "ĐÚNG" : "SAI"}</strong>.` : ""}
           </div>
         `;
 
@@ -10700,203 +10703,102 @@ Yêu cầu:
 
 
     // ============================================================
-    // OFFLINE AUTO-EXPLANATION ENGINE (NO API KEY NEEDED)
-    // Generates explanations from uploaded PDF/DOCX/TXT/notes/set text
+    // IMAGE -> TEXT OCR (Tesseract.js v5, vie+eng, NO API KEY)
     // ============================================================
-    const SWG_SOURCE_CACHE_KEY = "swg_last_source_text_v1";
-    const _SWG_STOPWORDS = new Set([
-      "la","cua","va","cac","nhung","trong","duoc","khong","nao","sau","day","theo","ve",
-      "mot","co","cho","voi","tu","de","khi","da","nay","kia","hay","chon","cau","dung",
-      "sai","nhieu","nhat","it","hon","bang","neu","thi","ma","boi","den","ra","vao","tai",
-      "nhu","gi","sao","ai","dau","bao","nhan","dinh","phat","bieu","phuong","an","dap",
-      "biet","the","can","phai","nen","hoac","cung","con","se","dang","vua","moi","chi",
-      "tat","ca","nguoi","su","viec","linh","vuc","qua","trinh","noi","dung","doan","lieu",
-      "bang","hinh","duoi","tren","ngoai","tru","chinh","xac","khai","niem","dieu"
-    ]);
-
-    function _swgStripVi(str) {
-      return String(str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/đ/g, "d")
-        .replace(/Đ/g, "D")
-        .toLowerCase();
-    }
-
-    function _swgTokenize(str) {
-      const clean = _swgStripVi(str).replace(/[^a-z0-9\s]+/g, " ");
-      const raw = clean.split(/\s+/).filter((t) => t.length >= 2 && !_SWG_STOPWORDS.has(t));
-      const nums = (String(str || "").match(/\d{1,4}(?:[.,]\d+)?/g) || []).filter((n) => n.length >= 2);
-      return { tokens: Array.from(new Set(raw)), nums: Array.from(new Set(nums)) };
-    }
-
-    function _swgCacheSourceText(text) {
-      const t = String(text || "").trim();
-      if (t.length < 30) return;
-      try {
-        localStorage.setItem(SWG_SOURCE_CACHE_KEY, t.slice(0, 60000));
-      } catch (e) {}
-    }
-
-    function _swgCollectSourceText() {
-      const parts = [];
-      const ed = document.getElementById("examEditor");
-      if (ed && ed.value && ed.value.trim()) {
-        parts.push(ed.value.trim());
+    let _swgOcrBusy = false;
+    function _swgLoadTesseract() {
+      if (window.Tesseract && typeof window.Tesseract.recognize === "function") {
+        return Promise.resolve(window.Tesseract);
       }
-      try {
-        const cached = localStorage.getItem(SWG_SOURCE_CACHE_KEY) || "";
-        if (cached && (!parts.length || !parts[0].includes(cached.slice(0, 80)))) {
-          parts.push(cached);
-        }
-      } catch (e) {}
-      try {
-        if (typeof loadCurrentFlashcards === "function") {
-          const fcs = loadCurrentFlashcards() || [];
-          if (fcs.length) {
-            parts.push(fcs.map((c) => `${c.front || c.term || ""}: ${c.back || c.definition || ""}`).join("\n"));
-          }
-        }
-      } catch (e) {}
-      try {
-        if (typeof getCurrentTheoryList === "function") {
-          const th = getCurrentTheoryList() || [];
-          if (th.length) {
-            parts.push(th.map((t) => `${t.title || ""}: ${t.summary || ""} ${t.formula || ""}`).join("\n"));
-          }
-        }
-      } catch (e) {}
-      return parts.join("\n\n").trim();
-    }
-
-    function _swgSplitSentences(raw) {
-      const lines = String(raw || "")
-        .replace(/\r\n/g, "\n")
-        .split(/\n+/)
-        .map((l) => l.trim())
-        .filter((l) => l.length >= 16 && l.length <= 500);
-      const out = [];
-      lines.forEach((line) => {
-        if (/^(\*?\s*[A-D]\s*[.)\]]\s+)/i.test(line)) return;
-        if (/^Đáp án\s*[:.]/i.test(line) && line.length < 40) return;
-        if (/^(Phần\s+[IVX0-9]+|MÃ ĐỀ|SỞ GD|TRƯỜNG THPT|HỌ VÀ TÊN|THỜI GIAN LÀM BÀI)/i.test(line)) return;
-        if (line.length > 210) {
-          line.split(/(?<=[.!?])\s+/).forEach((s) => {
-            const st = s.trim();
-            if (st.length >= 16 && st.length <= 360) out.push(st);
-          });
-        } else {
-          out.push(line);
-        }
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        s.onload = () => (window.Tesseract ? resolve(window.Tesseract) : reject(new Error("Không nạp được thư viện OCR.")));
+        s.onerror = () => reject(new Error("Không tải được Tesseract.js (kiểm tra kết nối mạng)."));
+        document.head.appendChild(s);
       });
-      return out;
     }
 
-    function _swgFindBestEvidence(questionText, answerText) {
-      const fullSource = _swgCollectSourceText();
-      if (!fullSource || fullSource.length < 20) return null;
-
-      const qTok = _swgTokenize(questionText);
-      const aTok = _swgTokenize(answerText);
-      if (!qTok.tokens.length && !aTok.tokens.length && !qTok.nums.length && !aTok.nums.length) return null;
-
-      const qNorm = _swgStripVi(questionText).replace(/\s+/g, " ").trim();
-      const aNorm = _swgStripVi(answerText).replace(/\s+/g, " ").trim();
-      const cueRe = /(giai thich|huong dan|loi giai|chu thich|vi |do |nen |boi |la |gom |nghia la|tuc la|dac trung|nguyen nhan|ket qua|cong thuc|dinh nghia|y nghia|vai tro)/;
-
-      const sents = _swgSplitSentences(fullSource);
-      const scored = [];
-      const seen = new Set();
-
-      for (const s of sents) {
-        const sNorm = _swgStripVi(s).replace(/\s+/g, " ").trim();
-        if (seen.has(sNorm)) continue;
-        if (qNorm.length > 15 && sNorm === qNorm) continue;
-        if (qNorm.length > 25 && sNorm.includes(qNorm) && sNorm.length < qNorm.length + 18) continue;
-        if (aNorm.length > 10 && sNorm === aNorm) continue;
-        seen.add(sNorm);
-
-        let score = 0;
-        const sTok = _swgTokenize(s);
-        const sSet = new Set(sTok.tokens);
-        const sNums = new Set(sTok.nums);
-
-        let aHits = 0;
-        for (const t of aTok.tokens) {
-          if (sSet.has(t)) { score += 2.6; aHits++; }
-        }
-        let qHits = 0;
-        for (const t of qTok.tokens) {
-          if (sSet.has(t)) { score += 1.25; qHits++; }
-        }
-        for (const n of aTok.nums) {
-          if (sNums.has(n)) { score += 3.5; aHits++; }
-        }
-        for (const n of qTok.nums) {
-          if (sNums.has(n)) { score += 2.0; qHits++; }
-        }
-        if (/^(giải thích|hướng dẫn|lời giải|chú thích)\s*[:\-]/i.test(s)) {
-          score += 3.2;
-        } else if (cueRe.test(sNorm)) {
-          score += 0.8;
-        }
-        if (aNorm.length >= 6 && sNorm.includes(aNorm)) score += 4.5;
-
-        if ((aHits >= 1 && qHits >= 1) || (aHits >= 2) || (qHits >= 3) || (score >= 4.2)) {
-          scored.push({ s, score, sNorm });
-        }
+    async function _swgRunOcrFiles(files) {
+      const list = Array.from(files || []).filter((f) => f && f.type && f.type.startsWith("image/"));
+      if (!list.length) {
+        if (typeof showToast === "function") showToast("Hãy chọn ít nhất 1 file ảnh (PNG/JPG/WebP).");
+        return;
       }
-
-      if (!scored.length) return null;
-      scored.sort((a, b) => b.score - a.score);
-
-      const picked = [];
-      for (const cand of scored) {
-        if (picked.length >= 2) break;
-        if (cand.score < 2.8 && picked.length >= 1) break;
-        const dup = picked.some((p) => p.sNorm.includes(cand.sNorm.slice(0, 40)) || cand.sNorm.includes(p.sNorm.slice(0, 40)));
-        if (!dup) picked.push(cand);
+      if (_swgOcrBusy) {
+        if (typeof showToast === "function") showToast("Đang đọc ảnh, vui lòng đợi xong nhé!");
+        return;
       }
+      _swgOcrBusy = true;
+      const box = document.getElementById("ocrStatusBox");
+      const txt = document.getElementById("ocrStatusText");
+      const bar = document.getElementById("ocrProgressFill");
+      const btn = document.getElementById("ocrImageBtn");
+      const ed = document.getElementById("examEditor");
+      if (box) box.classList.add("show");
+      if (btn) btn.disabled = true;
+      if (bar) bar.style.width = "5%";
+      if (txt) txt.textContent = "Đang nạp bộ đọc chữ tiếng Việt (chỉ lần đầu mất vài giây)...";
 
-      let combined = picked.map((p) => p.s).join(" ");
-      if (combined.length > 340) combined = combined.slice(0, 337).trim() + "...";
-      return combined;
+      try {
+        const Tesseract = await _swgLoadTesseract();
+        const results = [];
+        for (let i = 0; i < list.length; i++) {
+          const f = list[i];
+          if (txt) txt.textContent = `Đang đọc ảnh ${i + 1}/${list.length}: ${f.name || "ảnh dán"}...`;
+          const res = await Tesseract.recognize(f, "vie+eng", {
+            logger: (m) => {
+              if (!m || !bar || !txt) return;
+              if (m.status === "recognizing text" && typeof m.progress === "number") {
+                const overall = Math.round(((i + m.progress) / list.length) * 100);
+                bar.style.width = Math.max(8, overall) + "%";
+                txt.textContent = `Đang đọc ảnh ${i + 1}/${list.length}... ${Math.round(m.progress * 100)}%`;
+              }
+            }
+          });
+          const outText = String(res && res.data && res.data.text || "").trim();
+          if (outText) results.push(outText);
+        }
+        if (!results.length) {
+          if (bar) bar.style.width = "0%";
+          if (txt) txt.textContent = "⚠ Không nhận diện được chữ nào trong ảnh. Hãy thử ảnh rõ nét hơn.";
+          if (typeof showToast === "function") showToast("Không tìm thấy chữ trong ảnh.");
+        } else {
+          const combined = results.join("\n\n");
+          if (ed) {
+            const cur = ed.value.trim();
+            ed.value = cur ? `${cur}\n\n${combined}` : combined;
+            ed.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          if (bar) bar.style.width = "100%";
+          if (txt) txt.textContent = `✓ Đã chuyển ${results.length}/${list.length} ảnh thành văn bản và chèn vào ô nội dung bên dưới!`;
+          if (typeof showToast === "function") showToast(`✓ Đã đọc chữ từ ${results.length} ảnh!`);
+        }
+      } catch (err) {
+        if (bar) bar.style.width = "0%";
+        if (txt) txt.textContent = `✗ Lỗi OCR: ${(err && err.message) || err}`;
+        if (typeof showToast === "function") showToast("Không đọc được chữ từ ảnh — kiểm tra mạng rồi thử lại.");
+      } finally {
+        _swgOcrBusy = false;
+        if (btn) btn.disabled = false;
+      }
     }
 
-    function swgBuildExplainHtml(opts) {
-      const {
-        question = "",
-        correctText = "",
-        correctLabel = "",
-        isCorrect = true,
-        explicitExplain = "",
-        compact = false
-      } = opts || {};
-
-      const tagCls = isCorrect ? "is-ok" : "is-bad";
-      const tagText = isCorrect
-        ? "Giải thích:"
-        : (correctLabel ? `Giải thích (Đáp án đúng: ${escapeHtml(correctLabel)}):` : "Giải thích:");
-
-      const expClean = String(explicitExplain || "").trim();
-      if (expClean) {
-        return `<span class="swg-inline-explain"><span class="swg-inline-explain-tag ${tagCls}">${tagText}</span>${escapeHtml(expClean)}</span>`;
+    document.getElementById("ocrImageBtn")?.addEventListener("click", () => {
+      document.getElementById("ocrImageInput")?.click();
+    });
+    document.getElementById("ocrImageInput")?.addEventListener("change", (e) => {
+      const files = e.target.files;
+      if (files && files.length) _swgRunOcrFiles(files);
+      e.target.value = "";
+    });
+    document.getElementById("examEditor")?.addEventListener("paste", (e) => {
+      const items = (e.clipboardData && e.clipboardData.items) ? Array.from(e.clipboardData.items) : [];
+      const imgFiles = items.filter((it) => it.kind === "file" && it.type.startsWith("image/")).map((it) => it.getAsFile()).filter(Boolean);
+      if (imgFiles.length) {
+        e.preventDefault();
+        _swgRunOcrFiles(imgFiles);
       }
-
-      const evidence = _swgFindBestEvidence(question, correctText);
-      if (evidence) {
-        return `<span class="swg-inline-explain"><span class="swg-inline-explain-tag ${tagCls}">${tagText}</span>${escapeHtml(evidence)}</span>`;
-      }
-
-      const ansHint = correctText ? `Đáp án/ý chuẩn là "${escapeHtml(correctText)}".` : "Đối chiếu lại nội dung bài học để ghi nhớ ý này.";
-      if (compact) {
-        return `<span class="swg-inline-explain"><span class="swg-inline-explain-tag ${tagCls}">${tagText}</span>${ansHint}</span>`;
-      }
-      return `<span class="swg-inline-explain"><span class="swg-inline-explain-tag ${tagCls}">${tagText}</span>${ansHint}<span class="swg-inline-explain-hint">Tải file PDF/Word/TXT hoặc dán tài liệu ở tab Nhập đề để tự trích dẫn giải thích chi tiết (không cần API key).</span></span>`;
-    }
-
-    document.getElementById("examEditor")?.addEventListener("input", (e) => {
-      _swgCacheSourceText(e.target.value);
     });
 
 </script>
