@@ -145,6 +145,124 @@
       .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .grid-2, .grid-3 { grid-template-columns: 1fr; }
     }
+
+    /* === ADMIN VIEW MODE TOGGLE & MOBILE POLISH === */
+    body.adm-mobile {
+      overflow-x: hidden;
+      padding: 10px 8px 40px !important;
+    }
+    body.adm-mobile .app-wrap { max-width: 100% !important; padding: 0 !important; }
+    body.adm-mobile .topbar {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+      padding: 12px !important;
+    }
+    body.adm-mobile .brand { flex-wrap: wrap !important; gap: 6px !important; font-size: 0.92rem !important; }
+    body.adm-mobile .topbar .row-actions {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      gap: 6px !important;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    body.adm-mobile .topbar .row-actions::-webkit-scrollbar { display: none; }
+    body.adm-mobile .topbar .row-actions > * {
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+      min-height: 36px;
+    }
+    body.adm-mobile .tabs {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      gap: 6px !important;
+      padding: 4px 2px 10px !important;
+      scrollbar-width: none;
+    }
+    body.adm-mobile .tabs::-webkit-scrollbar { display: none; }
+    body.adm-mobile .tab-btn {
+      flex: 0 0 auto !important;
+      white-space: nowrap !important;
+      padding: 8px 12px !important;
+      font-size: 0.8rem !important;
+      min-height: 36px;
+    }
+    body.adm-mobile .panel { padding: 14px 12px !important; }
+    body.adm-mobile .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    body.adm-mobile .grid-2,
+    body.adm-mobile .grid-3,
+    body.adm-mobile .form-grid { grid-template-columns: 1fr !important; }
+    body.adm-mobile .table-wrap {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+    }
+    body.adm-mobile table { min-width: 560px; }
+    body.adm-mobile .input,
+    body.adm-mobile select,
+    body.adm-mobile textarea { font-size: 16px !important; }
+    body.adm-mobile .modal-card {
+      width: calc(100vw - 20px) !important;
+      max-height: 88vh !important;
+      overflow-y: auto !important;
+      padding: 16px !important;
+    }
+
+    @media (max-width: 860px) {
+      body:not(.adm-desktop) {
+        overflow-x: hidden;
+        padding: 10px 8px 40px !important;
+      }
+      body:not(.adm-desktop) .topbar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px !important;
+      }
+      body:not(.adm-desktop) .brand { flex-wrap: wrap !important; gap: 6px !important; }
+      body:not(.adm-desktop) .topbar .row-actions {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        scrollbar-width: none;
+      }
+      body:not(.adm-desktop) .topbar .row-actions::-webkit-scrollbar { display: none; }
+      body:not(.adm-desktop) .topbar .row-actions > * {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        min-height: 36px;
+      }
+      body:not(.adm-desktop) .tabs {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        padding: 4px 2px 10px !important;
+        scrollbar-width: none;
+      }
+      body:not(.adm-desktop) .tabs::-webkit-scrollbar { display: none; }
+      body:not(.adm-desktop) .tab-btn {
+        flex: 0 0 auto !important;
+        white-space: nowrap !important;
+        padding: 8px 12px !important;
+        font-size: 0.8rem !important;
+        min-height: 36px;
+      }
+      body:not(.adm-desktop) .table-wrap {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      body:not(.adm-desktop) table { min-width: 560px; }
+      body:not(.adm-desktop) .input,
+      body:not(.adm-desktop) select,
+      body:not(.adm-desktop) textarea { font-size: 16px !important; }
+    }
+
   </style>
 </head>
 <body>
@@ -180,6 +298,7 @@
       </div>
       <div class="row-actions">
         <a href="index.html" class="btn btn-sm">↗ Trang học sinh</a>
+        <button type="button" class="btn btn-sm" id="admViewModeBtn" title="Chuyển chế độ Điện thoại / Máy tính">📱 ĐT</button>
         <button type="button" class="btn btn-sm" id="syncAllBtn">⟳ Đồng bộ lại</button>
         <button type="button" class="btn btn-sm" id="logoutBtn">Đăng xuất</button>
       </div>
@@ -610,6 +729,7 @@
     let activeAdminHash = DEFAULT_ADMIN_HASH;
     let lbRows = [];
     let sharedSets = {};
+    let settingsMap = {};
     let schedulesMap = {};
     let bannedMap = {};
     let auditLogs = [];
@@ -766,6 +886,7 @@
           ? Object.entries(lb).filter(([, v]) => v && typeof v === "object").map(([k, v]) => Object.assign({ _key: k }, v))
           : [];
         sharedSets = sets && typeof sets === "object" ? sets : {};
+        settingsMap = set && typeof set === "object" ? set : {};
         schedulesMap = sch && typeof sch === "object" ? sch : {};
         bannedMap = ban && typeof ban === "object" ? ban : {};
         hofMap = hof && typeof hof === "object" ? hof : {};
@@ -810,7 +931,8 @@
         badge.textContent = "● Đã kết nối Firebase";
         badge.style.color = "var(--ok)";
       } catch (e) {
-        badge.textContent = "● Lỗi kết nối Rules";
+        console.error("syncAll error:", e);
+        badge.textContent = "● Lỗi đồng bộ (" + ((e && e.message) ? String(e.message).slice(0, 28) : "Rules/Mạng") + ")";
         badge.style.color = "var(--bad)";
       }
     }
@@ -1543,7 +1665,8 @@
         adminPasswordHash: activeAdminHash,
         updatedAt: Date.now()
       };
-      await fetch(`${FB_ROOT}/settings.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      await fetch(`${FB_ROOT}/settings.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      settingsMap = Object.assign({}, settingsMap, payload);
       await addAuditLog("Lưu cài đặt", `Khóa BXH: ${payload.leaderboardLocked}, Điểm/câu: ${payload.pointPerCorrect}`);
       showToast("Đã lưu cài đặt!");
     });
@@ -1578,6 +1701,45 @@
     document.getElementById("copyReportQuickBtn").addEventListener("click", () => { buildClassReport(); navigator.clipboard.writeText(document.getElementById("classReportBox").value); showToast("Đã copy báo cáo lớp!"); });
 
     if (sessionStorage.getItem(SESSION_KEY) === "1") openApp();
+
+    // Admin View Mode Toggle (Điện thoại / Máy tính)
+    (function initAdminViewMode() {
+      const KEY = "swg_admin_view_mode_v1";
+      const btn = document.getElementById("admViewModeBtn");
+      const vpMeta = document.querySelector('meta[name="viewport"]');
+      if (!btn) return;
+
+      function getMode() {
+        try {
+          const s = localStorage.getItem(KEY);
+          if (s === "mobile" || s === "desktop") return s;
+        } catch (e) {}
+        return window.innerWidth <= 860 ? "mobile" : "desktop";
+      }
+
+      function applyMode(mode) {
+        const isMob = mode === "mobile";
+        document.body.classList.toggle("adm-mobile", isMob);
+        document.body.classList.toggle("adm-desktop", !isMob);
+        if (vpMeta) {
+          vpMeta.setAttribute("content", isMob ? "width=device-width, initial-scale=1.0" : "width=1180");
+        }
+        btn.textContent = isMob ? "📱 ĐT" : "🖥 MT";
+      }
+
+      let cur = getMode();
+      applyMode(cur);
+
+      btn.addEventListener("click", () => {
+        cur = cur === "mobile" ? "desktop" : "mobile";
+        try { localStorage.setItem(KEY, cur); } catch (e) {}
+        applyMode(cur);
+        if (typeof showToast === "function") {
+          showToast(cur === "mobile" ? "Đã chuyển sang chế độ Điện thoại." : "Đã chuyển sang chế độ Máy tính.");
+        }
+      });
+    })();
+
   </script>
 </body>
 </html>
