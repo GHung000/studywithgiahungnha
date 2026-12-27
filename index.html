@@ -7501,7 +7501,9 @@ ${examText}`;
       const next = saveTotalPoints(loadTotalPoints() + d);
       if (d > 0) updateStudyStreak();
       showToast(`${d > 0 ? "+" : ""}${d} điểm${reason ? " · " + reason : ""} (Tổng: ${next} điểm)`);
-      syncLeaderboardProfile(activeStudySetName || "Tự học", true);
+      syncLeaderboardProfile(activeStudySetName || "Tự học", true, true).then(() => {
+        if (typeof renderLeaderboard === "function") renderLeaderboard();
+      }).catch(() => {});
       renderLeaderboard();
       return next;
     }
@@ -7576,7 +7578,7 @@ ${examText}`;
       } catch (e) { return 0; }
     }
 
-    async function syncLeaderboardProfile(setName, forceRegister = false) {
+    async function syncLeaderboardProfile(setName, forceRegister = false, preferLocalPts = false) {
       const key = getUserIdentityKey();
       if (key === "guest") return;
       const nameVal = getDisplayName();
@@ -7599,7 +7601,9 @@ ${examText}`;
       } catch (e) {}
 
       const localPts = loadTotalPoints();
-      const pts = (remotePts !== null && (remotePts < 0 || remotePts > localPts)) ? remotePts : localPts;
+      const pts = preferLocalPts
+        ? localPts
+        : ((remotePts !== null && (remotePts < 0 || remotePts > localPts)) ? remotePts : localPts);
       if (pts !== localPts) saveTotalPoints(pts);
       if (remoteStreak !== null && remoteStreak < 0) {
         try {
@@ -10042,6 +10046,10 @@ Yêu cầu:
         }
         if (maxUses > 0 && used >= maxUses) { showMsg("Mã Giftcode đã hết lượt sử dụng.", false); return; }
         if (pts === 0) { showMsg("Mã Giftcode không hợp lệ.", false); return; }
+        if (pts > 0 && typeof isSeasonPointsLocked === "function" && isSeasonPointsLocked()) {
+          showMsg("🔒 Mùa giải đã kết thúc / chưa bắt đầu — chưa thể nhận điểm Giftcode.", false);
+          return;
+        }
 
         usedList.push(code);
         try { localStorage.setItem(usedKey, JSON.stringify(usedList)); } catch (e) {}
@@ -10053,9 +10061,15 @@ Yêu cầu:
             method: "PUT", headers: { "Content-Type": "application/json" }, body: "true"
           }).catch(() => {})
         ]);
-        addPoints(pts, `Giftcode ${code}`);
+        const newTotal = saveTotalPoints(loadTotalPoints() + Math.round(pts));
+        if (pts > 0 && typeof updateStudyStreak === "function") updateStudyStreak();
+        showToast(`${pts > 0 ? "+" : ""}${pts} điểm · Giftcode ${code} (Tổng: ${newTotal} điểm)`);
+        if (typeof syncLeaderboardProfile === "function") {
+          await syncLeaderboardProfile(activeStudySetName || "Tự học", true, true);
+        }
+        if (typeof renderLeaderboard === "function") await renderLeaderboard();
         inp.value = "";
-        showMsg(`✓ Áp dụng thành công ${pts > 0 ? "+" : ""}${pts} điểm từ mã ${code}!`, true);
+        showMsg(`✓ Áp dụng thành công ${pts > 0 ? "+" : ""}${pts} điểm từ mã ${code}! (Tổng: ${newTotal} điểm)`, true);
         const ptsEl = document.getElementById("accInfoPoints");
         if (ptsEl) ptsEl.textContent = `${loadTotalPoints()} điểm`;
       } catch (err) {
