@@ -504,6 +504,7 @@
             <label for="medalTypeSelect">Loại mở khóa</label>
             <select class="input" id="medalTypeSelect">
               <option value="manual">Admin trao tay</option>
+              <option value="points_and_streak">⭐ Điểm &amp; Streak (đạt cả 2 mốc)</option>
               <option value="points">Điểm ≥ mốc</option>
               <option value="streak">Chuỗi ≥ mốc</option>
               <option value="top_points">🏆 Điểm cao nhất (tự chuyển chủ)</option>
@@ -511,13 +512,17 @@
               <option value="top_study_time">⏱ Chăm chỉ nhất / Giờ học cao nhất</option>
               <option value="top3_points">🥇 Top 3 dẫn đầu (tự cập nhật)</option>
               <option value="missed_days">🐢 Chuỗi âm (nghỉ ≥ X ngày)</option>
-              <option value="zero_streak">❄ Đứt chuỗi (0 ngày)</option>
+              <option value="zero_streak">❄ Đứt chuỗi (≤ 0 ngày)</option>
               <option value="lowest_points">⚠ Điểm thấp nhất (bét bảng)</option>
             </select>
           </div>
           <div>
-            <label for="medalThresholdInput">Mốc số (nếu tự mở)</label>
-            <input type="number" class="input" id="medalThresholdInput" min="0" value="0" />
+            <label for="medalPointsThresholdInput">Mốc điểm (0 = bỏ qua)</label>
+            <input type="number" class="input" id="medalPointsThresholdInput" value="0" placeholder="VD: 50 hoặc -10" />
+          </div>
+          <div>
+            <label for="medalStreakThresholdInput" id="medalStreakThresholdLabel">Mốc streak / ngày (0 = bỏ qua)</label>
+            <input type="number" class="input" id="medalStreakThresholdInput" value="0" placeholder="VD: 3 hoặc -3" />
           </div>
           <div>
             <label for="medalDescInput">Mô tả ngắn</label>
@@ -530,7 +535,7 @@
         </form>
         <div class="table-wrap" style="margin-top:12px;">
           <table>
-            <thead><tr><th>Icon</th><th>Tên huy chương</th><th>Loại</th><th>Mốc</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>Icon</th><th>Tên huy chương</th><th>Loại</th><th>Mốc (Điểm / Streak)</th><th>Mô tả</th><th>Thao tác</th></tr></thead>
             <tbody id="medalsListBody"></tbody>
           </table>
         </div>
@@ -566,11 +571,11 @@
             </div>
             <div>
               <label for="indPointsInput">Điểm tích lũy (∞)</label>
-              <input type="number" class="input" id="indPointsInput" min="0" />
+              <input type="number" class="input" id="indPointsInput" step="1" />
             </div>
             <div>
               <label for="indStreakInput">Chuỗi ngày (Streak)</label>
-              <input type="number" class="input" id="indStreakInput" min="0" />
+              <input type="number" class="input" id="indStreakInput" step="1" />
             </div>
             <div>
               <label for="indAttemptsInput">Tổng lượt nộp bài</label>
@@ -834,7 +839,7 @@
         </div>
         <div>
           <label for="gfPoints">Điểm thưởng</label>
-          <input type="number" class="input" id="gfPoints" min="1" value="20" required />
+          <input type="number" class="input" id="gfPoints" step="1" value="20" required />
         </div>
         <div>
           <label for="gfMaxUses">Giới hạn lượt dùng</label>
@@ -1067,11 +1072,11 @@
         <div class="field"><label for="editName">Tên học sinh</label><input type="text" class="input" id="editName" required /></div>
         <div class="field"><label for="editSetName">Tên bộ đề</label><input type="text" class="input" id="editSetName" /></div>
         <div class="grid-2">
-          <div class="field"><label for="editScoreTen">Điểm tích lũy (∞)</label><input type="number" step="1" min="0" class="input" id="editScoreTen" required /></div>
+          <div class="field"><label for="editScoreTen">Điểm tích lũy (∞)</label><input type="number" step="1" class="input" id="editScoreTen" required /></div>
           <div class="field"><label for="editElapsed">Thời gian (giây)</label><input type="number" step="1" min="0" class="input" id="editElapsed" value="0" /></div>
         </div>
         <div class="grid-2">
-          <div class="field"><label for="editStreak">Chuỗi ngày học</label><input type="number" step="1" min="0" class="input" id="editStreak" value="0" /></div>
+          <div class="field"><label for="editStreak">Chuỗi ngày học</label><input type="number" step="1" class="input" id="editStreak" value="0" /></div>
           <div class="field"><label for="editEmail">Gmail</label><input type="email" class="input" id="editEmail" /></div>
         </div>
         <div class="grid-2">
@@ -1297,7 +1302,7 @@
             points: totalPts,
             scoreTen: totalPts,
             rankLabel: getRank(totalPts).label,
-            streak: Math.max(Number(cur.streak) || 0, Number(r.streak) || 0),
+            streak: ((Number(r.ts) || 0) >= (Number(cur.ts) || 0)) ? (Number(r.streak) || 0) : (Number(cur.streak) || 0),
             attempts: Math.max(Number(cur.attempts) || 0, Number(r.attempts) || 0),
             studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(r.studySeconds) || 0),
             ts: Math.max(Number(cur.ts) || 0, Number(r.ts) || 0),
@@ -1369,11 +1374,20 @@
         globalChatMap = chat && typeof chat === "object" ? chat : {};
         customQuests = Array.isArray(qst) && qst.length ? qst : defaultQuests();
         customRanks = Array.isArray(rnk) && rnk.length ? rnk : defaultRanks();
-        const _med = await fbGet("medals").catch(() => ({}));
-        medalsMap = _med && typeof _med === "object" ? _med : {};
+        const _med = await fbGet("medals").catch(() => null);
+        if (_med !== null && typeof _med === "object") {
+          medalsMap = _med;
+          try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (e) {}
+        } else {
+          try {
+            const cachedMed = JSON.parse(localStorage.getItem("swg_admin_medals_v1") || "null");
+            if (cachedMed && typeof cachedMed === "object") medalsMap = cachedMed;
+          } catch (e) {}
+        }
         if (typeof renderClassGeneral === "function") renderClassGeneral();
         if (typeof renderMedalsTable === "function") renderMedalsTable();
         if (typeof renderIndStudentSelect === "function") renderIndStudentSelect();
+        if (typeof renderIndMedalsGrid === "function") renderIndMedalsGrid();
         if (typeof loadSeasonScheduleUI === "function") loadSeasonScheduleUI();
         auditLogs = logs && typeof logs === "object"
           ? Object.values(logs).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0))
@@ -1524,7 +1538,7 @@
         const key = btn.dataset.key, delta = Number(btn.dataset.delta);
         const row = lbRows.find((x) => x._key === key);
         if (!row) return;
-        const next = Math.max(0, getPts(row) + delta);
+        const next = getPts(row) + delta;
         const payload = Object.assign({}, row, { points: next, scoreTen: next, rankLabel: getRank(next).label, ts: Date.now() });
         delete payload._key;
         await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(key)}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -1566,7 +1580,7 @@
       const totalPts = getPts(keep) + getPts(drop);
       const merged = Object.assign({}, keep, {
         points: totalPts, scoreTen: totalPts,
-        streak: Math.max(Number(keep.streak) || 0, Number(drop.streak) || 0),
+        streak: ((Number(keep.ts) || 0) >= (Number(drop.ts) || 0)) ? (Number(keep.streak) || 0) : (Number(drop.streak) || 0),
         rankLabel: getRank(totalPts).label, ts: Date.now()
       });
       delete merged._key;
@@ -1595,13 +1609,13 @@
     document.getElementById("cancelScoreModalBtn").addEventListener("click", () => document.getElementById("scoreModal").classList.remove("open"));
     document.getElementById("scoreForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const pts = Math.max(0, Math.round(Number(document.getElementById("editScoreTen").value) || 0));
+      const pts = Math.round(Number(document.getElementById("editScoreTen").value) || 0);
       const payload = {
         name: document.getElementById("editName").value.trim(),
         setName: document.getElementById("editSetName").value.trim(),
         points: pts, scoreTen: pts, rankLabel: getRank(pts).label,
         elapsedSec: Math.max(0, Number(document.getElementById("editElapsed").value) || 0),
-        streak: Math.max(0, Number(document.getElementById("editStreak").value) || 0),
+        streak: Math.round(Number(document.getElementById("editStreak").value) || 0),
         email: document.getElementById("editEmail").value.trim(),
         dateStr: document.getElementById("editDate").value.trim() || new Date().toLocaleDateString("vi-VN"),
         deviceId: document.getElementById("editDeviceId").value.trim(),
@@ -1623,7 +1637,7 @@
       if (!delta || isNaN(delta)) return;
       const patch = {};
       lbRows.forEach((r) => {
-        const next = Math.max(0, getPts(r) + delta);
+        const next = getPts(r) + delta;
         const obj = Object.assign({}, r, { points: next, scoreTen: next, rankLabel: getRank(next).label, ts: Date.now() });
         delete obj._key;
         patch[r._key] = obj;
@@ -1796,10 +1810,14 @@
     document.getElementById("saveSetEditorBtn").addEventListener("click", async () => {
       editingSetDraft.name = document.getElementById("seName").value.trim() || "Bộ đề";
       editingSetDraft.deadline = document.getElementById("seDeadline").value || "";
+      if (typeof normalizeTfGroups === "function") {
+        editingSetDraft.tfs = normalizeTfGroups(editingSetDraft.tfs || []);
+      }
+      editingSetDraft.tfGroups = editingSetDraft.tfs;
       await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(editingSetKey)}.json`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(editingSetDraft)
       });
-      await addAuditLog("Soạn/Cập nhật đề", `${editingSetDraft.name} (${editingSetDraft.mcqs.length} TN)`);
+      await addAuditLog("Soạn/Cập nhật đề", `${editingSetDraft.name} (${editingSetDraft.mcqs.length} TN, ${editingSetDraft.tfs.length} câu Đ/S)`);
       document.getElementById("setEditorModal").classList.remove("open");
       syncAll();
       showToast("Đã lưu bộ đề lên Firebase!");
@@ -1891,7 +1909,7 @@
       if (!entries.length) { body.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có Giftcode nào.</td></tr>`; return; }
       body.innerHTML = entries.map(([code, g]) => `<tr>
         <td class="font-mono"><strong>${escapeHtml(code)}</strong></td>
-        <td class="font-mono">+${Number(g.points || 0)}đ</td>
+        <td class="font-mono">${Number(g.points || 0) > 0 ? "+" : ""}${Number(g.points || 0)}đ</td>
         <td class="font-mono">${Number(g.used || 0)} / ${Number(g.maxUses || 0)}</td>
         <td class="font-mono">${escapeHtml(g.expiry || "Không giới hạn")}</td>
         <td><button type="button" class="btn btn-sm btn-danger" data-del-gf="${escapeHtml(code)}">Xóa</button></td>
@@ -1907,12 +1925,12 @@
       const code = document.getElementById("gfCode").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       if (!code) return;
       const payload = {
-        code, points: Math.max(1, Number(document.getElementById("gfPoints").value) || 20),
+        code, points: (Number(document.getElementById("gfPoints").value) || 0),
         maxUses: Math.max(1, Number(document.getElementById("gfMaxUses").value) || 50),
         used: 0, expiry: document.getElementById("gfExpiry").value || "", ts: Date.now()
       };
       await fetch(`${FB_ROOT}/giftcodes/${encodeURIComponent(code)}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      await addAuditLog("Tạo Giftcode", `${code} (+${payload.points}đ, ${payload.maxUses} lượt)`);
+      await addAuditLog("Tạo Giftcode", `${code} (${payload.points > 0 ? "+" : ""}${payload.points}đ, ${payload.maxUses} lượt)`);
       document.getElementById("gfCode").value = "";
       syncAll();
       showToast(`Đã tạo mã ${code}!`);
@@ -2006,7 +2024,7 @@
       const wrap = document.getElementById("dynRanksWrap");
       wrap.innerHTML = customRanks.map((r, i) => `<div class="grid-3" style="margin-bottom:6px;">
         <input type="text" class="input" data-dr-l="${i}" value="${escapeHtml(r.label || "")}" placeholder="Tên cấp bậc" />
-        <input type="number" class="input" data-dr-m="${i}" value="${Number(r.min || 0)}" placeholder="Điểm mốc" min="0" />
+        <input type="number" class="input" data-dr-m="${i}" value="${Number(r.min || 0)}" placeholder="Điểm mốc" />
         <div class="row-actions">
           <select class="select" data-dr-c="${i}" style="width:90px;">
             ${["tier-1","tier-2","tier-3","tier-4","tier-5"].map((c) => `<option value="${c}" ${r.cls === c ? "selected" : ""}>${c}</option>`).join("")}
@@ -2015,7 +2033,7 @@
         </div>
       </div>`).join("");
       wrap.querySelectorAll("[data-dr-l]").forEach((el) => el.addEventListener("input", () => customRanks[el.dataset.drL].label = el.value));
-      wrap.querySelectorAll("[data-dr-m]").forEach((el) => el.addEventListener("input", () => customRanks[el.dataset.drM].min = Math.max(0, Number(el.value) || 0)));
+      wrap.querySelectorAll("[data-dr-m]").forEach((el) => el.addEventListener("input", () => customRanks[el.dataset.drM].min = Math.round(Number(el.value) || 0)));
       wrap.querySelectorAll("[data-dr-c]").forEach((el) => el.addEventListener("change", () => customRanks[el.dataset.drC].cls = el.value));
       wrap.querySelectorAll("[data-dr-d]").forEach((el) => el.addEventListener("click", () => { customRanks.splice(Number(el.dataset.drD), 1); renderDynamicRanks(); }));
     }
@@ -2411,7 +2429,7 @@
         return;
       }
       tbody.innerHTML = rows.map((r) => {
-        const pts = Math.max(Number(r.points) || 0, Number(r.scoreTen) || 0);
+        const pts = getPts(r);
         const streak = Number(r.streak) || 0;
         const att = Number(r.attempts) || 0;
         const medCount = Array.isArray(r.customMedals) ? r.customMedals.length : 0;
@@ -2449,12 +2467,92 @@
     });
 
     // --- Medals CRUD (/medals.json) ---
+    function getMedalThresholds(m) {
+      if (!m || typeof m !== "object") return { pointsThreshold: 0, streakThreshold: 0 };
+      const type = m.type || "manual";
+      const legacy = Number(m.threshold) || 0;
+      const pointsThreshold = m.pointsThreshold !== undefined && m.pointsThreshold !== null && m.pointsThreshold !== ""
+        ? Math.round(Number(m.pointsThreshold) || 0)
+        : (type === "points" ? Math.round(legacy) : 0);
+      const streakThreshold = m.streakThreshold !== undefined && m.streakThreshold !== null && m.streakThreshold !== ""
+        ? Math.round(Number(m.streakThreshold) || 0)
+        : ((type === "streak" || type === "missed_days") ? Math.round(legacy) : 0);
+      return { pointsThreshold, streakThreshold };
+    }
+
+    function formatMedalMilestoneText(m) {
+      const type = (m && m.type) || "manual";
+      const { pointsThreshold: pTh, streakThreshold: sTh } = getMedalThresholds(m);
+      if (type === "missed_days") {
+        const d = sTh || Math.max(1, Number(m.threshold) || 1);
+        return `Nghỉ ≥ ${d} ngày`;
+      }
+      const parts = [];
+      if (pTh !== 0) parts.push(`${pTh > 0 ? "≥" : "≤"}${pTh}đ`);
+      if (sTh !== 0) parts.push(`${sTh > 0 ? "≥" : "≤"}${sTh} ngày`);
+      if (parts.length) return parts.join(" · ");
+      if (["top_points", "top_streak", "top_study_time", "top3_points", "zero_streak", "lowest_points"].includes(type)) {
+        return "Tự động";
+      }
+      return "Trao tay";
+    }
+
     function getAllMedalsForUI() {
       const custom = Object.entries(medalsMap || {})
         .filter(([, v]) => v && typeof v === "object")
-        .map(([id, v]) => ({ id, icon: v.icon || "🏅", name: v.name || "Huy chương", desc: v.desc || "", type: v.type || "manual", threshold: Number(v.threshold) || 0, custom: true }));
-      return [...DEFAULT_MEDAL_LIST.map((m) => ({ ...m, custom: false })), ...custom];
+        .map(([id, v]) => {
+          const { pointsThreshold, streakThreshold } = getMedalThresholds(v);
+          return {
+            id,
+            icon: v.icon || "🏅",
+            name: v.name || "Huy chương",
+            desc: v.desc || "",
+            type: v.type || "manual",
+            pointsThreshold,
+            streakThreshold,
+            threshold: Number(v.threshold) || 0,
+            milestoneText: formatMedalMilestoneText(v),
+            custom: true
+          };
+        });
+      return [...DEFAULT_MEDAL_LIST.map((m) => ({ ...m, custom: false, milestoneText: "" })), ...custom];
     }
+
+    function renderIndMedalsGrid(assignedSet) {
+      const grid = document.getElementById("indMedalsGrid");
+      if (!grid) return;
+      let checked = assignedSet;
+      if (!checked) {
+        checked = new Set(Array.from(grid.querySelectorAll(".ind-medal-chk:checked")).map((c) => c.value));
+        if (!checked.size && selectedIndKey) {
+          const row = (lbRows || []).find((r) => r._key === selectedIndKey);
+          if (row && Array.isArray(row.customMedals)) {
+            checked = new Set(row.customMedals.map(String));
+          }
+        }
+      }
+      const list = getAllMedalsForUI();
+      if (!list.length) {
+        grid.innerHTML = `<div style="font-size:0.82rem; color:var(--ink-muted);">Chưa có huy chương nào.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map((m) => {
+        const sub = m.milestoneText && m.custom
+          ? `<small style="display:block; font-size:0.7rem; color:var(--ink-muted); font-weight:500;">${esc(m.milestoneText)}</small>`
+          : "";
+        return `<label class="medal-check-item" title="${esc(m.desc || m.name)}"><input type="checkbox" class="ind-medal-chk" value="${esc(m.id)}" ${checked.has(String(m.id)) ? "checked" : ""} /> <span>${esc(m.icon)} ${esc(m.name)}${sub}</span></label>`;
+      }).join("");
+    }
+
+    function updateMedalStreakLabel() {
+      const sel = document.getElementById("medalTypeSelect");
+      const lbl = document.getElementById("medalStreakThresholdLabel");
+      if (!sel || !lbl) return;
+      lbl.textContent = sel.value === "missed_days"
+        ? "Mốc ngày nghỉ (chuỗi âm)"
+        : "Mốc streak / ngày (0 = bỏ qua)";
+    }
+    document.getElementById("medalTypeSelect")?.addEventListener("change", updateMedalStreakLabel);
 
     function renderMedalsTable() {
       const tbody = document.getElementById("medalsListBody");
@@ -2464,25 +2562,26 @@
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:14px;">Chưa có huy chương tự tạo nào (trang học sinh vẫn đang hiện 8 huy chương mặc định).</td></tr>`;
         return;
       }
+      const _mTypeLabels = {
+        manual: "Admin trao tay",
+        points_and_streak: "⭐ Điểm & Streak",
+        points: "Điểm ≥ mốc",
+        streak: "Chuỗi ≥ mốc",
+        top_points: "🏆 Điểm cao nhất",
+        top_streak: "🔥 Chuỗi dài nhất",
+        top_study_time: "⏱ Giờ học cao nhất",
+        top3_points: "🥇 Top 3 dẫn đầu",
+        missed_days: "🐢 Chuỗi âm (nghỉ ngày)",
+        zero_streak: "❄ Đứt chuỗi (≤ 0 ngày)",
+        lowest_points: "⚠ Điểm thấp nhất"
+      };
       tbody.innerHTML = custom.map(([id, m]) => {
-        const _mTypeLabels = {
-          manual: "Admin trao tay",
-          points: "Điểm ≥ mốc",
-          streak: "Chuỗi ≥ mốc",
-          top_points: "🏆 Điểm cao nhất",
-          top_streak: "🔥 Chuỗi dài nhất",
-          top_study_time: "⏱ Giờ học cao nhất",
-          top3_points: "🥇 Top 3 dẫn đầu",
-          missed_days: "🐢 Chuỗi âm (nghỉ ngày)",
-          zero_streak: "❄ Đứt chuỗi (0 ngày)",
-          lowest_points: "⚠ Điểm thấp nhất"
-        };
         const typeTxt = _mTypeLabels[m.type] || "Admin trao tay";
         return `<tr>
           <td style="font-size:1.25rem; text-align:center;">${esc(m.icon || "🏅")}</td>
           <td><strong>${esc(m.name || "")}</strong></td>
           <td>${typeTxt}</td>
-          <td style="font-family:monospace;">${["points","streak","missed_days"].includes(m.type) ? (Number(m.threshold) || 0) : "Tự động"}</td>
+          <td style="font-family:monospace; white-space:nowrap;">${esc(formatMedalMilestoneText(m))}</td>
           <td style="font-size:0.8rem;">${esc(m.desc || "")}</td>
           <td style="white-space:nowrap;">
             <button type="button" class="btn btn-sm" data-edit-medal="${esc(id)}">Sửa</button>
@@ -2498,25 +2597,39 @@
       if (!name) return;
       const icon = document.getElementById("medalIconInput").value.trim() || "🏅";
       const type = document.getElementById("medalTypeSelect").value;
-      const threshold = Number(document.getElementById("medalThresholdInput").value) || 0;
+      const pointsThreshold = Math.round(Number(document.getElementById("medalPointsThresholdInput").value) || 0);
+      const streakThreshold = Math.round(Number(document.getElementById("medalStreakThresholdInput").value) || 0);
+      const threshold = (type === "streak" || type === "missed_days") ? streakThreshold : pointsThreshold;
       const desc = document.getElementById("medalDescInput").value.trim();
       const id = editingMedalId || `med_${Date.now()}`;
-      const payload = { icon, name, type, threshold, desc, updatedAt: Date.now() };
-      await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, {
-        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-      });
+      const payload = { icon, name, type, pointsThreshold, streakThreshold, threshold, desc, updatedAt: Date.now() };
       medalsMap[id] = payload;
+      try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
+      try {
+        const res = await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        toast("Đã lưu huy chương & đồng bộ vào mục Trao / Gỡ Huy chương!");
+      } catch (err) {
+        toast("Đã lưu tạm trên máy (lỗi gửi Firebase: " + (err.message || err) + ")");
+      }
       editingMedalId = null;
       document.getElementById("medalForm").reset();
+      document.getElementById("medalPointsThresholdInput").value = 0;
+      document.getElementById("medalStreakThresholdInput").value = 0;
+      updateMedalStreakLabel();
       document.getElementById("medalCancelEditBtn").style.display = "none";
       document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
       renderMedalsTable();
-      if (selectedIndKey) loadStudentIntoIndEditor(selectedIndKey);
-      toast("Đã lưu huy chương lên Firebase!");
+      renderIndMedalsGrid();
     });
     document.getElementById("medalCancelEditBtn")?.addEventListener("click", () => {
       editingMedalId = null;
       document.getElementById("medalForm").reset();
+      document.getElementById("medalPointsThresholdInput").value = 0;
+      document.getElementById("medalStreakThresholdInput").value = 0;
+      updateMedalStreakLabel();
       document.getElementById("medalCancelEditBtn").style.display = "none";
       document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
     });
@@ -2527,10 +2640,13 @@
         const m = medalsMap[id];
         if (!m) return;
         editingMedalId = id;
+        const { pointsThreshold, streakThreshold } = getMedalThresholds(m);
         document.getElementById("medalIconInput").value = m.icon || "";
         document.getElementById("medalNameInput").value = m.name || "";
         document.getElementById("medalTypeSelect").value = m.type || "manual";
-        document.getElementById("medalThresholdInput").value = Number(m.threshold) || 0;
+        document.getElementById("medalPointsThresholdInput").value = pointsThreshold;
+        document.getElementById("medalStreakThresholdInput").value = streakThreshold;
+        updateMedalStreakLabel();
         document.getElementById("medalDescInput").value = m.desc || "";
         document.getElementById("medalCancelEditBtn").style.display = "inline-flex";
         document.getElementById("medalSaveBtn").textContent = "Cập nhật";
@@ -2540,12 +2656,25 @@
       if (db) {
         const id = db.dataset.delMedal;
         if (!confirm("Xóa huy chương này?")) return;
-        await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+        try {
+          await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+        } catch (err) {}
         delete medalsMap[id];
+        try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
         renderMedalsTable();
+        renderIndMedalsGrid();
         toast("Đã xóa huy chương.");
       }
     });
+
+    // Hydrate cached medals immediately on boot
+    try {
+      const _cmInit = JSON.parse(localStorage.getItem("swg_admin_medals_v1") || "null");
+      if (_cmInit && typeof _cmInit === "object" && !Object.keys(medalsMap || {}).length) {
+        medalsMap = _cmInit;
+        renderMedalsTable();
+      }
+    } catch (e) {}
 
     // --- Class Individual Editor ---
     function renderIndStudentSelect() {
@@ -2554,7 +2683,7 @@
       const cur = selectedIndKey || sel.value;
       sel.innerHTML = `<option value="">-- Chọn học sinh cần chỉnh sửa --</option>` +
         (lbRows || []).map((r) => {
-          const pts = Math.max(Number(r.points) || 0, Number(r.scoreTen) || 0);
+          const pts = getPts(r);
           return `<option value="${esc(r._key)}">${esc(r.name || "Học sinh")} (${pts}đ · 🔥${Number(r.streak) || 0})</option>`;
         }).join("");
       if (cur && (lbRows || []).some((r) => r._key === cur)) sel.value = cur;
@@ -2577,7 +2706,7 @@
       document.getElementById("indHeaderName").textContent = row.name || "Học sinh";
       document.getElementById("indMetaText").textContent = `Key: ${row._key} · Loại: ${row.email ? "Gmail (" + row.email + ")" : "Đăng nhập bằng tên"} · Cập nhật: ${row.dateStr || "—"}`;
       document.getElementById("indNameInput").value = row.name || "";
-      document.getElementById("indPointsInput").value = Math.max(Number(row.points) || 0, Number(row.scoreTen) || 0);
+      document.getElementById("indPointsInput").value = getPts(row);
       document.getElementById("indStreakInput").value = Number(row.streak) || 0;
       document.getElementById("indAttemptsInput").value = Number(row.attempts) || 0;
       document.getElementById("indStudyMinInput").value = Math.round((Number(row.studySeconds) || 0) / 60);
@@ -2590,12 +2719,7 @@
       document.getElementById("indAchInput").value = Array.isArray(row.customAchievements) ? row.customAchievements.join(", ") : (row.customAchievements || "");
 
       const assigned = new Set(Array.isArray(row.customMedals) ? row.customMedals.map(String) : []);
-      const grid = document.getElementById("indMedalsGrid");
-      if (grid) {
-        grid.innerHTML = getAllMedalsForUI().map((m) =>
-          `<label class="medal-check-item"><input type="checkbox" class="ind-medal-chk" value="${esc(m.id)}" ${assigned.has(m.id) ? "checked" : ""} /> <span>${esc(m.icon)} ${esc(m.name)}</span></label>`
-        ).join("");
-      }
+      renderIndMedalsGrid(assigned);
     }
 
     document.getElementById("indStudentSelect")?.addEventListener("change", (e) => {
@@ -2604,8 +2728,8 @@
 
     document.getElementById("indSaveProfileBtn")?.addEventListener("click", async () => {
       if (!selectedIndKey) return;
-      const pts = Math.max(0, Number(document.getElementById("indPointsInput").value) || 0);
-      const streak = Math.max(0, Number(document.getElementById("indStreakInput").value) || 0);
+      const pts = Math.round(Number(document.getElementById("indPointsInput").value) || 0);
+      const streak = Math.round(Number(document.getElementById("indStreakInput").value) || 0);
       const attempts = Math.max(0, Number(document.getElementById("indAttemptsInput").value) || 0);
       const studySeconds = Math.max(0, Math.round((Number(document.getElementById("indStudyMinInput").value) || 0) * 60));
       const name = document.getElementById("indNameInput").value.trim() || "Học sinh";
@@ -2830,6 +2954,74 @@
       else renderSetEditorFcs();
     }
 
+    const TF_LABELS = ["a", "b", "c", "d"];
+
+    function _parseTfBool(val) {
+      if (val === true || val === 1) return true;
+      if (val === false || val === 0) return false;
+      const s = String(val ?? "").trim().toLowerCase();
+      if (s === "true" || s === "1" || s === "đ" || s === "đúng" || s === "dung") return true;
+      return false;
+    }
+
+    function normalizeTfGroups(rawList) {
+      if (!Array.isArray(rawList) || !rawList.length) return [];
+      const hasGroups = rawList.some((g) => g && Array.isArray(g.items));
+      const groups = [];
+      if (hasGroups) {
+        rawList.forEach((g) => {
+          if (!g || typeof g !== "object") return;
+          if (Array.isArray(g.items)) {
+            const items = g.items.slice(0, 4).map((it, idx) => ({
+              id: TF_LABELS[idx] || String(it && it.id || idx + 1),
+              statement: String((it && (it.statement ?? it.text ?? it.question)) || ""),
+              answer: _parseTfBool(it ? (it.answer !== undefined ? it.answer : it.correct) : true)
+            }));
+            while (items.length < 4) {
+              items.push({ id: TF_LABELS[items.length], statement: "", answer: true });
+            }
+            groups.push({
+              subject: g.subject || "ĐÚNG / SAI 2 LỰA CHỌN",
+              stem: String(g.stem ?? g.title ?? g.prompt ?? g.text ?? g.question ?? ""),
+              items
+            });
+          } else {
+            // Standalone flat item mixed in: append as its own group or pack
+            groups.push({
+              subject: "ĐÚNG / SAI 2 LỰA CHỌN",
+              stem: "",
+              items: [
+                { id: "a", statement: String(g.statement ?? g.text ?? g.question ?? ""), answer: _parseTfBool(g.answer !== undefined ? g.answer : g.correct) },
+                { id: "b", statement: "", answer: true },
+                { id: "c", statement: "", answer: true },
+                { id: "d", statement: "", answer: true }
+              ]
+            });
+          }
+        });
+      } else {
+        // Pack flat items into groups of 4: a), b), c), d)
+        const flatItems = rawList.filter((it) => it && typeof it === "object");
+        for (let i = 0; i < flatItems.length; i += 4) {
+          const chunk = flatItems.slice(i, i + 4);
+          const items = chunk.map((it, idx) => ({
+            id: TF_LABELS[idx],
+            statement: String(it.statement ?? it.text ?? it.question ?? ""),
+            answer: _parseTfBool(it.answer !== undefined ? it.answer : it.correct)
+          }));
+          while (items.length < 4) {
+            items.push({ id: TF_LABELS[items.length], statement: "", answer: true });
+          }
+          groups.push({
+            subject: "ĐÚNG / SAI 2 LỰA CHỌN",
+            stem: "Chọn Đúng hoặc Sai cho từng nhận định sau:",
+            items
+          });
+        }
+      }
+      return groups;
+    }
+
     function renderSetEditorTfs() {
       const box = document.getElementById("seTfList");
       if (!box || !editingSetDraft) return;
@@ -2837,56 +3029,60 @@
       const qCountEl = document.getElementById("seMcqSearchCount");
       const qClearEl = document.getElementById("seMcqSearchClearBtn");
       if (qClearEl) qClearEl.style.display = kw ? "inline-flex" : "none";
-      const list = editingSetDraft.tfs || [];
-      // Flatten grouped tfGroups ({ title, items: [...] }) if needed so every Đ/S item is directly editable
-      const flat = [];
-      list.forEach((g) => {
-        if (g && Array.isArray(g.items)) {
-          g.items.forEach((it) => flat.push({
-            statement: it.statement || it.text || it.question || "",
-            question: it.question || it.statement || it.text || "",
-            answer: (it.answer === true || String(it.answer).toLowerCase() === "true" || Number(it.answer) === 1 || String(it.correct).toLowerCase() === "true")
-          }));
-        } else if (g && typeof g === "object") {
-          flat.push(g);
-        }
-      });
-      if (flat.length !== list.length || list.some((g) => g && Array.isArray(g.items))) {
-        editingSetDraft.tfs = flat;
-      }
-      const indexed = editingSetDraft.tfs.map((q, idx) => ({ q, idx })).filter(({ q }) => {
+
+      editingSetDraft.tfs = normalizeTfGroups(editingSetDraft.tfs || []);
+      const groups = editingSetDraft.tfs;
+      const indexed = groups.map((g, gi) => ({ g, gi })).filter(({ g }) => {
         if (!kw) return true;
-        return String(q.statement || q.question || q.text || "").toLowerCase().includes(kw);
+        if (String(g.stem || "").toLowerCase().includes(kw)) return true;
+        return Array.isArray(g.items) && g.items.some((it) => String(it.statement || "").toLowerCase().includes(kw));
       });
-      if (qCountEl) qCountEl.textContent = kw ? `${indexed.length}/${list.length} Đ/S` : `${list.length} Đ/S`;
+      if (qCountEl) qCountEl.textContent = kw ? `${indexed.length}/${groups.length} câu Đ/S` : `${groups.length} câu Đ/S`;
       if (!indexed.length) {
         box.innerHTML = `<div style="color:var(--ink-muted); font-size:0.84rem; padding:10px 0;">${kw ? `Không tìm thấy câu Đ/S chứa "${escapeHtml(kw)}".` : 'Chưa có câu Đúng/Sai nào. Bấm "+ Thêm Đ/S".'}</div>`;
         return;
       }
-      box.innerHTML = indexed.map(({ q, idx }) => {
-        const val = q.statement || q.question || q.text || "";
-        const isTrue = (q.answer === true || String(q.answer).toLowerCase() === "true" || Number(q.answer) === 1);
+
+      box.innerHTML = indexed.map(({ g, gi }) => {
+        const rowsHtml = (g.items || []).map((it, ii) => {
+          const lbl = TF_LABELS[ii] || it.id || String(ii + 1);
+          const isTrue = _parseTfBool(it.answer);
+          return `<div style="display:flex; gap:8px; align-items:center; margin-top:7px;">
+            <strong class="font-mono" style="min-width:26px; text-align:center; font-size:0.9rem;">${lbl})</strong>
+            <input type="text" class="input" data-tfstmt="${gi}:${ii}" value="${escapeHtml(it.statement || "")}" placeholder="Nhập ý ${lbl})..." style="flex:1;" />
+            <select class="select" data-tfans="${gi}:${ii}" style="width:92px; padding:6px 8px;">
+              <option value="true" ${isTrue ? "selected" : ""}>Đúng</option>
+              <option value="false" ${!isTrue ? "selected" : ""}>Sai</option>
+            </select>
+          </div>`;
+        }).join("");
+
         return `<div class="q-edit-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <strong class="font-mono">Đ/S #${idx + 1}</strong>
-            <div class="row-actions">
-              <select class="select" data-tfans="${idx}" style="width:92px; padding:4px 6px;">
-                <option value="true" ${isTrue ? "selected" : ""}>Đúng</option>
-                <option value="false" ${!isTrue ? "selected" : ""}>Sai</option>
-              </select>
-              <button type="button" class="btn btn-sm btn-danger" data-tfdel="${idx}">Xóa</button>
-            </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+            <strong class="font-mono" style="font-size:0.95rem;">Câu ${gi + 1} (Đúng / Sai · 4 ý a–d)</strong>
+            <button type="button" class="btn btn-sm btn-danger" data-tfdel="${gi}">Xóa câu</button>
           </div>
-          <input type="text" class="input" data-tftext="${idx}" value="${escapeHtml(val)}" placeholder="Nhập phát biểu Đúng/Sai..." />
+          <label style="font-size:0.78rem; color:var(--ink-muted); display:block; margin-bottom:4px;">Nội dung câu dẫn / đề bài:</label>
+          <textarea class="input" rows="2" data-tfstem="${gi}" placeholder="Nhập nội dung câu ${gi + 1} (VD: Đọc đoạn tư liệu sau...)" style="width:100%; resize:vertical; margin-bottom:4px;">${escapeHtml(g.stem || "")}</textarea>
+          ${rowsHtml}
         </div>`;
       }).join("");
-      box.querySelectorAll("[data-tftext]").forEach((el) => el.addEventListener("input", () => {
-        const item = editingSetDraft.tfs[Number(el.dataset.tftext)];
-        item.statement = el.value;
-        item.question = el.value;
+
+      box.querySelectorAll("[data-tfstem]").forEach((el) => el.addEventListener("input", () => {
+        const gi = Number(el.dataset.tfstem);
+        if (editingSetDraft.tfs[gi]) editingSetDraft.tfs[gi].stem = el.value;
+      }));
+      box.querySelectorAll("[data-tfstmt]").forEach((el) => el.addEventListener("input", () => {
+        const [gi, ii] = el.dataset.tfstmt.split(":").map(Number);
+        if (editingSetDraft.tfs[gi] && editingSetDraft.tfs[gi].items[ii]) {
+          editingSetDraft.tfs[gi].items[ii].statement = el.value;
+        }
       }));
       box.querySelectorAll("[data-tfans]").forEach((el) => el.addEventListener("change", () => {
-        editingSetDraft.tfs[Number(el.dataset.tfans)].answer = (el.value === "true");
+        const [gi, ii] = el.dataset.tfans.split(":").map(Number);
+        if (editingSetDraft.tfs[gi] && editingSetDraft.tfs[gi].items[ii]) {
+          editingSetDraft.tfs[gi].items[ii].answer = (el.value === "true");
+        }
       }));
       box.querySelectorAll("[data-tfdel]").forEach((el) => el.addEventListener("click", () => {
         editingSetDraft.tfs.splice(Number(el.dataset.tfdel), 1);
@@ -2939,7 +3135,17 @@
     document.getElementById("addTfToSetBtn")?.addEventListener("click", () => {
       if (!editingSetDraft) return;
       if (!Array.isArray(editingSetDraft.tfs)) editingSetDraft.tfs = [];
-      editingSetDraft.tfs.push({ statement: "Phát biểu mới...", answer: true });
+      editingSetDraft.tfs = normalizeTfGroups(editingSetDraft.tfs);
+      editingSetDraft.tfs.push({
+        subject: "ĐÚNG / SAI 2 LỰA CHỌN",
+        stem: "",
+        items: [
+          { id: "a", statement: "", answer: true },
+          { id: "b", statement: "", answer: true },
+          { id: "c", statement: "", answer: false },
+          { id: "d", statement: "", answer: false }
+        ]
+      });
       activeSeTab = "tf";
       applySeTabUI();
     });

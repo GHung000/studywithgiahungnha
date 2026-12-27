@@ -7484,22 +7484,23 @@ ${examText}`;
 
     function loadTotalPoints() {
       if (getUserIdentityKey() === "guest") return 0;
-      try { return Math.max(0, Number(localStorage.getItem(getScopedKey(TOTAL_POINTS_KEY))) || 0); }
+      try { return Math.round(Number(localStorage.getItem(getScopedKey(TOTAL_POINTS_KEY))) || 0); }
       catch (e) { return 0; }
     }
 
     function saveTotalPoints(pts) {
-      const safe = Math.max(0, Math.round(Number(pts) || 0));
+      const safe = Math.round(Number(pts) || 0);
       if (getUserIdentityKey() === "guest") return 0;
       try { localStorage.setItem(getScopedKey(TOTAL_POINTS_KEY), String(safe)); } catch (e) {}
       return safe;
     }
 
     function addPoints(delta, reason) {
-      if (!delta || delta <= 0) return loadTotalPoints();
-      const next = saveTotalPoints(loadTotalPoints() + delta);
-      updateStudyStreak();
-      showToast(`+${delta} điểm${reason ? " · " + reason : ""} (Tổng: ${next} điểm)`);
+      const d = Math.round(Number(delta) || 0);
+      if (d === 0) return loadTotalPoints();
+      const next = saveTotalPoints(loadTotalPoints() + d);
+      if (d > 0) updateStudyStreak();
+      showToast(`${d > 0 ? "+" : ""}${d} điểm${reason ? " · " + reason : ""} (Tổng: ${next} điểm)`);
       syncLeaderboardProfile(activeStudySetName || "Tự học", true);
       renderLeaderboard();
       return next;
@@ -7582,22 +7583,32 @@ ${examText}`;
       const emailVal = getDisplayEmail();
       if (!forceRegister && (!nameVal || nameVal === "Khách") && !emailVal) return;
 
-      let remotePts = 0;
+      let remotePts = null;
+      let remoteStreak = null;
       let remoteStudySec = 0;
       try {
         const curRes = await fetch(`${FB_ROOT_URL}/leaderboard/${key}.json?_t=${Date.now()}`, { cache: "no-store" });
         if (curRes.ok) {
           const curData = await curRes.json();
           if (curData && typeof curData === "object") {
-            remotePts = Math.max(Number(curData.points) || 0, Number(curData.scoreTen) || 0);
+            remotePts = getEntryPoints(curData);
+            if (curData.streak !== undefined && curData.streak !== null) remoteStreak = Math.round(Number(curData.streak) || 0);
             remoteStudySec = Math.max(0, Number(curData.studySeconds) || 0);
           }
         }
       } catch (e) {}
 
       const localPts = loadTotalPoints();
-      const pts = Math.max(localPts, remotePts);
-      if (pts > localPts) saveTotalPoints(pts);
+      const pts = (remotePts !== null && (remotePts < 0 || remotePts > localPts)) ? remotePts : localPts;
+      if (pts !== localPts) saveTotalPoints(pts);
+      if (remoteStreak !== null && remoteStreak < 0) {
+        try {
+          const rawS = localStorage.getItem(STREAK_KEY);
+          const sObj = rawS ? JSON.parse(rawS) : {};
+          sObj.count = remoteStreak;
+          localStorage.setItem(STREAK_KEY, JSON.stringify(sObj));
+        } catch (e) {}
+      }
 
       const localStudySec = (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0;
       const totalStudySec = Math.max(localStudySec, remoteStudySec);
@@ -7663,7 +7674,7 @@ ${examText}`;
             deviceId: keepMeta.deviceId || cur.deviceId || item.deviceId || "",
             points: totalPts,
             scoreTen: totalPts,
-            streak: Math.max(Number(cur.streak) || 0, Number(item.streak) || 0),
+            streak: ((Number(item.ts) || 0) >= (Number(cur.ts) || 0)) ? (Number(item.streak) || 0) : (Number(cur.streak) || 0),
             attempts: Math.max(Number(cur.attempts) || 0, Number(item.attempts) || 0),
             studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(item.studySeconds) || 0),
             rankLabel: (typeof getRankInfo === "function") ? getRankInfo(totalPts).label : (keepMeta.rankLabel || cur.rankLabel),
@@ -10030,7 +10041,7 @@ Yêu cầu:
           return;
         }
         if (maxUses > 0 && used >= maxUses) { showMsg("Mã Giftcode đã hết lượt sử dụng.", false); return; }
-        if (pts <= 0) { showMsg("Mã Giftcode không hợp lệ.", false); return; }
+        if (pts === 0) { showMsg("Mã Giftcode không hợp lệ.", false); return; }
 
         usedList.push(code);
         try { localStorage.setItem(usedKey, JSON.stringify(usedList)); } catch (e) {}
@@ -10044,7 +10055,7 @@ Yêu cầu:
         ]);
         addPoints(pts, `Giftcode ${code}`);
         inp.value = "";
-        showMsg(`✓ Nhận thành công +${pts} điểm từ mã ${code}!`, true);
+        showMsg(`✓ Áp dụng thành công ${pts > 0 ? "+" : ""}${pts} điểm từ mã ${code}!`, true);
         const ptsEl = document.getElementById("accInfoPoints");
         if (ptsEl) ptsEl.textContent = `${loadTotalPoints()} điểm`;
       } catch (err) {
@@ -10099,7 +10110,7 @@ Yêu cầu:
     }
 
     function _computeMedalsForStudent(entry, isSelf) {
-      const pts = entry ? (Number(entry.points) || Number(entry.scoreTen) || 0) : (typeof loadTotalPoints === "function" ? loadTotalPoints() : 0);
+      const pts = entry ? ((typeof getEntryPoints === "function") ? getEntryPoints(entry) : (entry.points !== undefined && entry.points !== null ? Number(entry.points) || 0 : Number(entry.scoreTen) || 0)) : (typeof loadTotalPoints === "function" ? loadTotalPoints() : 0);
       const streak = entry ? (Number(entry.streak) || 0) : (typeof loadStreakCount === "function" ? loadStreakCount() : 0);
       const schLen = isSelf && typeof loadSchedules === "function" ? loadSchedules().length : 0;
       const pomo = isSelf && typeof loadPomoTodayCount === "function" ? loadPomoTodayCount() : 0;
@@ -10129,33 +10140,47 @@ Yêu cầu:
         const id = String(m.id || "");
         const type = m.type || "manual";
         const th = Number(m.threshold) || 0;
+        const pTh = (m.pointsThreshold !== undefined && m.pointsThreshold !== null && m.pointsThreshold !== "")
+          ? Math.round(Number(m.pointsThreshold) || 0)
+          : (type === "points" ? Math.round(th) : 0);
+        const sTh = (m.streakThreshold !== undefined && m.streakThreshold !== null && m.streakThreshold !== "")
+          ? Math.round(Number(m.streakThreshold) || 0)
+          : ((type === "streak" || type === "missed_days") ? Math.round(th) : 0);
+        const matchTh = (val, target) => target < 0 ? (val <= target) : (val >= target);
+        const fmtReq = (target, posLabel, negLabel) => target < 0 ? `${negLabel} ${target}` : `${posLabel} ${target}`;
         let ok = assignedIds.includes(id);
         let defaultDesc = "Huy chương Admin trao";
-        if (type === "points") {
-          defaultDesc = `Đạt từ ${th} điểm`;
-          if (pts >= th) ok = true;
+        if (type === "points_and_streak") {
+          const reqParts = [];
+          if (pTh !== 0) reqParts.push(fmtReq(pTh, "điểm ≥", "điểm ≤"));
+          if (sTh !== 0) reqParts.push(fmtReq(sTh, "chuỗi ≥", "chuỗi ≤") + " ngày");
+          defaultDesc = reqParts.length ? ("Điều kiện: " + reqParts.join(" và ")) : "Huy chương Admin trao";
+          if ((pTh !== 0 || sTh !== 0) && (pTh === 0 || matchTh(pts, pTh)) && (sTh === 0 || matchTh(streak, sTh))) ok = true;
+        } else if (type === "points") {
+          defaultDesc = sTh !== 0 ? `${fmtReq(pTh, "Điểm ≥", "Điểm ≤")} & ${fmtReq(sTh, "chuỗi ≥", "chuỗi ≤")} ngày` : fmtReq(pTh, "Điểm ≥", "Điểm ≤");
+          if (matchTh(pts, pTh) && (sTh === 0 || matchTh(streak, sTh))) ok = true;
         } else if (type === "streak") {
-          defaultDesc = `Chuỗi từ ${th} ngày`;
-          if (streak >= th) ok = true;
+          defaultDesc = pTh !== 0 ? `${fmtReq(sTh, "Chuỗi ≥", "Chuỗi ≤")} ngày & ${fmtReq(pTh, "điểm ≥", "điểm ≤")}` : `${fmtReq(sTh, "Chuỗi ≥", "Chuỗi ≤")} ngày`;
+          if (matchTh(streak, sTh) && (pTh === 0 || matchTh(pts, pTh))) ok = true;
         } else if (type === "top_points") {
           defaultDesc = "Người có điểm cao nhất (đồng hạng #1 đều nhận)";
-          ok = allLb.length > 0 && maxPts > 0 && pts === maxPts;
+          ok = allLb.length > 0 && pts === maxPts;
         } else if (type === "top_streak") {
           defaultDesc = "Người có chuỗi ngày dài nhất (đồng hạng đều nhận)";
-          ok = allLb.length > 0 && maxStreak > 0 && streak === maxStreak;
+          ok = allLb.length > 0 && streak === maxStreak;
         } else if (type === "top_study_time") {
           defaultDesc = "Người có tổng giờ học cao nhất (đồng hạng đều nhận)";
           ok = allLb.length > 0 && maxStudy > 0 && studySec === maxStudy;
         } else if (type === "top3_points") {
           defaultDesc = "Nằm trong Top 3 điểm cao nhất (đồng hạng đều nhận)";
-          ok = allLb.length > 0 && pts >= top3Cutoff && pts > 0;
+          ok = allLb.length > 0 && pts >= top3Cutoff;
         } else if (type === "missed_days") {
-          const reqDays = Math.max(1, th || 1);
+          const reqDays = Math.max(1, Math.abs(sTh || th || 1));
           defaultDesc = `Chuỗi âm: nghỉ học ≥ ${reqDays} ngày`;
           ok = entry ? (missedDays >= reqDays) : false;
         } else if (type === "zero_streak") {
-          defaultDesc = "Đứt chuỗi (0 ngày liên tiếp)";
-          ok = streak === 0;
+          defaultDesc = "Đứt chuỗi (≤ 0 ngày liên tiếp)";
+          ok = streak <= 0;
         } else if (type === "lowest_points") {
           defaultDesc = "Người có điểm thấp nhất bảng (đồng hạng bét đều nhận)";
           ok = allLb.length > 1 && pts === minPts;
