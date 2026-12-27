@@ -509,6 +509,7 @@
               <option value="points_and_streak">⭐ Điểm &amp; Streak (đạt cả 2 mốc)</option>
               <option value="points">Điểm ≥ mốc</option>
               <option value="streak">Chuỗi ≥ mốc</option>
+              <option value="mo_count">🪵 Đạt mốc gõ mõ</option>
               <option value="top_points">🏆 Điểm cao nhất (tự chuyển chủ)</option>
               <option value="top_streak">🔥 Chuỗi dài nhất (tự chuyển chủ)</option>
               <option value="top_study_time">⏱ Chăm chỉ nhất / Giờ học cao nhất</option>
@@ -525,6 +526,10 @@
           <div>
             <label for="medalStreakThresholdInput" id="medalStreakThresholdLabel">Mốc streak / ngày (0 = bỏ qua)</label>
             <input type="number" class="input" id="medalStreakThresholdInput" value="0" placeholder="VD: 3 hoặc -3" />
+          </div>
+          <div>
+            <label for="medalMoThresholdInput">🪵 Mốc gõ mõ (0 = bỏ qua)</label>
+            <input type="number" class="input" id="medalMoThresholdInput" min="0" value="0" placeholder="VD: 108" />
           </div>
           <div>
             <label for="medalDescInput">Mô tả ngắn</label>
@@ -2473,7 +2478,7 @@
 
     // --- Medals CRUD (/medals.json) ---
     function getMedalThresholds(m) {
-      if (!m || typeof m !== "object") return { pointsThreshold: 0, streakThreshold: 0 };
+      if (!m || typeof m !== "object") return { pointsThreshold: 0, streakThreshold: 0, moThreshold: 0 };
       const type = m.type || "manual";
       const legacy = Number(m.threshold) || 0;
       const pointsThreshold = m.pointsThreshold !== undefined && m.pointsThreshold !== null && m.pointsThreshold !== ""
@@ -2482,12 +2487,15 @@
       const streakThreshold = m.streakThreshold !== undefined && m.streakThreshold !== null && m.streakThreshold !== ""
         ? Math.round(Number(m.streakThreshold) || 0)
         : ((type === "streak" || type === "missed_days") ? Math.round(legacy) : 0);
-      return { pointsThreshold, streakThreshold };
+      const moThreshold = m.moThreshold !== undefined && m.moThreshold !== null && m.moThreshold !== ""
+        ? Math.max(0, Math.round(Number(m.moThreshold) || 0))
+        : (type === "mo_count" ? Math.max(0, Math.round(legacy)) : 0);
+      return { pointsThreshold, streakThreshold, moThreshold };
     }
 
     function formatMedalMilestoneText(m) {
       const type = (m && m.type) || "manual";
-      const { pointsThreshold: pTh, streakThreshold: sTh } = getMedalThresholds(m);
+      const { pointsThreshold: pTh, streakThreshold: sTh, moThreshold: moTh } = getMedalThresholds(m);
       if (type === "missed_days") {
         const d = sTh || Math.max(1, Number(m.threshold) || 1);
         return `Nghỉ ≥ ${d} ngày`;
@@ -2495,6 +2503,7 @@
       const parts = [];
       if (pTh !== 0) parts.push(`${pTh > 0 ? "≥" : "≤"}${pTh}đ`);
       if (sTh !== 0) parts.push(`${sTh > 0 ? "≥" : "≤"}${sTh} ngày`);
+      if (moTh > 0) parts.push(`🪵 ≥${moTh} mõ`);
       if (parts.length) return parts.join(" · ");
       if (["top_points", "top_streak", "top_study_time", "top3_points", "zero_streak", "lowest_points"].includes(type)) {
         return "Tự động";
@@ -2572,6 +2581,7 @@
         points_and_streak: "⭐ Điểm & Streak",
         points: "Điểm ≥ mốc",
         streak: "Chuỗi ≥ mốc",
+        mo_count: "🪵 Đạt mốc gõ mõ",
         top_points: "🏆 Điểm cao nhất",
         top_streak: "🔥 Chuỗi dài nhất",
         top_study_time: "⏱ Giờ học cao nhất",
@@ -2604,10 +2614,11 @@
       const type = document.getElementById("medalTypeSelect").value;
       const pointsThreshold = Math.round(Number(document.getElementById("medalPointsThresholdInput").value) || 0);
       const streakThreshold = Math.round(Number(document.getElementById("medalStreakThresholdInput").value) || 0);
-      const threshold = (type === "streak" || type === "missed_days") ? streakThreshold : pointsThreshold;
+      const moThreshold = Math.max(0, Math.round(Number(document.getElementById("medalMoThresholdInput")?.value) || 0));
+      const threshold = type === "mo_count" ? moThreshold : ((type === "streak" || type === "missed_days") ? streakThreshold : pointsThreshold);
       const desc = document.getElementById("medalDescInput").value.trim();
       const id = editingMedalId || `med_${Date.now()}`;
-      const payload = { icon, name, type, pointsThreshold, streakThreshold, threshold, desc, updatedAt: Date.now() };
+      const payload = { icon, name, type, pointsThreshold, streakThreshold, moThreshold, threshold, desc, updatedAt: Date.now() };
       medalsMap[id] = payload;
       try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
       try {
@@ -2623,6 +2634,7 @@
       document.getElementById("medalForm").reset();
       document.getElementById("medalPointsThresholdInput").value = 0;
       document.getElementById("medalStreakThresholdInput").value = 0;
+      if (document.getElementById("medalMoThresholdInput")) document.getElementById("medalMoThresholdInput").value = 0;
       updateMedalStreakLabel();
       document.getElementById("medalCancelEditBtn").style.display = "none";
       document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
@@ -2634,6 +2646,7 @@
       document.getElementById("medalForm").reset();
       document.getElementById("medalPointsThresholdInput").value = 0;
       document.getElementById("medalStreakThresholdInput").value = 0;
+      if (document.getElementById("medalMoThresholdInput")) document.getElementById("medalMoThresholdInput").value = 0;
       updateMedalStreakLabel();
       document.getElementById("medalCancelEditBtn").style.display = "none";
       document.getElementById("medalSaveBtn").textContent = "+ Lưu huy chương";
@@ -2645,12 +2658,13 @@
         const m = medalsMap[id];
         if (!m) return;
         editingMedalId = id;
-        const { pointsThreshold, streakThreshold } = getMedalThresholds(m);
+        const { pointsThreshold, streakThreshold, moThreshold } = getMedalThresholds(m);
         document.getElementById("medalIconInput").value = m.icon || "";
         document.getElementById("medalNameInput").value = m.name || "";
         document.getElementById("medalTypeSelect").value = m.type || "manual";
         document.getElementById("medalPointsThresholdInput").value = pointsThreshold;
         document.getElementById("medalStreakThresholdInput").value = streakThreshold;
+        if (document.getElementById("medalMoThresholdInput")) document.getElementById("medalMoThresholdInput").value = moThreshold;
         updateMedalStreakLabel();
         document.getElementById("medalDescInput").value = m.desc || "";
         document.getElementById("medalCancelEditBtn").style.display = "inline-flex";

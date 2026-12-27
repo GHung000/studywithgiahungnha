@@ -3457,6 +3457,10 @@
             <span>Hộp thư</span>
             <span id="inboxUnreadDot" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#b91c1c; color:#fff; font-size:0.65rem; font-weight:800; line-height:17px; text-align:center; border:1.5px solid var(--paper);">0</span>
           </button>
+          <button type="button" class="auth-btn" id="navTempleBtn" title="Góc tĩnh tâm — Đi chùa online cầu điểm cao">
+            <span>🪷</span>
+            <span>Đi chùa</span>
+          </button>
           <button type="button" class="auth-btn" id="navSoundBtn" title="Bật/Tắt nhạc nền & âm thanh">
             <span id="navSoundIcon">♪</span>
             <span id="navSoundLabel">Tắt tiếng</span>
@@ -3481,8 +3485,8 @@
         <a href="#tinh-nang">Tính năng</a>
         <a href="#luyen-tap">Luyện tập</a>
         <a href="#xep-hang">Bảng xếp hạng</a>
-        <a href="#cta">Nhận lộ trình</a>
         <a href="#faq">FAQ</a>
+        <button type="button" class="auth-btn" id="mobileTempleBtn" style="justify-content:center; margin-top:4px;">🪷 Đi chùa online</button>
         <button type="button" class="auth-btn" id="mobileAuthBtn" style="justify-content:center; margin-top:4px;">Đăng nhập / ID máy</button>
         <button type="button" class="btn btn-primary" id="mobileStartStudyBtn" style="width:100%;">Bắt đầu học ngay</button>
       </div>
@@ -4702,6 +4706,26 @@
         ⚠ Chế độ: Làm Lại Câu Sai — chỉ hiển thị các câu bạn đã làm sai ở lượt trước.
       </div>
 
+      <!-- Chunk Learning Bar (auto-shown for long sets) -->
+      <div id="swgChunkBar" class="swg-chunk-bar" style="display:none;">
+        <div class="swg-chunk-top">
+          <div class="swg-chunk-info">
+            <span class="swg-chunk-badge" id="swgChunkBadge">Chặng 1 / 1</span>
+            <span class="swg-chunk-pct" id="swgChunkPct">0% tổng đề</span>
+          </div>
+          <div class="swg-chunk-sizes" id="swgChunkSizes" aria-label="Chia chặng câu hỏi">
+            <button type="button" class="swg-cs-btn" data-cs="10">10</button>
+            <button type="button" class="swg-cs-btn active" data-cs="20">20</button>
+            <button type="button" class="swg-cs-btn" data-cs="30">30</button>
+            <button type="button" class="swg-cs-btn" data-cs="0">Tất cả</button>
+          </div>
+        </div>
+        <div class="swg-chunk-total-track">
+          <div class="swg-chunk-total-fill" id="swgChunkTotalFill" style="width:0%"></div>
+        </div>
+        <div class="swg-chunk-meta" id="swgChunkMeta">Đã hoàn thành chặng: 0/20 · Tiến độ cả đề: 0/0 (0%)</div>
+      </div>
+
       <!-- Focus View: Quiz -->
       <div class="glass-card focus-card" id="focusViewQuiz">
         <div class="quiz-progress-wrap">
@@ -4711,6 +4735,7 @@
           <span id="focusQuizSubject">TRẮC NGHIỆM</span>
           <span id="focusQuizCounter">Câu 1 / 1</span>
         </div>
+        <div id="swgRetryCaption" class="swg-retry-caption" style="display:none;">Làm lại câu sai</div>
         <h3 class="question-text" id="focusQuizQuestion">...</h3>
         <div class="options-grid" id="focusQuizOptions"></div>
         <div class="feedback-box" id="focusQuizFeedback"></div>
@@ -5174,9 +5199,8 @@
 
       document.getElementById("quizSubject").textContent = (item.subject || "TRẮC NGHIỆM").toUpperCase();
       document.getElementById("quizCounter").textContent = `Câu ${quizIndex + 1} / ${list.length}`;
-      const prefix = item.label ? `${item.label}: ` : `Câu ${quizIndex + 1}: `;
       const _mqEl = document.getElementById("quizQuestion");
-      const _mqTxt = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      const _mqTxt = String(item.question || "").replace(/^Câu\s*\d+\s*[:.)]\s*/i, "").trim();
       _mqEl.textContent = _mqTxt;
       if (item.image) {
         const _img = document.createElement("img");
@@ -5526,20 +5550,20 @@
     // ============================================================
     // 14. UPLOAD EXAM & AUTO-SOLVE (TAB 04)
     // ============================================================
-    const STRICT_SOLVE_PROMPT = `Giải toàn bộ đề một cách cẩn thận và chính xác tuyệt đối. Đọc kỹ từng câu hỏi, dữ kiện, hình ảnh và các phương án trước khi đưa ra đáp án. Phân tích, đối chiếu kiến thức và loại trừ các phương án sai để chọn đáp án đúng nhất.
+    const STRICT_SOLVE_PROMPT = `Giải toàn bộ đề một cách cẩn thận và chính xác tuyệt đối. Đọc kỹ từng câu hỏi, dữ kiện, hình ảnh và các phương án A, B, C, D trước khi chọn đáp án.
 
-Yêu cầu trả lời:
+Yêu cầu trả lời (8 bước bắt buộc):
 
-1. Tổng hợp đáp án theo số thứ tự tăng dần.
-2. Trình bày tất cả đáp án trên một dòng duy nhất, không xuống dòng.
-3. Định dạng bắt buộc: "1-A, 2-B, 3-C, 4-D..."
-4. Với câu hỏi Đúng/Sai, phải xác định chính xác từng ý a, b, c, d; không được mặc định chỉ có một ý đúng hoặc một ý sai (ví dụ: 5-aĐ/bS/cĐ/dS).
-5. Đặc biệt kiểm tra kỹ những câu hỏi có nhiều đáp án đúng, nhiều nhận định đúng/sai hoặc yêu cầu chọn số lượng phương án đúng.
-6. Không bỏ sót câu, không tự suy đoán khi dữ kiện chưa đủ.
-7. Kiểm tra lại toàn bộ đáp án ít nhất một lần trước khi xuất kết quả.
-8. Nếu đề có câu bị mờ, thiếu dữ kiện hoặc không thể xác định chắc chắn, phải thông báo rõ số câu đó (ví dụ: 7-Thiếu dữ kiện), không được bịa đáp án.
+1. Tổng hợp đáp án theo đúng số câu gốc trong đề, thứ tự tăng dần.
+2. Trình bày TẤT CẢ đáp án trên MỘT DÒNG DUY NHẤT, cách nhau bằng dấu phẩy và khoảng trắng.
+3. Định dạng BẮT BUỘC cho trắc nghiệm 4 lựa chọn: CHỈ ghi chữ cái in hoa A, B, C hoặc D (ví dụ: 1-A, 2-B, 3-C, 4-D). Tuyệt đối KHÔNG viết thêm chữ giải thích như "đúng", "chọn", "đáp án", dấu ngoặc sau chữ cái.
+4. Định dạng BẮT BUỘC cho câu Đúng/Sai: ghi rõ từng ý a, b, c, d bằng Đ hoặc S (ví dụ: 5-aĐ/bS/cĐ/dS). Không được mặc định chỉ có 1 ý đúng hoặc 1 ý sai.
+5. Kiểm tra kỹ các câu có từ phủ định (KHÔNG, NGOẠI TRỪ, SAI) và câu hỏi đếm số nhận định đúng/sai.
+6. Không bỏ sót câu nào. Giữ nguyên số thứ tự câu gốc (kể cả khi đề tách nhiều phần).
+7. Đối chiếu lại từng cặp số câu – đáp án ít nhất 1 lần trước khi xuất để tránh lệch câu (A thành B).
+8. Nếu câu nào bị mờ, thiếu dữ kiện hoặc chưa thể chắc chắn 100%, BẮT BUỘC ghi dấu hỏi (ví dụ: 7-?), tuyệt đối KHÔNG ghi chữ như "Chưa đủ" hay "Cần xem lại" và KHÔNG bịa đáp án.
 
-Đầu ra cuối cùng: Chỉ ghi đáp án theo đúng định dạng yêu cầu, không trình bày lời giải, không giải thích dài dòng.`;
+Đầu ra cuối cùng: Chỉ in duy nhất 1 dòng đáp án sạch (không lời chào, không in đậm, không giải thích).`;
 
     let uploadedImages = []; // { name, mimeType, base64, dataUrl }
     let parsedAnswers = [];  // { num, key, flagged }
@@ -6050,36 +6074,68 @@ ${examText}`;
       return result;
     }
 
+    function normalizeQNum(n) {
+      const s = String(n ?? "").trim();
+      const digits = s.match(/\d+/);
+      if (!digits) return "";
+      return String(parseInt(digits[0], 10));
+    }
+
+    function isFlaggedUnknownAnswer(val) {
+      const s = String(val || "").normalize("NFC").trim();
+      if (!s) return true;
+      return /^(?:\?+|mờ|thiếu|không chắc|không thể|chưa đủ|cần xem|lỗi|n\/a|unknown)/i.test(s) || /\b(thiếu dữ kiện|không xác định|chưa đủ dữ kiện|bị mờ|cần xem lại)\b/i.test(s);
+    }
+
+    // Strict MCQ answer extractor: ONLY accepts standalone A/B/C/D (never matches first letter of Vietnamese words like "Chưa đủ" or "Cần xem lại"!)
+    function parseSingleMcqKey(raw) {
+      if (isFlaggedUnknownAnswer(raw)) return -1;
+      let s = String(raw || "").normalize("NFC").trim().toUpperCase();
+      // Remove leading decorative markers like "**", "[", "(" or "ĐÁP ÁN"
+      s = s.replace(/^[\*`"'\(\[\s]+/, "").replace(/[\*`"'\)\]\s.,;]+$/, "");
+      s = s.replace(/^(?:ĐÁP\s*ÁN|DAP\s*AN|CHỌN|CHON)\s*[:=]?\s*/i, "").trim();
+      // Match strictly single letter A, B, C, or D (optionally followed by punctuation/space, NOT letters forming a Vietnamese word!)
+      const m = s.match(/^([ABCD])(?:$|[.)\]:\s])/);
+      if (!m) return -1;
+      return "ABCD".indexOf(m[1]);
+    }
+
+    // Strict True/False detector: prevents single MCQ like "A (đúng)" or "B đúng" from being misclassified as T/F!
     function isTfAnswerToken(val) {
       const s = String(val || "").normalize("NFC").trim();
-      if (!s) return false;
-      // Contains a/b/c/d paired with Đ/D/S/T/F or Đúng/Sai
-      if (/[a-dA-D]\s*[):=.\-\/]?\s*(ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F)(?![a-zA-Z0-9])/i.test(s)) return true;
-      // Multiple positional Đ/S tokens separated by /, -, space, |, ;
-      if (/^(?:ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F)(?:[\s\/;|,\-]+(?:ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F))+$/i.test(s)) return true;
+      if (!s || isFlaggedUnknownAnswer(s)) return false;
+      // Count explicit labeled a/b/c/d -> Đ/S/True/False pairs (must have >= 2 pairs!)
+      const pairRe = /\b([a-d])\s*[):=.\-\/]?\s*(ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F)(?![a-zA-Z0-9À-ỹ])/gi;
+      const pairs = [...s.matchAll(pairRe)];
+      if (pairs.length >= 2) return true;
+      // Or positional Đ/S/Đ/S sequence with at least 2 tokens
+      if (/^(?:ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F)(?:[\s\/;|-]+(?:ĐÚNG|DUNG|TRUE|SAI|FALSE|Đ|D|S|T|F))+$/i.test(s)) return true;
       return false;
     }
 
-    // Build separate MCQ & T/F maps AND ordered arrays (fixes sequential numbering like "152-aĐ/bS/cĐ/dĐ"!)
+    // Build separate MCQ & T/F maps AND ordered arrays using normalized question numbers
     function buildSeparateAnswerMaps(parsedList) {
       const mcqMap = {};
       const tfMap = {};
       const mcqOrdered = [];
       const tfOrdered = [];
       (parsedList || []).forEach((item) => {
-        const keyStr = String(item.key || "").trim();
+        const keyStr = String(item.key || "").normalize("NFC").trim();
+        const normNum = normalizeQNum(item.num);
+        if (!normNum) return;
         if (isTfAnswerToken(keyStr)) {
-          tfMap[item.num] = keyStr;
-          tfOrdered.push({ num: item.num, key: keyStr });
+          tfMap[normNum] = keyStr;
+          tfOrdered.push({ num: normNum, key: keyStr });
         } else {
-          mcqMap[item.num] = keyStr;
-          mcqOrdered.push({ num: item.num, key: keyStr });
+          mcqMap[normNum] = keyStr;
+          mcqOrdered.push({ num: normNum, key: keyStr });
         }
       });
       return { mcqMap, tfMap, mcqOrdered, tfOrdered };
     }
 
-    // Bind separate MCQ & T/F answers into parsed questions with smart sequential fallback
+    // Bind separate MCQ & T/F answers strictly by question number first!
+    // Only use positional fallback when counts match EXACTLY (prevents off-by-one A->B shifting!).
     function applyAnswerKeyToParsedQuestions(answerMapOrList) {
       let list = [];
       if (Array.isArray(answerMapOrList)) {
@@ -6091,26 +6147,53 @@ ${examText}`;
 
       let mcBound = 0;
       let tfBound = 0;
+      let flaggedCount = 0;
+      let shiftedBlocked = false;
 
       if (customQuizData) {
+        const exactMatchCount = customQuizData.filter((q) => {
+          const nn = normalizeQNum(q.num);
+          return nn && Object.prototype.hasOwnProperty.call(mcqMap, nn);
+        }).length;
+        const canUseSequential = (exactMatchCount === 0 && mcqOrdered.length === customQuizData.length);
+        if (exactMatchCount === 0 && mcqOrdered.length > 0 && mcqOrdered.length !== customQuizData.length) {
+          shiftedBlocked = true;
+        }
+
         customQuizData.forEach((q, idx) => {
-          const raw =
-            mcqMap[q.num] ||
-            (mcqOrdered[idx] ? mcqOrdered[idx].key : null);
-          if (!raw) return;
-          const letterMatch = String(raw).trim().toUpperCase().match(/^[ABCD]/);
-          if (letterMatch) {
-            q.answer = "ABCD".indexOf(letterMatch[0]);
+          const nn = normalizeQNum(q.num);
+          const raw = Object.prototype.hasOwnProperty.call(mcqMap, nn)
+            ? mcqMap[nn]
+            : (canUseSequential && mcqOrdered[idx] ? mcqOrdered[idx].key : null);
+          if (raw === null || raw === undefined) return;
+          if (isFlaggedUnknownAnswer(raw)) {
+            q.answer = -1;
+            flaggedCount++;
+            return;
+          }
+          const ansIdx = parseSingleMcqKey(raw);
+          if (ansIdx >= 0 && ansIdx < 4) {
+            q.answer = ansIdx;
             mcBound++;
+          } else {
+            q.answer = -1;
+            flaggedCount++;
           }
         });
       }
 
       if (customTfGroups) {
+        const exactTfCount = customTfGroups.filter((g) => {
+          const nn = normalizeQNum(g.num);
+          return nn && Object.prototype.hasOwnProperty.call(tfMap, nn);
+        }).length;
+        const canUseTfSeq = (exactTfCount === 0 && tfOrdered.length === customTfGroups.length);
+
         customTfGroups.forEach((g, gIdx) => {
-          const raw =
-            tfMap[g.num] ||
-            (tfOrdered[gIdx] ? tfOrdered[gIdx].key : null);
+          const nn = normalizeQNum(g.num);
+          const raw = Object.prototype.hasOwnProperty.call(tfMap, nn)
+            ? tfMap[nn]
+            : (canUseTfSeq && tfOrdered[gIdx] ? tfOrdered[gIdx].key : null);
           if (!raw) return;
           const parsedTf = parseTfAnswerString(raw);
           let matchedAny = false;
@@ -6124,7 +6207,7 @@ ${examText}`;
         });
       }
 
-      return { mcBound, tfBound, mcqTotal: mcqOrdered.length, tfTotal: tfOrdered.length };
+      return { mcBound, tfBound, mcqTotal: mcqOrdered.length, tfTotal: tfOrdered.length, flaggedCount, shiftedBlocked };
     }
 
     function renderEditableParsedQuestions() {
@@ -6262,7 +6345,6 @@ ${examText}`;
 
       customQuizData = mcqs.length > 0 ? mcqs : null;
       customTfGroups = tfs.length > 0 ? tfs : null;
-      applyAnswerKeyToParsedQuestions(parsedAnswers);
 
       quizIndex = 0;
       quizScore = 0;
@@ -6283,7 +6365,7 @@ ${examText}`;
       renderTrueFalse();
       const statusEl = document.getElementById("answerBindStatus");
       if (statusEl && parsedAnswers.length > 0) {
-        statusEl.textContent = `✓ Đã gán vào đề: ${bound.mcBound}/${mcqs.length} câu TN · ${bound.tfBound}/${tfs.length} câu Đúng/Sai`;
+        statusEl.textContent = `✓ Đã gán chính xác: ${bound.mcBound}/${mcqs.length} câu TN · ${bound.tfBound}/${tfs.length} câu Đúng/Sai${bound.flaggedCount > 0 ? ` · ⚠ ${bound.flaggedCount} câu chưa rõ (?)` : ""}${bound.shiftedBlocked ? " · ⚠ Số câu lệch, đã chặn tự dịch chuyển!" : ""}`;
         statusEl.style.color = "var(--ok)";
       }
       showToast(
@@ -6333,16 +6415,20 @@ ${examText}`;
         return;
       }
 
-      // Split robustly on commas, semicolons, or newlines
-      const parts = raw.split(/\s*[,;]\s*/).filter(Boolean);
+      // Clean markdown bold/backticks/bullets that AI sometimes injects
+      const cleanedRaw = raw
+        .replace(/\*\*/g, "")
+        .replace(/`/g, "")
+        .replace(/\s+(?=\d+\s*[-–:.]\s*)/g, ", ");
+      const parts = cleanedRaw.split(/\s*[,;]\s*/).filter(Boolean);
       const nextParsed = [];
       parts.forEach((part) => {
         const match = part.match(/^(\d+)\s*[-–:.]\s*(.+)$/);
         if (match) {
-          const num = match[1];
+          const num = normalizeQNum(match[1]);
           const key = match[2].normalize("NFC").trim();
-          const flagged = /mờ|thiếu|không chắc|không thể|chưa đủ|\?/i.test(key);
-          nextParsed.push({ num, key, flagged });
+          const flagged = isFlaggedUnknownAnswer(key);
+          if (num) nextParsed.push({ num, key, flagged });
         }
       });
 
@@ -6363,7 +6449,9 @@ ${examText}`;
         renderEditableParsedQuestions();
         renderQuiz();
         renderTrueFalse();
-        boundMsg = `✓ Đã gán vào đề: ${bound.mcBound}/${(customQuizData || []).length} câu TN · ${bound.tfBound}/${(customTfGroups || []).length} câu Đúng/Sai`;
+        boundMsg = `✓ Đã gán chính xác: ${bound.mcBound}/${(customQuizData || []).length} câu TN · ${bound.tfBound}/${(customTfGroups || []).length} câu Đúng/Sai`;
+        if (bound.flaggedCount > 0) boundMsg += ` · ⚠ ${bound.flaggedCount} câu chưa rõ (?)`;
+        if (bound.shiftedBlocked) boundMsg += ` · ⚠ Số câu không khớp, đã chặn tự lệch đáp án!`;
       } else {
         boundMsg += " — Hãy bấm 'Tách câu hỏi & Đưa vào làm bài' để ghép vào đề.";
       }
@@ -6920,9 +7008,8 @@ ${examText}`;
       const item = focusMcqPool[focusMcqIdx];
       document.getElementById("focusQuizSubject").textContent = (item.subject || "TRẮC NGHIỆM").toUpperCase();
       document.getElementById("focusQuizCounter").textContent = `Câu ${focusMcqIdx + 1} / ${focusMcqPool.length}`;
-      const prefix = item.label ? `${item.label}: ` : `Câu ${focusMcqIdx + 1}: `;
       const _fqEl = document.getElementById("focusQuizQuestion");
-      const _fqTxt = item.question.match(/^Câu\s*\d+\s*[:.]/i) ? item.question : prefix + item.question;
+      const _fqTxt = String(item.question || "").replace(/^Câu\s*\d+\s*[:.)]\s*/i, "").trim();
       _fqEl.textContent = _fqTxt;
       if (item.image) {
         const _img = document.createElement("img");
@@ -7801,6 +7888,7 @@ ${examText}`;
         attempts,
         streak: loadStreakCount(),
         studySeconds: (typeof loadStudySeconds === "function") ? loadStudySeconds() : 0,
+        moCount: (typeof window._swgGetLocalMoCount === "function") ? window._swgGetLocalMoCount() : 0,
         avatar: (typeof loadCustomAvatar === "function" && loadCustomAvatar()) ? loadCustomAvatar() : ((typeof currentGoogleUser !== "undefined" && currentGoogleUser && currentGoogleUser.photoURL) ? currentGoogleUser.photoURL : undefined),
         dateStr: new Date().toLocaleDateString("vi-VN"),
         ts: Date.now()
@@ -7849,6 +7937,7 @@ ${examText}`;
             streak: itemIsNewer ? (Number(item.streak) || 0) : (Number(cur.streak) || 0),
             attempts: Math.max(Number(cur.attempts) || 0, Number(item.attempts) || 0),
             studySeconds: Math.max(Number(cur.studySeconds) || 0, Number(item.studySeconds) || 0),
+            moCount: Math.max(Number(cur.moCount) || 0, Number(item.moCount) || 0),
             rankLabel: (typeof getRankInfo === "function") ? getRankInfo(totalPts).label : (keepMeta.rankLabel || cur.rankLabel),
             ts: Math.max(Number(cur.ts) || 0, Number(item.ts) || 0),
             _mergedCount: (cur._mergedCount || 1) + 1
@@ -10351,6 +10440,7 @@ Yêu cầu:
 
       const allLb = Array.isArray(window._swgLastLbSorted) ? window._swgLastLbSorted : [];
       const studySec = entry ? (Number(entry.studySeconds) || 0) : (typeof loadStudySeconds === "function" ? loadStudySeconds() : 0);
+      const moCnt = entry ? Math.max(Number(entry.moCount) || 0, isSelf && typeof window._swgGetLocalMoCount === "function" ? window._swgGetLocalMoCount() : 0) : (isSelf && typeof window._swgGetLocalMoCount === "function" ? window._swgGetLocalMoCount() : 0);
       const lastTs = entry ? (Number(entry.ts) || 0) : Date.now();
       const missedDays = lastTs > 0 ? Math.max(0, Math.floor((Date.now() - lastTs) / 86400000)) : 0;
 
@@ -10374,6 +10464,9 @@ Yêu cầu:
         const sTh = (m.streakThreshold !== undefined && m.streakThreshold !== null && m.streakThreshold !== "")
           ? Math.round(Number(m.streakThreshold) || 0)
           : ((type === "streak" || type === "missed_days") ? Math.round(th) : 0);
+        const moTh = (m.moThreshold !== undefined && m.moThreshold !== null && m.moThreshold !== "")
+          ? Math.max(0, Math.round(Number(m.moThreshold) || 0))
+          : (type === "mo_count" ? Math.max(0, Math.round(th)) : 0);
         const matchTh = (val, target) => target < 0 ? (val <= target) : (val >= target);
         const fmtReq = (target, posLabel, negLabel) => target < 0 ? `${negLabel} ${target}` : `${posLabel} ${target}`;
         let ok = assignedIds.includes(id);
@@ -10383,7 +10476,7 @@ Yêu cầu:
           if (pTh !== 0) reqParts.push(fmtReq(pTh, "điểm ≥", "điểm ≤"));
           if (sTh !== 0) reqParts.push(fmtReq(sTh, "chuỗi ≥", "chuỗi ≤") + " ngày");
           defaultDesc = reqParts.length ? ("Điều kiện: " + reqParts.join(" và ")) : "Huy chương Admin trao";
-          if ((pTh !== 0 || sTh !== 0) && (pTh === 0 || matchTh(pts, pTh)) && (sTh === 0 || matchTh(streak, sTh))) ok = true;
+          if ((pTh !== 0 || sTh !== 0 || moTh > 0) && (pTh === 0 || matchTh(pts, pTh)) && (sTh === 0 || matchTh(streak, sTh)) && (moTh === 0 || moCnt >= moTh)) ok = true;
         } else if (type === "points") {
           defaultDesc = sTh !== 0 ? `${fmtReq(pTh, "Điểm ≥", "Điểm ≤")} & ${fmtReq(sTh, "chuỗi ≥", "chuỗi ≤")} ngày` : fmtReq(pTh, "Điểm ≥", "Điểm ≤");
           if (matchTh(pts, pTh) && (sTh === 0 || matchTh(streak, sTh))) ok = true;
@@ -10406,6 +10499,10 @@ Yêu cầu:
           const reqDays = Math.max(1, Math.abs(sTh || th || 1));
           defaultDesc = `Chuỗi âm: nghỉ học ≥ ${reqDays} ngày`;
           ok = entry ? (missedDays >= reqDays) : false;
+        } else if (type === "mo_count") {
+          const reqMo = Math.max(1, moTh || Math.round(th) || 1);
+          defaultDesc = `Gõ mõ ≥ ${reqMo} lần`;
+          ok = ok || moCnt >= reqMo;
         } else if (type === "zero_streak") {
           defaultDesc = "Đứt chuỗi (≤ 0 ngày liên tiếp)";
           ok = streak <= 0;
@@ -11072,7 +11169,7 @@ Yêu cầu:
     }
     document.getElementById("focusQuizPrevBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
     document.getElementById("focusQuizNextBtn")?.addEventListener("click", saveCurrentAdminSetProgress);
-    document.getElementById("closeFocusBtn")?.addEventListener("click", () => {
+    document.getElementById("exitFocusBtn")?.addEventListener("click", () => {
       saveCurrentAdminSetProgress();
       if (typeof syncAdminControls === "function") setTimeout(syncAdminControls, 150);
     });
@@ -11102,5 +11199,1319 @@ Yêu cầu:
       </div>
     </div>
   </div>
+
+  <style id="swgV13Styles">
+    /* ===== Chunk Learning & Retry Caption ===== */
+    .swg-chunk-bar {
+      background: #fffdf7;
+      border: 2px solid #1c1917;
+      border-radius: 14px;
+      box-shadow: 3px 3px 0 #1c1917;
+      padding: 10px 14px;
+      margin: 0 auto 12px;
+      max-width: 820px;
+      width: 100%;
+    }
+    .swg-chunk-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .swg-chunk-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .swg-chunk-badge {
+      background: #1c1917;
+      color: #fffdf7;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .swg-chunk-pct {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #57534e;
+    }
+    .swg-chunk-sizes {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .swg-cs-btn {
+      border: 1.5px solid #d6d3d1;
+      background: #fafaf9;
+      color: #44403c;
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .swg-cs-btn:hover {
+      border-color: #1c1917;
+    }
+    .swg-cs-btn.active {
+      background: #1c1917;
+      color: #fffdf7;
+      border-color: #1c1917;
+    }
+    .swg-chunk-total-track {
+      height: 7px;
+      background: #eceae3;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+    .swg-chunk-total-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .swg-chunk-meta {
+      font-size: 0.76rem;
+      color: #78716c;
+      font-weight: 600;
+    }
+    .swg-retry-caption {
+      display: inline-block;
+      color: #6b7280;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    /* ===== Chunk Completion Summary Modal ===== */
+    #swgChunkSummaryModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10020;
+      background: rgba(28, 25, 23, 0.58);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(3px);
+    }
+    .swg-cs-modal-card {
+      background: #fffdf7;
+      border: 2.5px solid #1c1917;
+      border-radius: 20px;
+      box-shadow: 7px 7px 0 #1c1917;
+      max-width: 400px;
+      width: 100%;
+      padding: 26px 24px 22px;
+      text-align: center;
+    }
+    .swg-cs-ring {
+      width: 118px;
+      height: 118px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: conic-gradient(#16a34a var(--pct-deg, 0deg), #ebe7dc 0deg);
+      box-shadow: inset 0 0 0 2px #1c1917;
+    }
+    .swg-cs-ring-inner {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: #fffdf7;
+      border: 2px solid #1c1917;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .swg-cs-ring-val {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #1c1917;
+      line-height: 1.05;
+    }
+    .swg-cs-ring-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #78716c;
+    }
+
+    /* ===== Đi Chùa Online (Quiet Minimalist Space) ===== */
+    #swgTempleModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10030;
+      background: rgba(34, 28, 22, 0.72);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      backdrop-filter: blur(6px);
+    }
+    .swg-temple-card {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #fdf6e7 0%, #f7ebd3 52%, #efe0c2 100%);
+      border: 2px solid #b5925b;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(30, 20, 10, 0.35);
+      padding: 20px 20px 22px;
+      color: #3f2f1e;
+      text-align: center;
+    }
+    .swg-temple-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #c9a973;
+      background: rgba(255, 252, 245, 0.85);
+      color: #5c4328;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .swg-temple-close:hover {
+      background: #fff;
+    }
+    .swg-temple-altar {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px auto 12px;
+    }
+    .swg-buddha-wrap {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      padding: 6px;
+      background: radial-gradient(circle, rgba(255, 232, 163, 0.85) 0%, rgba(255, 232, 163, 0.18) 65%, transparent 100%);
+      box-shadow: 0 0 28px rgba(217, 169, 78, 0.32);
+    }
+    .swg-buddha-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #d5b274;
+      background: #fbf2dd;
+      transition: transform 0.35s ease;
+    }
+    .swg-buddha-img.glow {
+      transform: scale(1.03);
+      box-shadow: 0 0 24px rgba(245, 190, 82, 0.65);
+    }
+    .swg-incense-burner {
+      position: relative;
+      margin-top: -12px;
+      width: 96px;
+      height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      z-index: 2;
+    }
+    .swg-incense-sticks {
+      display: flex;
+      gap: 9px;
+      align-items: flex-end;
+      height: 30px;
+      margin-bottom: -4px;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .swg-incense-sticks.lit {
+      opacity: 1;
+    }
+    .swg-stick {
+      position: relative;
+      width: 2.5px;
+      height: 26px;
+      background: #9f6f44;
+      border-radius: 2px;
+    }
+    .swg-stick::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: -1px;
+      width: 4.5px;
+      height: 4.5px;
+      border-radius: 50%;
+      background: #f97316;
+      box-shadow: 0 0 6px #fb923c, 0 0 12px #fdba74;
+      animation: swgEmber 1.6s ease-in-out infinite alternate;
+    }
+    .swg-smoke {
+      position: absolute;
+      bottom: 26px;
+      left: 50%;
+      width: 6px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.62);
+      filter: blur(3px);
+      transform: translateX(-50%);
+      animation: swgSmokeRise 3.2s ease-out infinite;
+      pointer-events: none;
+    }
+    .swg-stick:nth-child(2) .swg-smoke { animation-delay: 0.9s; }
+    .swg-stick:nth-child(3) .swg-smoke { animation-delay: 1.7s; }
+    .swg-burner-bowl {
+      width: 66px;
+      height: 26px;
+      border-radius: 6px 6px 26px 26px;
+      background: linear-gradient(180deg, #9c6b3b 0%, #6d4723 100%);
+      border: 1.5px solid #4e3116;
+      box-shadow: inset 0 3px 6px rgba(255, 224, 178, 0.28), 0 4px 10px rgba(60, 40, 20, 0.2);
+    }
+    @keyframes swgEmber {
+      from { opacity: 0.72; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1.18); }
+    }
+    @keyframes swgSmokeRise {
+      0% { opacity: 0; transform: translate(-50%, 6px) scaleX(0.6); }
+      25% { opacity: 0.65; }
+      100% { opacity: 0; transform: translate(calc(-50% + 10px), -54px) scaleX(2.4); }
+    }
+    .swg-temple-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .swg-t-btn {
+      border: 1.5px solid #b58d52;
+      background: rgba(255, 251, 242, 0.92);
+      color: #4a341d;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .swg-t-btn:hover {
+      background: #fff7e6;
+      transform: translateY(-1px);
+    }
+    .swg-t-btn:active {
+      transform: scale(0.96);
+    }
+    .swg-t-btn.primary {
+      background: #7c5428;
+      border-color: #5c3c19;
+      color: #fffaf0;
+    }
+    .swg-temple-audio {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(255, 250, 238, 0.72);
+      border: 1px solid #dbc297;
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin: 0 auto 12px;
+      font-size: 0.78rem;
+      color: #5d452a;
+    }
+    .swg-temple-stats {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      font-size: 0.78rem;
+      color: #6b5134;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .swg-fortune-box {
+      display: none;
+      background: #fff9eb;
+      border: 1.5px dashed #b58d52;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      text-align: left;
+      font-size: 0.85rem;
+      line-height: 1.48;
+      color: #4a341d;
+    }
+    .swg-wish-panel {
+      background: rgba(255, 251, 242, 0.8);
+      border: 1px solid #dbc297;
+      border-radius: 14px;
+      padding: 12px;
+      text-align: left;
+    }
+    .swg-wish-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 135px;
+      overflow-y: auto;
+    }
+    .swg-wish-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #fdf3dc;
+      border: 1px solid #dec18d;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      color: #4a341d;
+    }
+    .swg-wish-del {
+      border: none;
+      background: transparent;
+      color: #9c7a4c;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 0.9rem;
+    }
+  
+    .swg-bow-actor {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -16px;
+      margin-bottom: -4px;
+      z-index: 4;
+      transform-origin: bottom center;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .swg-bow-actor.active { display: flex; }
+    .swg-bow-actor.bowing { transform: translateY(10px) rotate(22deg) scale(0.96); }
+    .swg-bow-actor.planting { transform: translateY(24px) scale(0.86); opacity: 0.7; }
+    .swg-bow-hands { font-size: 2rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(180,120,40,0.28)); }
+    .swg-hand-sticks {
+      display: flex;
+      gap: 4px;
+      margin-top: -22px;
+      margin-bottom: 18px;
+      pointer-events: none;
+    }
+    .swg-hand-sticks span {
+      position: relative;
+      width: 2.2px;
+      height: 22px;
+      background: #9f6f44;
+      border-radius: 2px;
+    }
+    .swg-hand-sticks.lit span::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: -1.5px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #f97316;
+      box-shadow: 0 0 8px #fb923c, 0 0 14px #fde047;
+      animation: swgEmber 0.9s ease-in-out infinite alternate;
+    }
+    .swg-ceremony-status {
+      min-height: 18px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #8c551c;
+      margin-top: 2px;
+      margin-bottom: 2px;
+      letter-spacing: 0.01em;
+    }
+    .swg-incense-sticks.planting {
+      transform: translateY(-18px);
+      opacity: 1 !important;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+    .swg-incense-sticks.lit {
+      transform: translateY(0);
+      opacity: 1;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+  </style>
+
+  <!-- Chunk Completion Summary Modal (Single button: Sang chặng tiếp) -->
+  <div id="swgChunkSummaryModal" role="dialog" aria-modal="true" aria-label="Tổng kết chặng học">
+    <div class="swg-cs-modal-card">
+      <div style="font-size:0.78rem; font-weight:800; color:#78716c; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px;" id="swgCsEyebrow">HOÀN THÀNH CHẶNG 1 / 8</div>
+      <div class="swg-cs-ring" id="swgCsRing">
+        <div class="swg-cs-ring-inner">
+          <span class="swg-cs-ring-val" id="swgCsPct">0%</span>
+          <span class="swg-cs-ring-sub">trên 100%</span>
+        </div>
+      </div>
+      <h3 style="margin:0 0 6px; font-size:1.18rem; color:#1c1917;" id="swgCsTitle">Đã học 20 / 159 câu</h3>
+      <p style="margin:0 0 18px; font-size:0.86rem; color:#57534e; line-height:1.45;" id="swgCsSub">Bạn đã hoàn thành toàn bộ câu hỏi trong chặng này (kể cả các câu làm lại).</p>
+      <button type="button" id="swgCsNextBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:12px 18px; font-size:0.95rem;">Sang chặng tiếp →</button>
+    </div>
+  </div>
+
+  <!-- Đi Chùa Online Modal -->
+  <div id="swgTempleModal" role="dialog" aria-modal="true" aria-label="Đi chùa online cầu điểm cao">
+    <div class="swg-temple-card">
+      <button type="button" class="swg-temple-close" id="swgTempleCloseBtn" aria-label="Đóng">×</button>
+      <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.08em; color:#8d6833; text-transform:uppercase;">Góc tĩnh tâm</div>
+      <h3 style="margin:2px 0 8px; font-size:1.22rem; color:#3f2a15;">🪷 Đi Chùa Online · Cầu Điểm Cao</h3>
+
+      <div class="swg-temple-altar">
+        <div class="swg-buddha-wrap">
+          <img src="data:image/jpeg;base64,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" alt="Phật hoạt hình tối giản tĩnh tâm" class="swg-buddha-img" id="swgBuddhaImg" />
+        </div>
+        <div id="swgBowActor" class="swg-bow-actor" aria-hidden="true">
+          <span class="swg-bow-hands">🙏</span>
+          <div class="swg-hand-sticks" id="swgHandSticks">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+        <div id="swgCeremonyStatus" class="swg-ceremony-status" aria-live="polite"></div>
+        <div class="swg-incense-burner" title="Lư hương">
+          <div class="swg-incense-sticks" id="swgIncenseSticks">
+            <div class="swg-stick"><span class="swg-smoke"></span></div>
+            <div class="swg-stick"><span class="swg-smoke"></span></div>
+            <div class="swg-stick"><span class="swg-smoke"></span></div>
+          </div>
+          <div class="swg-burner-bowl"></div>
+        </div>
+      </div>
+
+      <div class="swg-temple-actions">
+        <button type="button" class="swg-t-btn primary" id="swgIncenseBtn">🔥 Dâng hương</button>
+        <button type="button" class="swg-t-btn" id="swgBellBtn">🔔 Thỉnh chuông</button>
+        <button type="button" class="swg-t-btn" id="swgMoBtn">🪵 Gõ mõ</button>
+        <button type="button" class="swg-t-btn" id="swgFortuneBtn">🎋 Rút quẻ thi cử</button>
+      </div>
+
+      <div class="swg-temple-audio">
+        <button type="button" class="swg-t-btn" id="swgAmbientToggleBtn" style="padding:4px 10px; font-size:0.75rem;">🔊 Nhạc thiền tịnh tâm: Tự bật</button>
+        <label style="display:flex; align-items:center; gap:6px; font-weight:700;">
+          <span>Âm lượng</span>
+          <input type="range" id="swgTempleVol" min="0" max="60" value="18" style="width:92px; accent-color:#7c5428;" />
+          <span id="swgTempleVolVal">18%</span>
+        </label>
+      </div>
+
+      <div class="swg-temple-stats">
+        <span>🔥 Hương: <strong id="swgStatIncense">0</strong></span>
+        <span>🔔 Chuông: <strong id="swgStatBell">0</strong></span>
+        <span>🪵 Mõ: <strong id="swgStatMo">0</strong></span>
+      </div>
+
+      <div class="swg-fortune-box" id="swgFortuneBox"></div>
+
+      <div class="swg-wish-panel">
+        <div style="font-size:0.78rem; font-weight:800; color:#6b4b25; margin-bottom:6px;">📜 Sổ điều ước điểm cao (lưu riêng trên máy bạn)</div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="swgWishInput" maxlength="120" placeholder="Ví dụ: Em xin thi đạt 9+ môn Toán..." style="flex:1; min-width:0; border:1px solid #d4b47c; background:#fffdf8; border-radius:10px; padding:7px 10px; font-size:0.82rem; color:#3f2a15;" />
+          <button type="button" class="swg-t-btn primary" id="swgWishAddBtn" style="padding:7px 12px; font-size:0.8rem; white-space:nowrap;">Gửi ước</button>
+        </div>
+        <div class="swg-wish-list" id="swgWishList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script id="swgV13Script">
+  (() => {
+    // ================================================================
+    // PART A: CHUNKED LEARNING (STRICT END-OF-CHUNK RETRY, NO STALE REPEATS)
+    // ================================================================
+    let _chunkSize = 20;            // 0 = Tất cả
+    let _chunkEnabled = false;
+    let _currentChunkIdx = 0;       // 0-based
+    let _totalChunks = 1;
+    let _chunkMastered = new Set(); // orig indices answered RIGHT (never shown again!)
+    let _chunkQueue = [];           // array of { idx, isRetry }
+    let _chunkCursor = 0;
+    let _chunkRetryBuffer = [];     // wrong indices ONLY, shuffled at end of chunk
+    let _chunkRetryHits = 0;        // count of wrong answers triggering retry
+    let _chunkActiveRetry = false;  // true if current displayed question is in retry phase
+    let _chunkInRetryPhase = false; // true after finishing pass 1 of the chunk
+
+    function _shuffleArr(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    function _fmtPct(val) {
+      if (!isFinite(val)) return "0%";
+      const r = Math.round(val * 10) / 10;
+      return (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1).replace(".", ",")) + "%";
+    }
+
+    function _getChunkIndices(chunkIdx) {
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      if (!_chunkEnabled || _chunkSize <= 0 || total <= 0) {
+        return Array.from({ length: total }, (_, i) => i);
+      }
+      const start = chunkIdx * _chunkSize;
+      const end = Math.min(total, start + _chunkSize);
+      const res = [];
+      for (let i = start; i < end; i++) res.push(i);
+      return res;
+    }
+
+    function _clearAnsweredForIndices(indices) {
+      if (!Array.isArray(indices)) return;
+      indices.forEach((idx) => {
+        if (typeof focusMcqAnswered === "object" && focusMcqAnswered) delete focusMcqAnswered[idx];
+        if (typeof focusMcqChoices === "object" && focusMcqChoices) delete focusMcqChoices[idx];
+      });
+    }
+
+    function _resetWholeQuizFresh() {
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      focusMcqAnswered = {};
+      focusMcqChoices = {};
+      _chunkMastered = new Set();
+      _chunkRetryBuffer = [];
+      _chunkRetryHits = 0;
+      _chunkInRetryPhase = false;
+      _chunkActiveRetry = false;
+      _startChunk(0, false);
+      if (total > 0 && typeof renderFocusQuiz === "function") renderFocusQuiz();
+      if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
+      if (typeof saveCurrentAdminSetProgress === "function") saveCurrentAdminSetProgress();
+    }
+
+    function _startChunk(chunkIdx, keepExistingMastered) {
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      if (!keepExistingMastered) {
+        _chunkMastered = new Set();
+      }
+      _chunkEnabled = (total > 10 && _chunkSize > 0 && _chunkSize < total);
+      _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
+      _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, chunkIdx));
+
+      const indices = _getChunkIndices(_currentChunkIdx);
+      // Only enqueue questions NOT already mastered (strictly skip answered-right questions!)
+      const pending = indices.filter((i) => !_chunkMastered.has(i));
+      // Clear any stale answered state for questions about to be attempted in this chunk
+      _clearAnsweredForIndices(pending);
+
+      _chunkQueue = pending.map((idx) => ({ idx, isRetry: false }));
+      _chunkCursor = 0;
+      _chunkRetryBuffer = [];
+      _chunkRetryHits = 0;
+      _chunkInRetryPhase = false;
+      _chunkActiveRetry = false;
+
+      if (_chunkQueue.length > 0) {
+        focusMcqIdx = _chunkQueue[0].idx;
+      } else if (indices.length > 0) {
+        focusMcqIdx = indices[0];
+      }
+      _updateChunkBarUI();
+    }
+
+    function _updateChunkBarUI() {
+      const bar = document.getElementById("swgChunkBar");
+      if (!bar) return;
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      const showBar = total > 10;
+      bar.style.display = (showBar && focusTab === "quiz") ? "block" : "none";
+      if (!showBar) return;
+
+      const indices = _getChunkIndices(_currentChunkIdx);
+      const chunkDone = indices.filter((i) => _chunkMastered.has(i)).length;
+      const chunkLen = indices.length || 1;
+      const totalDone = _chunkMastered.size;
+      const chunkPctOfTotal = total > 0 ? (chunkLen / total) * 100 : 0;
+      const totalPct = total > 0 ? (totalDone / total) * 100 : 0;
+
+      const badge = document.getElementById("swgChunkBadge");
+      const pctEl = document.getElementById("swgChunkPct");
+      const fill = document.getElementById("swgChunkTotalFill");
+      const meta = document.getElementById("swgChunkMeta");
+      if (badge) badge.textContent = _chunkEnabled ? `Chặng ${_currentChunkIdx + 1} / ${_totalChunks} (${chunkLen} câu)` : `Tất cả ${total} câu`;
+      if (pctEl) pctEl.textContent = _chunkEnabled ? `≈ ${_fmtPct(chunkPctOfTotal)} trên 100%` : `100% tổng đề`;
+      if (fill) fill.style.width = `${Math.min(100, Math.round(totalPct * 10) / 10)}%`;
+      if (meta) {
+        const retryNote = _chunkInRetryPhase
+          ? ` · Đang làm lại câu sai (${_chunkCursor + 1}/${_chunkQueue.length})`
+          : (_chunkRetryBuffer.length > 0 ? ` · Câu sai chờ cuối chặng: ${_chunkRetryBuffer.length}` : "");
+        meta.textContent = `Đã đúng chặng này: ${chunkDone}/${chunkLen} · Cả đề: ${totalDone}/${total} (${_fmtPct(totalPct)})${retryNote}`;
+      }
+
+      document.querySelectorAll("#swgChunkSizes .swg-cs-btn").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.cs) === _chunkSize);
+      });
+    }
+
+    function _showChunkSummary() {
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      const done = _chunkMastered.size;
+      const pct = total > 0 ? (done / total) * 100 : 100;
+      const deg = Math.min(360, (pct / 100) * 360);
+      const isLast = _currentChunkIdx >= _totalChunks - 1;
+
+      const modal = document.getElementById("swgChunkSummaryModal");
+      const eyebrow = document.getElementById("swgCsEyebrow");
+      const ring = document.getElementById("swgCsRing");
+      const pctEl = document.getElementById("swgCsPct");
+      const title = document.getElementById("swgCsTitle");
+      const sub = document.getElementById("swgCsSub");
+      const nextBtn = document.getElementById("swgCsNextBtn");
+
+      if (eyebrow) eyebrow.textContent = isLast ? `HOÀN THÀNH TOÀN BỘ ĐỀ` : `HOÀN THÀNH CHẶNG ${_currentChunkIdx + 1} / ${_totalChunks}`;
+      if (ring) ring.style.setProperty("--pct-deg", `${deg}deg`);
+      if (pctEl) pctEl.textContent = _fmtPct(pct);
+      if (title) title.textContent = `Đã học ${done} / ${total} câu`;
+      if (sub) {
+        sub.textContent = isLast
+          ? `Bạn đã trả lời đúng toàn bộ ${total} câu của đề (có ${_chunkRetryHits} lượt làm lại ở chặng cuối).`
+          : `Chặng ${_currentChunkIdx + 1} đã hoàn tất 100%${_chunkRetryHits > 0 ? ` (${_chunkRetryHits} lượt làm lại câu sai)` : ""}.`;
+      }
+      if (nextBtn) nextBtn.textContent = "Sang chặng tiếp →";
+      if (modal) modal.style.display = "flex";
+    }
+
+    if (typeof openFocusMode === "function") {
+      const _origOpenFocusChunk = openFocusMode;
+      openFocusMode = function() {
+        const res = _origOpenFocusChunk.apply(this, arguments);
+        const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+        _chunkMastered = new Set();
+        _chunkSize = total > 20 ? 20 : 0;
+        _startChunk(0, false);
+        if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        return res;
+      };
+    }
+
+    if (typeof _launchAdminSet === "function") {
+      const _origLaunchAdminChunk = _launchAdminSet;
+      _launchAdminSet = function(setObj, resumeProg) {
+        const res = _origLaunchAdminChunk.apply(this, arguments);
+        const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+        if (resumeProg && total > 0) {
+          _chunkMastered = new Set();
+          focusMcqPool.forEach((q, i) => {
+            if (focusMcqAnswered[i] && (q.answer < 0 || focusMcqChoices[i] === q.answer)) {
+              _chunkMastered.add(i);
+            }
+          });
+          _chunkSize = total > 20 ? 20 : 0;
+          const firstUnmastered = focusMcqPool.findIndex((_, i) => !_chunkMastered.has(i));
+          const cIdx = (firstUnmastered >= 0 && _chunkSize > 0) ? Math.floor(firstUnmastered / _chunkSize) : 0;
+          _startChunk(cIdx, true);
+          if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        }
+        return res;
+      };
+    }
+
+    if (typeof renderFocusQuiz === "function") {
+      const _origRenderFocusQuiz = renderFocusQuiz;
+      renderFocusQuiz = function() {
+        const res = _origRenderFocusQuiz.apply(this, arguments);
+        const cap = document.getElementById("swgRetryCaption");
+        const curItem = _chunkQueue[_chunkCursor];
+        _chunkActiveRetry = !!(curItem && curItem.isRetry && curItem.idx === focusMcqIdx);
+        if (cap) cap.style.display = _chunkActiveRetry ? "inline-block" : "none";
+
+        const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+        if (_chunkEnabled && total > 0 && !(typeof isExamMode !== "undefined" && isExamMode)) {
+          const qObj = focusMcqPool[focusMcqIdx];
+          const counterEl = document.getElementById("focusQuizCounter");
+          const progEl = document.getElementById("focusQuizProgress");
+          const indices = _getChunkIndices(_currentChunkIdx);
+          const doneInChunk = indices.filter((i) => _chunkMastered.has(i)).length;
+          if (counterEl) {
+            const labelPass = _chunkInRetryPhase
+              ? `Làm lại ${(_chunkCursor + 1)}/${_chunkQueue.length}`
+              : `Câu ${(_chunkCursor + 1)}/${_chunkQueue.length}`;
+            counterEl.textContent = `${labelPass} · Chặng ${_currentChunkIdx + 1}/${_totalChunks} (Đúng ${doneInChunk}/${indices.length})`;
+          }
+          if (progEl) {
+            progEl.style.width = `${(doneInChunk / (indices.length || 1)) * 100}%`;
+          }
+
+          const done = !!focusMcqAnswered[focusMcqIdx];
+          if (!done && qObj) {
+            const optBtns = document.querySelectorAll("#focusQuizOptions .option-btn");
+            optBtns.forEach((btn, optIdx) => {
+              btn.addEventListener("click", () => {
+                const isCorrect = (qObj.answer < 0) || (optIdx === qObj.answer);
+                if (isCorrect) {
+                  _chunkMastered.add(focusMcqIdx);
+                  // Remove from retry buffer if present
+                  _chunkRetryBuffer = _chunkRetryBuffer.filter((x) => x !== focusMcqIdx);
+                } else {
+                  _chunkRetryHits++;
+                  if (!_chunkRetryBuffer.includes(focusMcqIdx)) {
+                    _chunkRetryBuffer.push(focusMcqIdx);
+                  }
+                }
+                _updateChunkBarUI();
+              }, { capture: true });
+            });
+          }
+
+          const nextBtn = document.getElementById("focusQuizNextBtn");
+          if (nextBtn) {
+            const isAtEndOfPass = _chunkCursor >= _chunkQueue.length - 1;
+            const hasRetries = _chunkRetryBuffer.length > 0;
+            if (isAtEndOfPass && !hasRetries) {
+              nextBtn.textContent = _currentChunkIdx < _totalChunks - 1 ? "Hoàn thành chặng ✓" : "Hoàn thành đề ✓";
+            } else if (isAtEndOfPass && hasRetries) {
+              nextBtn.textContent = `Làm lại ${_chunkRetryBuffer.length} câu sai →`;
+            } else {
+              nextBtn.textContent = "Câu tiếp theo →";
+            }
+          }
+        }
+        _updateChunkBarUI();
+        return res;
+      };
+    }
+
+    // Strict capture-phase handler for Next button inside chunk mode
+    const _fqNextEl = document.getElementById("focusQuizNextBtn");
+    if (_fqNextEl) {
+      _fqNextEl.addEventListener("click", (e) => {
+        if (!_chunkEnabled || (typeof isExamMode !== "undefined" && isExamMode)) return;
+        const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+        if (total === 0) return;
+
+        e.stopImmediatePropagation();
+        if (typeof clearAutoCountdown === "function") clearAutoCountdown();
+
+        // Advance linearly through the current pass (NO repeats during pass 1!)
+        if (_chunkCursor < _chunkQueue.length - 1) {
+          _chunkCursor++;
+          const nextEntry = _chunkQueue[_chunkCursor];
+          focusMcqIdx = nextEntry.idx;
+          if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+          if (typeof saveCurrentAdminSetProgress === "function") saveCurrentAdminSetProgress();
+          return;
+        }
+
+        // End of pass 1 (or end of a retry pass):
+        // ONLY take wrong questions from _chunkRetryBuffer (skip ALL correct ones!)
+        if (_chunkRetryBuffer.length > 0) {
+          const shuffled = _shuffleArr(_chunkRetryBuffer.filter((i) => !_chunkMastered.has(i)));
+          _chunkRetryBuffer = [];
+          if (shuffled.length > 0) {
+            _chunkInRetryPhase = true;
+            _clearAnsweredForIndices(shuffled);
+            _chunkQueue = shuffled.map((idx) => ({ idx, isRetry: true }));
+            _chunkCursor = 0;
+            focusMcqIdx = _chunkQueue[0].idx;
+            if (typeof showToast === "function") showToast(`🔁 Cuối chặng: làm lại ${shuffled.length} câu sai (đã xáo trộn)!`);
+            if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+            return;
+          }
+        }
+
+        // Entire chunk mastered (every question answered correctly!)
+        _showChunkSummary();
+      }, true);
+    }
+
+    // Chunk summary single button: Sang chặng tiếp
+    document.getElementById("swgCsNextBtn")?.addEventListener("click", () => {
+      const modal = document.getElementById("swgChunkSummaryModal");
+      if (modal) modal.style.display = "none";
+      if (_currentChunkIdx < _totalChunks - 1) {
+        _startChunk(_currentChunkIdx + 1, true);
+        if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        if (typeof showToast === "function") showToast(`Bắt đầu Chặng ${_currentChunkIdx + 1} / ${_totalChunks}!`);
+      } else if (focusTfPool && focusTfPool.length > 0 && typeof switchFocusTab === "function") {
+        focusTfIdx = 0;
+        switchFocusTab("truefalse");
+        if (typeof renderFocusTf === "function") renderFocusTf();
+      } else if (typeof showFocusResults === "function") {
+        showFocusResults();
+      }
+    });
+
+    // Changing chunk size (10 / 20 / 30 / Tất cả) ALWAYS refreshes the quiz cleanly!
+    document.getElementById("swgChunkSizes")?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".swg-cs-btn");
+      if (!btn) return;
+      const newSize = Number(btn.dataset.cs) || 0;
+      _chunkSize = newSize;
+      _resetWholeQuizFresh();
+      if (typeof showToast === "function") {
+        showToast(newSize > 0 ? `↻ Đã làm mới đề — chia ${newSize} câu mỗi chặng!` : "↻ Đã làm mới đề — học tất cả câu!");
+      }
+    });
+
+    if (typeof switchFocusTab === "function") {
+      const _origSwitchFocusTabChunk = switchFocusTab;
+      switchFocusTab = function() {
+        const res = _origSwitchFocusTabChunk.apply(this, arguments);
+        _updateChunkBarUI();
+        return res;
+      };
+    }
+
+    // ================================================================
+    // PART B: ĐI CHÙA ONLINE — INSTANT WEB AUDIO + 3-BOW INCENSE + MEDITATION MUSIC + MO MEDALS
+    // ================================================================
+    let _templeCtx = null;
+    let _templeVol = 0.18;
+    let _ambientOn = false;
+    let _ambientNodes = null;
+    let _ambientMelodyTimer = null;
+    let _ceremonyBusy = false;
+    let _moSyncTimer = null;
+
+    function _templeUid() {
+      return (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+    }
+    function _templeStatsKey() { return `swg_temple_stats_v1::${_templeUid()}`; }
+    function _templeWishesKey() { return `swg_temple_wishes_v1::${_templeUid()}`; }
+
+    function _loadTempleStats() {
+      try {
+        const raw = localStorage.getItem(_templeStatsKey());
+        return raw ? JSON.parse(raw) : { incense: 0, bell: 0, mo: 0 };
+      } catch (e) { return { incense: 0, bell: 0, mo: 0 }; }
+    }
+    function _saveTempleStats(st) {
+      try { localStorage.setItem(_templeStatsKey(), JSON.stringify(st)); } catch (e) {}
+    }
+    window._swgGetLocalMoCount = function() {
+      return Number((_loadTempleStats() || {}).mo) || 0;
+    };
+
+    function _syncMoCountToFirebase(moVal) {
+      if (_moSyncTimer) clearTimeout(_moSyncTimer);
+      _moSyncTimer = setTimeout(async () => {
+        try {
+          if (typeof FB_ROOT_URL === "undefined" || !FB_ROOT_URL) return;
+          const uid = _templeUid();
+          if (!uid || uid === "guest") return;
+          await fetch(`${FB_ROOT_URL}/leaderboard/${encodeURIComponent(uid)}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ moCount: Number(moVal) || 0 })
+          });
+          if (typeof renderStudentProfileModal === "function") {
+            // Silently refresh medals cache on next open
+          }
+        } catch (e) {}
+      }, 600);
+    }
+
+    function _renderTempleStats() {
+      const st = _loadTempleStats();
+      const si = document.getElementById("swgStatIncense");
+      const sb = document.getElementById("swgStatBell");
+      const sm = document.getElementById("swgStatMo");
+      if (si) si.textContent = st.incense || 0;
+      if (sb) sb.textContent = st.bell || 0;
+      if (sm) sm.textContent = st.mo || 0;
+    }
+
+    // Rock-solid instant Web Audio unlock (fixes 3-click delay!)
+    function _getAudioCtx() {
+      if (!_templeCtx) {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        _templeCtx = new AudioCtor();
+      }
+      return _templeCtx;
+    }
+
+    function _withAudioReady(fn) {
+      const ctx = _getAudioCtx();
+      if (!ctx) return;
+      if (ctx.state === "running") {
+        fn(ctx);
+      } else {
+        ctx.resume().then(() => {
+          fn(ctx);
+        }).catch(() => {
+          try { fn(ctx); } catch (e) {}
+        });
+      }
+    }
+
+    function playTempleBell(volScale = 1) {
+      if (_templeVol <= 0) return;
+      _withAudioReady((ctx) => {
+        const now = ctx.currentTime + 0.005;
+        const baseVol = Math.max(0.015, _templeVol * 0.55 * volScale);
+        const freqs = [220, 440, 659.25, 1188];
+        const gains = [1, 0.45, 0.25, 0.09];
+        const decays = [3.6, 2.5, 1.8, 1.1];
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(baseVol * gains[i], now + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + decays[i]);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + decays[i] + 0.08);
+        });
+      });
+    }
+
+    function playTempleMo(volScale = 1) {
+      if (_templeVol <= 0) return;
+      _withAudioReady((ctx) => {
+        const now = ctx.currentTime + 0.004;
+        const baseVol = Math.max(0.02, _templeVol * 0.65 * volScale);
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(540, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.085);
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(500, now);
+        filter.Q.setValueAtTime(2.8, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(baseVol, now + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+        osc.connect(filter);
+        filter.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      });
+    }
+
+    // Peaceful meditative background music (soft warm drone + slow pentatonic chimes)
+    function _startMeditationMusic() {
+      _stopMeditationMusic();
+      _ambientOn = true;
+      const btn = document.getElementById("swgAmbientToggleBtn");
+      if (btn) btn.textContent = "🔊 Nhạc thiền tịnh tâm: Bật";
+
+      _withAudioReady((ctx) => {
+        if (!_ambientOn) return;
+        const now = ctx.currentTime;
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.linearRampToValueAtTime(Math.max(0.001, _templeVol * 0.22), now + 1.8);
+        master.connect(ctx.destination);
+
+        // Warm low drone pad (C3 + G3)
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(360, now);
+        filter.connect(master);
+
+        const drone1 = ctx.createOscillator();
+        drone1.type = "sine";
+        drone1.frequency.setValueAtTime(130.81, now); // C3
+        drone1.connect(filter);
+
+        const drone2 = ctx.createOscillator();
+        drone2.type = "triangle";
+        drone2.frequency.setValueAtTime(196.00, now); // G3
+        const g2 = ctx.createGain();
+        g2.gain.setValueAtTime(0.32, now);
+        drone2.connect(g2);
+        g2.connect(filter);
+
+        // Slow gentle breathing modulation
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.type = "sine";
+        lfo.frequency.setValueAtTime(0.11, now);
+        lfoGain.gain.setValueAtTime(90, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        drone1.start(now);
+        drone2.start(now);
+        lfo.start(now);
+
+        _ambientNodes = { master, drone1, drone2, lfo };
+
+        // Gentle pentatonic bowl chimes every ~3.2s
+        const scale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+        _ambientMelodyTimer = setInterval(() => {
+          if (!_ambientOn || _templeVol <= 0) return;
+          const note = scale[Math.floor(Math.random() * scale.length)];
+          _withAudioReady((c) => {
+            const t = c.currentTime + 0.01;
+            const o = c.createOscillator();
+            const gn = c.createGain();
+            o.type = "sine";
+            o.frequency.setValueAtTime(note, t);
+            gn.gain.setValueAtTime(0.0001, t);
+            gn.gain.linearRampToValueAtTime(Math.max(0.002, _templeVol * 0.16), t + 0.18);
+            gn.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+            o.connect(gn);
+            gn.connect(c.destination);
+            o.start(t);
+            o.stop(t + 3.5);
+          });
+        }, 3200);
+      });
+    }
+
+    function _stopMeditationMusic() {
+      _ambientOn = false;
+      const btn = document.getElementById("swgAmbientToggleBtn");
+      if (btn) btn.textContent = "🔇 Nhạc thiền tịnh tâm: Tắt";
+      if (_ambientMelodyTimer) {
+        clearInterval(_ambientMelodyTimer);
+        _ambientMelodyTimer = null;
+      }
+      if (_ambientNodes) {
+        const n = _ambientNodes;
+        _ambientNodes = null;
+        try {
+          if (_templeCtx) {
+            const t = _templeCtx.currentTime;
+            n.master.gain.cancelScheduledValues(t);
+            n.master.gain.linearRampToValueAtTime(0.0001, t + 0.25);
+          }
+          setTimeout(() => {
+            try { n.drone1.stop(); n.drone2.stop(); n.lfo.stop(); } catch (e) {}
+          }, 320);
+        } catch (e) {}
+      }
+    }
+
+    const _FORTUNES = [
+      ["Thượng thượng cát · Tâm tĩnh trí sáng", "Giữ nhịp thở đều trước khi mở đề, đọc kỹ yêu cầu câu hỏi là điểm cao tự về."],
+      ["Đại cát · Vững vàng bứt phá", "Chặng nào khó cứ chia nhỏ làm từng phần, sai thì làm lại — chắc chắn nhớ sâu."],
+      ["Cát lành · Bình an phòng thi", "Tối trước khi thi ngủ sớm một chút, đầu óc tỉnh táo hơn học cố thêm vài giờ."],
+      ["Minh trí · Nhìn đâu sáng đó", "Hôm nay tinh thần rất hợp để ôn lại các câu từng sai. Nhẹ nhàng mà hiệu quả!"],
+      ["Hanh thông · Thuận buồm xuôi gió", "Cứ tin vào quá trình mình đã ôn luyện. Làm câu chắc trước, câu khó để sau."],
+      ["Thư thái · Dừng một nhịp, đúng một câu", "Nếu phân vân giữa hai đáp án, hãy hít sâu một hơi rồi loại trừ phương án vô lý nhất."],
+      ["Tâm an · Trúng tủ nhẹ nhàng", "Học đều mỗi ngày 20 câu còn hơn nhồi nhét cả trăm câu một lúc."],
+      ["Khởi sắc · Công phu không phụ", "Mọi nỗ lực âm thầm hôm nay đều đang tích điểm cho kỳ thi phía trước."],
+      ["Vững tâm · Sai sửa là giỏi", "Mỗi câu làm lại được một lần là bớt đi một lần mất điểm trong phòng thi."],
+      ["Thanh tịnh · Tập trung cao độ", "Uống một ngụm nước mát, cất điện thoại ra xa 25 phút — bạn sẽ xong nhanh hơn bạn nghĩ."],
+    ];
+
+    function _loadWishes() {
+      try {
+        const raw = localStorage.getItem(_templeWishesKey());
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
+    }
+    function _saveWishes(list) {
+      try { localStorage.setItem(_templeWishesKey(), JSON.stringify(list)); } catch (e) {}
+    }
+    function _renderWishes() {
+      const wrap = document.getElementById("swgWishList");
+      if (!wrap) return;
+      const list = _loadWishes();
+      if (list.length === 0) {
+        wrap.innerHTML = `<div style="font-size:0.78rem; color:#8f734c; text-align:center; padding:8px 4px;">Chưa có điều ước nào. Hãy gửi một lời chúc điểm cao cho chính mình nhé!</div>`;
+        return;
+      }
+      wrap.innerHTML = "";
+      list.slice(0, 20).forEach((w, idx) => {
+        const row = document.createElement("div");
+        row.className = "swg-wish-item";
+        const span = document.createElement("span");
+        span.textContent = "🙏 " + w.text;
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "swg-wish-del";
+        del.textContent = "×";
+        del.title = "Xóa điều ước";
+        del.addEventListener("click", () => {
+          const next = _loadWishes();
+          next.splice(idx, 1);
+          _saveWishes(next);
+          _renderWishes();
+        });
+        row.appendChild(span);
+        row.appendChild(del);
+        wrap.appendChild(row);
+      });
+    }
+
+    function openTempleModal() {
+      const m = document.getElementById("swgTempleModal");
+      if (!m) return;
+      _renderTempleStats();
+      _renderWishes();
+      m.style.display = "flex";
+      // Unlock audio immediately AND start meditative music automatically!
+      _withAudioReady(() => {
+        _startMeditationMusic();
+      });
+    }
+    function closeTempleModal() {
+      const m = document.getElementById("swgTempleModal");
+      if (m) m.style.display = "none";
+      _stopMeditationMusic();
+    }
+
+    document.getElementById("navTempleBtn")?.addEventListener("click", openTempleModal);
+    document.getElementById("mobileTempleBtn")?.addEventListener("click", () => {
+      const mm = document.getElementById("mobileMenu");
+      if (mm) mm.classList.remove("open");
+      openTempleModal();
+    });
+    document.getElementById("swgTempleCloseBtn")?.addEventListener("click", closeTempleModal);
+    document.getElementById("swgTempleModal")?.addEventListener("click", (e) => {
+      if (e.target.id === "swgTempleModal") closeTempleModal();
+    });
+
+    // Ceremony: Đốt hương -> Lạy 3 lạy -> Cắm hương vào lư!
+    function _sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+    document.getElementById("swgIncenseBtn")?.addEventListener("click", async () => {
+      if (_ceremonyBusy) return;
+      _ceremonyBusy = true;
+      const btn = document.getElementById("swgIncenseBtn");
+      const actor = document.getElementById("swgBowActor");
+      const handSticks = document.getElementById("swgHandSticks");
+      const burnerSticks = document.getElementById("swgIncenseSticks");
+      const status = document.getElementById("swgCeremonyStatus");
+      const bImg = document.getElementById("swgBuddhaImg");
+
+      if (btn) btn.disabled = true;
+      if (burnerSticks) { burnerSticks.classList.remove("lit", "planting"); }
+
+      // Step 1: Đốt hương
+      if (actor) { actor.classList.remove("bowing", "planting"); actor.classList.add("active"); }
+      if (handSticks) handSticks.classList.add("lit");
+      if (status) status.textContent = "🔥 Đang thắp 3 nén hương...";
+      playTempleMo(0.55);
+      await _sleep(900);
+
+      // Step 2: Lạy 3 lạy
+      for (let bow = 1; bow <= 3; bow++) {
+        if (status) status.textContent = `🙏 Đang lạy Phật (${bow}/3)...`;
+        if (actor) actor.classList.add("bowing");
+        playTempleMo(0.5);
+        await _sleep(520);
+        if (actor) actor.classList.remove("bowing");
+        await _sleep(480);
+      }
+
+      // Step 3: Cắm hương vào lư
+      if (status) status.textContent = "🪷 Đang cắm hương vào lư...";
+      if (actor) actor.classList.add("planting");
+      if (burnerSticks) {
+        burnerSticks.classList.add("planting");
+        await _sleep(120);
+        burnerSticks.classList.remove("planting");
+        burnerSticks.classList.add("lit");
+      }
+      playTempleBell(0.75);
+      if (bImg) {
+        bImg.classList.add("glow");
+        setTimeout(() => bImg.classList.remove("glow"), 1200);
+      }
+      await _sleep(550);
+
+      if (actor) actor.classList.remove("active", "bowing", "planting");
+      if (handSticks) handSticks.classList.remove("lit");
+      if (status) status.textContent = "✨ Đã dâng hương — chúc bạn thi đạt điểm cao!";
+      if (btn) btn.disabled = false;
+
+      const st = _loadTempleStats();
+      st.incense = (st.incense || 0) + 1;
+      _saveTempleStats(st);
+      _renderTempleStats();
+      _ceremonyBusy = false;
+      setTimeout(() => { if (status && !_ceremonyBusy) status.textContent = ""; }, 3500);
+    });
+
+    document.getElementById("swgBellBtn")?.addEventListener("click", () => {
+      playTempleBell(1);
+      const st = _loadTempleStats();
+      st.bell = (st.bell || 0) + 1;
+      _saveTempleStats(st);
+      _renderTempleStats();
+    });
+
+    document.getElementById("swgMoBtn")?.addEventListener("click", () => {
+      playTempleMo(1);
+      const st = _loadTempleStats();
+      st.mo = (st.mo || 0) + 1;
+      _saveTempleStats(st);
+      _renderTempleStats();
+      _syncMoCountToFirebase(st.mo);
+    });
+
+    document.getElementById("swgAmbientToggleBtn")?.addEventListener("click", () => {
+      if (_ambientOn) _stopMeditationMusic();
+      else _startMeditationMusic();
+    });
+
+    document.getElementById("swgTempleVol")?.addEventListener("input", (e) => {
+      const v = Math.max(0, Math.min(60, Number(e.target.value) || 0));
+      _templeVol = v / 100;
+      const lbl = document.getElementById("swgTempleVolVal");
+      if (lbl) lbl.textContent = v + "%";
+      if (_ambientNodes && _templeCtx) {
+        _ambientNodes.master.gain.setTargetAtTime(Math.max(0.0001, _templeVol * 0.22), _templeCtx.currentTime, 0.08);
+      }
+    });
+
+    document.getElementById("swgFortuneBtn")?.addEventListener("click", () => {
+      const box = document.getElementById("swgFortuneBox");
+      if (!box) return;
+      const pick = _FORTUNES[Math.floor(Math.random() * _FORTUNES.length)];
+      box.innerHTML = `<div style="font-weight:800; color:#7c5428; margin-bottom:3px;">🎋 ${pick[0]}</div><div>${pick[1]}</div>`;
+      box.style.display = "block";
+      playTempleBell(0.5);
+    });
+
+    function _submitWish() {
+      const inp = document.getElementById("swgWishInput");
+      if (!inp) return;
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const list = _loadWishes();
+      list.unshift({ text: txt, ts: Date.now() });
+      _saveWishes(list.slice(0, 30));
+      inp.value = "";
+      _renderWishes();
+      playTempleBell(0.45);
+    }
+    document.getElementById("swgWishAddBtn")?.addEventListener("click", _submitWish);
+    document.getElementById("swgWishInput")?.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") _submitWish();
+    });
+  })();
+  </script>
+
 </body>
 </html>
