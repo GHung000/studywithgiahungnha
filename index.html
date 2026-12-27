@@ -10030,8 +10030,8 @@ Yêu cầu:
     };
 
     // Load bridge data on startup & refresh every 60s
-    setTimeout(loadAdminBridgeData, 800);
-    setInterval(loadAdminBridgeData, 60000);
+    loadAdminBridgeData();
+    setInterval(loadAdminBridgeData, 20000);
 
     // ============================================================
     //   UPGRADE: DYNAMIC MEDALS, PROFILE VIEWER, SEASON SCHEDULE
@@ -10325,7 +10325,7 @@ Yêu cầu:
         titleEl.textContent = `🏆 Đang diễn ra: ${sName}`;
         cdEl.textContent = `Còn ${_fmtCountdown(endTs - now)}`;
       } else {
-        titleEl.textContent = `✓ Đã kết thúc: ${sName}`;
+        titleEl.textContent = `🔒 Đã khóa điểm · Kết thúc: ${sName}`;
         cdEl.textContent = sch.autoClosed ? "Đã chốt Top 3" : "Đang chốt Top 3...";
         _tryAutoCloseSeasonIfEnded(sch);
       }
@@ -10343,10 +10343,16 @@ Yêu cầu:
         ]);
         if (medData && typeof medData === "object") {
           _swgCustomMedals = Object.entries(medData).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
+          try { localStorage.setItem("swg_cached_medals_v1", JSON.stringify(_swgCustomMedals)); } catch (e) {}
         }
         if (schData && typeof schData === "object") {
           _swgSeasonSchedule = schData;
+          try { localStorage.setItem("swg_cached_season_v1", JSON.stringify(schData)); } catch (e) {}
+        } else if (schData === null) {
+          _swgSeasonSchedule = null;
+          try { localStorage.removeItem("swg_cached_season_v1"); } catch (e) {}
         }
+        if (typeof _checkQuestsMetaRefresh === "function") _checkQuestsMetaRefresh();
         if (typeof renderAchievements === "function") renderAchievements();
         updateSeasonTimerUI();
         if (!_swgSeasonTickTimer && _swgSeasonSchedule) {
@@ -10355,8 +10361,8 @@ Yêu cầu:
       } catch (e) {}
     }
 
-    setTimeout(loadExtraAdminDataV7, 900);
-    setInterval(loadExtraAdminDataV7, 60000);
+    loadExtraAdminDataV7();
+    setInterval(loadExtraAdminDataV7, 20000);
 
 
   </script>
@@ -10468,6 +10474,74 @@ Yêu cầu:
     document.getElementById("accAvatarClearBtn")?.addEventListener("click", () => {
       saveCustomAvatarAndSync("");
     });
+
+</script>
+<script>
+
+    // === V11: INSTANT CACHE HYDRATION + SEASON LOCK + QUESTS AUTO-REFRESH ===
+    try {
+      const cm = localStorage.getItem("swg_cached_medals_v1");
+      if (cm && (!_swgCustomMedals || !_swgCustomMedals.length)) {
+        const parsed = JSON.parse(cm);
+        if (Array.isArray(parsed)) _swgCustomMedals = parsed;
+      }
+      const cs = localStorage.getItem("swg_cached_season_v1");
+      if (cs && !_swgSeasonSchedule) {
+        const parsedS = JSON.parse(cs);
+        if (parsedS && typeof parsedS === "object") _swgSeasonSchedule = parsedS;
+      }
+    } catch (e) {}
+
+    function isSeasonPointsLocked() {
+      const sch = _swgSeasonSchedule;
+      if (!sch) return false;
+      const now = Date.now();
+      const endTs = Number(sch.endTs) || 0;
+      const startTs = Number(sch.startTs) || 0;
+      if (endTs > 0 && now >= endTs) return true;
+      if (startTs > 0 && now < startTs) return true;
+      return false;
+    }
+
+    if (typeof addPoints === "function") {
+      const _origAddPointsV11 = addPoints;
+      addPoints = function(delta, reason) {
+        if (Number(delta) > 0 && isSeasonPointsLocked()) {
+          if (typeof showToast === "function") showToast("🔒 Mùa giải đã kết thúc / chưa bắt đầu — điểm đang được khóa!");
+          return;
+        }
+        return _origAddPointsV11(delta, reason);
+      };
+    }
+
+    async function _checkQuestsMetaRefresh() {
+      const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      try {
+        const meta = await fetch(`${dbBase}/settings/questsMeta.json?_t=${Date.now()}`, { cache: "no-store" })
+          .then((r) => r.ok ? r.json() : null).catch(() => null);
+        if (!meta || typeof meta !== "object") return;
+        const ver = String(meta.version || "");
+        const lastVer = localStorage.getItem("swg_last_quests_ver_v1") || "";
+        if (ver && ver !== lastVer) {
+          localStorage.setItem("swg_last_quests_ver_v1", ver);
+          const qRes = await fetch(`${dbBase}/quests.json?_t=${Date.now()}`, { cache: "no-store" })
+            .then((r) => r.ok ? r.json() : null).catch(() => null);
+          if (Array.isArray(qRes) && qRes.length) _swgDynamicQuests = qRes;
+          if (typeof renderDailyQuests === "function") renderDailyQuests();
+        }
+      } catch (e) {}
+    }
+
+    // Also refresh medals & achievements right when opening any student profile modal
+    if (typeof openStudentProfileModal === "function") {
+      const _origOpenSpV11 = openStudentProfileModal;
+      openStudentProfileModal = function(entry, rankIndex) {
+        _origOpenSpV11(entry, rankIndex);
+        if (typeof loadExtraAdminDataV7 === "function") loadExtraAdminDataV7();
+      };
+    }
 
 </script>
 </body>

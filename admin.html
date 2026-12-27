@@ -584,6 +584,10 @@
               <label for="indTitleInput">Danh hiệu riêng (hiển thị trên hồ sơ)</label>
               <input type="text" class="input" id="indTitleInput" placeholder="VD: Lớp trưởng gương mẫu" />
             </div>
+            <div>
+              <label for="indSupportPinInput">Mã PIN hỗ trợ (TK tên) / Lưu ý Gmail</label>
+              <input type="text" class="input" id="indSupportPinInput" placeholder="Chỉ dùng cho TK tên (Gmail do Google quản lý)" />
+            </div>
           </div>
 
           <div style="margin-top:10px;">
@@ -797,15 +801,16 @@
       </div>
 
       <div class="box-card" style="margin-top:12px;">
-        <div class="grid-3" style="align-items:end;">
+        <div class="grid-2" style="gap:12px; align-items:end;">
           <div>
-            <label for="seasonNameInput">Chốt tay mùa giải ngay</label>
+            <label for="seasonNameInput">Tên mùa giải muốn chốt Top 3</label>
             <input type="text" class="input" id="seasonNameInput" placeholder="VD: Tuần 1 - Tháng 12/2026" />
+            <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">Hai nút bên dưới hoạt động <strong>tách riêng</strong>: Chốt Top 3 không làm mất điểm; Reset điểm có xác nhận riêng.</div>
           </div>
-          <div style="font-size:0.8rem; color:var(--ink-muted);">
-            Sẽ lưu <strong>Top 3 hiện tại</strong> vào Hall of Fame rồi đặt lại điểm bảng xếp hạng về 0.
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="snapshotTop3Btn">🏆 Chốt Top 3 vào Hall of Fame</button>
+            <button type="button" class="btn btn-danger" id="resetSeasonBtn">↺ Reset điểm mùa về 0</button>
           </div>
-          <button type="button" class="btn btn-danger" id="resetSeasonBtn">🏆 Chốt Top 3 &amp; Reset mùa</button>
         </div>
       </div>
       <h3 style="margin:16px 0 8px; font-size:0.95rem;">Bảng Vàng Hall of Fame</h3>
@@ -892,7 +897,15 @@
           <div id="dynQuestsWrap" style="margin-top:8px;"></div>
           <div class="row-actions" style="margin-top:8px;">
             <button type="button" class="btn btn-sm" id="addQuestRowBtn">+ Thêm nhiệm vụ</button>
-            <button type="button" class="btn btn-sm btn-primary" id="saveQuestsBtn">Lưu Nhiệm vụ</button>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px;">
+          <button type="button" class="btn btn-sm btn-primary" id="saveQuestsBtn">Lưu Nhiệm vụ</button>
+          <button type="button" class="btn btn-sm btn-warn" id="forceRefreshQuestsBtn">↻ Cập nhật luôn</button>
+          <label style="margin:0; font-size:0.78rem; display:inline-flex; align-items:center; gap:6px;">
+            Hẹn giờ tự làm mới:
+            <input type="time" class="input" id="questResetTimeInput" value="00:00" style="width:105px; padding:4px 6px;" />
+          </label>
+          <button type="button" class="btn btn-sm" id="saveQuestResetTimeBtn">Lưu giờ</button>
+        </div>
           </div>
         </div>
         <div class="box-card" style="margin-top:0;">
@@ -1079,8 +1092,10 @@
       <div class="panel-head" style="margin-bottom:10px;">
         <h3 class="font-serif" id="setEditorTitle" style="margin:0;">Soạn câu hỏi đề Admin</h3>
         <div class="row-actions">
-          <button type="button" class="btn btn-sm btn-warn" id="shuffleSetMcqsBtn">⇄ Xáo trộn câu &amp; đáp án</button>
+          <button type="button" class="btn btn-sm btn-warn" id="shuffleSetMcqsBtn">⇄ Xáo trộn TN</button>
           <button type="button" class="btn btn-sm" id="addMcqToSetBtn">+ Thêm câu TN</button>
+          <button type="button" class="btn btn-sm" id="addTfToSetBtn">+ Thêm Đ/S</button>
+          <button type="button" class="btn btn-sm" id="addFcToSetBtn">+ Thêm Flashcard</button>
           <button type="button" class="btn btn-sm" id="closeSetEditorBtn">Đóng</button>
         </div>
       </div>
@@ -1088,12 +1103,19 @@
         <div><label for="seName">Tên bộ đề</label><input type="text" class="input" id="seName" /></div>
         <div><label for="seDeadline">Hạn chót (Deadline — để trống nếu không giới hạn)</label><input type="datetime-local" class="input" id="seDeadline" /></div>
       </div>
+      <div class="sub-tabs" id="seTypeTabs" style="margin-bottom:8px;">
+        <button type="button" class="sub-tab-btn active" data-se-tab="mcq">Trắc nghiệm (TN)</button>
+        <button type="button" class="sub-tab-btn" data-se-tab="tf">Đúng / Sai (Đ/S)</button>
+        <button type="button" class="sub-tab-btn" data-se-tab="fc">Flashcard</button>
+      </div>
       <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap;">
         <input type="text" class="input" id="seMcqSearchInput" placeholder="🔍 Tìm câu hỏi theo từ khóa..." style="flex:1; min-width:180px; padding:7px 10px;" />
         <span class="font-mono" id="seMcqSearchCount" style="font-size:0.75rem; color:var(--ink-muted);"></span>
         <button type="button" class="btn btn-sm" id="seMcqSearchClearBtn" style="display:none;">Xóa tìm</button>
       </div>
       <div id="seMcqList" style="max-height:50vh; overflow-y:auto; padding-right:4px;"></div>
+      <div id="seTfList" style="max-height:50vh; overflow-y:auto; padding-right:4px; display:none;"></div>
+      <div id="seFcList" style="max-height:50vh; overflow-y:auto; padding-right:4px; display:none;"></div>
       <div class="row-actions" style="justify-content:flex-end; margin-top:12px;">
         <button type="button" class="btn btn-primary" id="saveSetEditorBtn">💾 Lưu bộ đề lên Firebase</button>
       </div>
@@ -1820,28 +1842,37 @@
       }));
     }
 
-    document.getElementById("resetSeasonBtn").addEventListener("click", async () => {
+    document.getElementById("snapshotTop3Btn")?.addEventListener("click", async () => {
       const name = document.getElementById("seasonNameInput").value.trim() || `Mùa ${new Date().toLocaleDateString("vi-VN")}`;
-      if (!confirm(`Chốt Top 3 vào Hall of Fame với tên "${name}" và ĐẶT LẠI điểm bảng xếp hạng về 0?`)) return;
+      if (!confirm(`Lưu Top 3 hiện tại vào Hall of Fame với tên "${name}"? (KHÔNG reset điểm)`)) return;
       const top = [...lbRows].sort((a, b) => getPts(b) - getPts(a)).slice(0, 3);
       const fmt = (r) => r ? `${r.name || "HS"} (${getPts(r)}đ)` : "—";
+      const topArr = top.map((r) => ({ name: r.name || "HS", points: getPts(r) }));
       await fetch(`${FB_ROOT}/hall_of_fame.json`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ seasonName: name, top1: fmt(top[0]), top2: fmt(top[1]), top3: fmt(top[2]), dateStr: new Date().toLocaleDateString("vi-VN"), ts: Date.now() })
+        body: JSON.stringify({ seasonName: name, top1: fmt(top[0]), top2: fmt(top[1]), top3: fmt(top[2]), top: topArr, dateStr: new Date().toLocaleDateString("vi-VN"), ts: Date.now() })
       });
+      await addAuditLog("Chốt Top 3 Hall of Fame", `${name} · Top 1: ${fmt(top[0])}`);
+      document.getElementById("seasonNameInput").value = "";
+      syncAll();
+      showToast(`🏆 Đã lưu Top 3 mùa "${name}" (giữ nguyên điểm)!`);
+    });
+
+    document.getElementById("resetSeasonBtn").addEventListener("click", async () => {
+      if (!confirm("CHỈ ĐẶT LẠI ĐIỂM toàn bộ bảng xếp hạng về 0? (Nếu chưa chốt Top 3, hãy bấm nút Chốt Top 3 trước!)")) return;
       const patch = {};
       lbRows.forEach((r) => {
         const obj = Object.assign({}, r, { points: 0, scoreTen: 0, rankLabel: getRank(0).label, ts: Date.now() });
         delete obj._key;
+        delete obj._dupKeys;
         patch[r._key] = obj;
       });
       if (Object.keys(patch).length) {
         await fetch(`${FB_ROOT}/leaderboard.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
       }
-      await addAuditLog("Chốt mùa giải", `${name} · Top 1: ${fmt(top[0])}`);
-      document.getElementById("seasonNameInput").value = "";
+      await addAuditLog("Reset điểm mùa", `Đã đặt lại điểm về 0 cho ${Object.keys(patch).length} học sinh`);
       syncAll();
-      showToast(`Đã chốt mùa "${name}" và reset điểm!`);
+      showToast("↺ Đã đặt lại toàn bộ điểm bảng xếp hạng về 0!");
     });
 
     // #7 Giftcodes
@@ -2534,6 +2565,11 @@
       document.getElementById("indAttemptsInput").value = Number(row.attempts) || 0;
       document.getElementById("indStudyMinInput").value = Math.round((Number(row.studySeconds) || 0) / 60);
       document.getElementById("indTitleInput").value = row.title || "";
+      const pinEl = document.getElementById("indSupportPinInput");
+      if (pinEl) {
+        pinEl.value = row.email ? "Dùng Google (không lưu MK Gmail)" : (row.supportPin || "");
+        pinEl.disabled = !!row.email;
+      }
       document.getElementById("indAchInput").value = Array.isArray(row.customAchievements) ? row.customAchievements.join(", ") : (row.customAchievements || "");
 
       const assigned = new Set(Array.isArray(row.customMedals) ? row.customMedals.map(String) : []);
@@ -2560,7 +2596,10 @@
       const customAchievements = document.getElementById("indAchInput").value.split(",").map((s) => s.trim()).filter(Boolean);
       const customMedals = Array.from(document.querySelectorAll(".ind-medal-chk:checked")).map((c) => c.value);
 
+      const pinInputEl = document.getElementById("indSupportPinInput");
+      const supportPin = (pinInputEl && !pinInputEl.disabled) ? pinInputEl.value.trim() : undefined;
       const patch = { name, points: pts, scoreTen: pts, streak, attempts, studySeconds, title, customAchievements, customMedals, ts: Date.now() };
+      if (supportPin !== undefined) patch.supportPin = supportPin;
       await fetch(`${FB_ROOT}/leaderboard/${encodeURIComponent(selectedIndKey)}.json`, {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch)
       });
@@ -2745,6 +2784,170 @@
       loadSeasonScheduleUI();
       toast("Đã xóa hẹn giờ mùa giải.");
     });
+
+
+    // ============================================================
+    //   V11: TF/FLASHCARD EDITOR + SEARCH, QUEST SCHEDULE, FAST SYNC
+    // ============================================================
+    let activeSeTab = "mcq";
+
+    function applySeTabUI() {
+      document.querySelectorAll("#seTypeTabs .sub-tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.seTab === activeSeTab);
+      });
+      const m = document.getElementById("seMcqList");
+      const t = document.getElementById("seTfList");
+      const f = document.getElementById("seFcList");
+      if (m) m.style.display = activeSeTab === "mcq" ? "block" : "none";
+      if (t) t.style.display = activeSeTab === "tf" ? "block" : "none";
+      if (f) f.style.display = activeSeTab === "fc" ? "block" : "none";
+      renderActiveSeTab();
+    }
+
+    function renderActiveSeTab() {
+      if (!editingSetDraft) return;
+      if (!Array.isArray(editingSetDraft.tfs)) editingSetDraft.tfs = [];
+      if (!Array.isArray(editingSetDraft.flashcards)) editingSetDraft.flashcards = [];
+      if (activeSeTab === "mcq") renderSetEditorMcqs();
+      else if (activeSeTab === "tf") renderSetEditorTfs();
+      else renderSetEditorFcs();
+    }
+
+    function renderSetEditorTfs() {
+      const box = document.getElementById("seTfList");
+      if (!box || !editingSetDraft) return;
+      const kw = (document.getElementById("seMcqSearchInput")?.value || "").trim().toLowerCase();
+      const qCountEl = document.getElementById("seMcqSearchCount");
+      const qClearEl = document.getElementById("seMcqSearchClearBtn");
+      if (qClearEl) qClearEl.style.display = kw ? "inline-flex" : "none";
+      const list = editingSetDraft.tfs || [];
+      const indexed = list.map((q, idx) => ({ q, idx })).filter(({ q }) => {
+        if (!kw) return true;
+        return String(q.statement || q.question || q.text || "").toLowerCase().includes(kw);
+      });
+      if (qCountEl) qCountEl.textContent = kw ? `${indexed.length}/${list.length} Đ/S` : `${list.length} Đ/S`;
+      if (!indexed.length) {
+        box.innerHTML = `<div style="color:var(--ink-muted); font-size:0.84rem; padding:10px 0;">${kw ? `Không tìm thấy câu Đ/S chứa "${escapeHtml(kw)}".` : 'Chưa có câu Đúng/Sai nào. Bấm "+ Thêm Đ/S".'}</div>`;
+        return;
+      }
+      box.innerHTML = indexed.map(({ q, idx }) => {
+        const val = q.statement || q.question || q.text || "";
+        const isTrue = (q.answer === true || String(q.answer).toLowerCase() === "true" || Number(q.answer) === 1);
+        return `<div class="q-edit-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong class="font-mono">Đ/S #${idx + 1}</strong>
+            <div class="row-actions">
+              <select class="select" data-tfans="${idx}" style="width:92px; padding:4px 6px;">
+                <option value="true" ${isTrue ? "selected" : ""}>Đúng</option>
+                <option value="false" ${!isTrue ? "selected" : ""}>Sai</option>
+              </select>
+              <button type="button" class="btn btn-sm btn-danger" data-tfdel="${idx}">Xóa</button>
+            </div>
+          </div>
+          <input type="text" class="input" data-tftext="${idx}" value="${escapeHtml(val)}" placeholder="Nhập phát biểu Đúng/Sai..." />
+        </div>`;
+      }).join("");
+      box.querySelectorAll("[data-tftext]").forEach((el) => el.addEventListener("input", () => {
+        const item = editingSetDraft.tfs[Number(el.dataset.tftext)];
+        item.statement = el.value;
+        item.question = el.value;
+      }));
+      box.querySelectorAll("[data-tfans]").forEach((el) => el.addEventListener("change", () => {
+        editingSetDraft.tfs[Number(el.dataset.tfans)].answer = (el.value === "true");
+      }));
+      box.querySelectorAll("[data-tfdel]").forEach((el) => el.addEventListener("click", () => {
+        editingSetDraft.tfs.splice(Number(el.dataset.tfdel), 1);
+        renderSetEditorTfs();
+      }));
+    }
+
+    function renderSetEditorFcs() {
+      const box = document.getElementById("seFcList");
+      if (!box || !editingSetDraft) return;
+      const kw = (document.getElementById("seMcqSearchInput")?.value || "").trim().toLowerCase();
+      const qCountEl = document.getElementById("seMcqSearchCount");
+      const qClearEl = document.getElementById("seMcqSearchClearBtn");
+      if (qClearEl) qClearEl.style.display = kw ? "inline-flex" : "none";
+      const list = editingSetDraft.flashcards || [];
+      const indexed = list.map((q, idx) => ({ q, idx })).filter(({ q }) => {
+        if (!kw) return true;
+        return String(q.front || q.term || "").toLowerCase().includes(kw) || String(q.back || q.definition || "").toLowerCase().includes(kw);
+      });
+      if (qCountEl) qCountEl.textContent = kw ? `${indexed.length}/${list.length} thẻ` : `${list.length} thẻ`;
+      if (!indexed.length) {
+        box.innerHTML = `<div style="color:var(--ink-muted); font-size:0.84rem; padding:10px 0;">${kw ? `Không tìm thấy Flashcard chứa "${escapeHtml(kw)}".` : 'Chưa có Flashcard nào. Bấm "+ Thêm Flashcard".'}</div>`;
+        return;
+      }
+      box.innerHTML = indexed.map(({ q, idx }) => {
+        const front = q.front || q.term || "";
+        const back = q.back || q.definition || "";
+        return `<div class="q-edit-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong class="font-mono">Thẻ #${idx + 1}</strong>
+            <button type="button" class="btn btn-sm btn-danger" data-fcdel="${idx}">Xóa</button>
+          </div>
+          <div class="grid-2" style="gap:8px;">
+            <input type="text" class="input" data-fcfront="${idx}" value="${escapeHtml(front)}" placeholder="Mặt trước (khái niệm / câu hỏi)" />
+            <input type="text" class="input" data-fcback="${idx}" value="${escapeHtml(back)}" placeholder="Mặt sau (định nghĩa / đáp án)" />
+          </div>
+        </div>`;
+      }).join("");
+      box.querySelectorAll("[data-fcfront]").forEach((el) => el.addEventListener("input", () => { editingSetDraft.flashcards[Number(el.dataset.fcfront)].front = el.value; }));
+      box.querySelectorAll("[data-fcback]").forEach((el) => el.addEventListener("input", () => { editingSetDraft.flashcards[Number(el.dataset.fcback)].back = el.value; }));
+      box.querySelectorAll("[data-fcdel]").forEach((el) => el.addEventListener("click", () => {
+        editingSetDraft.flashcards.splice(Number(el.dataset.fcdel), 1);
+        renderSetEditorFcs();
+      }));
+    }
+
+    document.querySelectorAll("#seTypeTabs .sub-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => { activeSeTab = btn.dataset.seTab; applySeTabUI(); });
+    });
+    document.getElementById("addTfToSetBtn")?.addEventListener("click", () => {
+      if (!editingSetDraft) return;
+      if (!Array.isArray(editingSetDraft.tfs)) editingSetDraft.tfs = [];
+      editingSetDraft.tfs.push({ statement: "Phát biểu mới...", answer: true });
+      activeSeTab = "tf";
+      applySeTabUI();
+    });
+    document.getElementById("addFcToSetBtn")?.addEventListener("click", () => {
+      if (!editingSetDraft) return;
+      if (!Array.isArray(editingSetDraft.flashcards)) editingSetDraft.flashcards = [];
+      editingSetDraft.flashcards.push({ front: "Mặt trước...", back: "Mặt sau..." });
+      activeSeTab = "fc";
+      applySeTabUI();
+    });
+    document.getElementById("seMcqSearchInput")?.addEventListener("input", () => { renderActiveSeTab(); });
+    document.getElementById("seMcqSearchClearBtn")?.addEventListener("click", () => {
+      const inp = document.getElementById("seMcqSearchInput");
+      if (inp) inp.value = "";
+      renderActiveSeTab();
+    });
+
+    // Quest: force refresh now + daily auto-refresh time
+    document.getElementById("forceRefreshQuestsBtn")?.addEventListener("click", async () => {
+      const resetTime = document.getElementById("questResetTimeInput")?.value || "00:00";
+      await fetch(`${FB_ROOT}/quests.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customQuests) });
+      await fetch(`${FB_ROOT}/settings/questsMeta.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resetTime, version: Date.now(), updatedAt: Date.now() })
+      });
+      await addAuditLog("Cập nhật nhiệm vụ ngay", `Ép làm mới toàn bộ HS (hẹn ${resetTime})`);
+      showToast("↻ Đã cập nhật & làm mới nhiệm vụ ngay cho toàn bộ học sinh!");
+    });
+    document.getElementById("saveQuestResetTimeBtn")?.addEventListener("click", async () => {
+      const resetTime = document.getElementById("questResetTimeInput")?.value || "00:00";
+      await fetch(`${FB_ROOT}/settings/questsMeta.json`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ resetTime, updatedAt: Date.now() })
+      });
+      showToast(`⏰ Đã lưu giờ tự làm mới nhiệm vụ: ${resetTime} mỗi ngày!`);
+    });
+
+    // Faster cross-device sync for Admin PC <-> Mobile
+    setInterval(() => { if (!document.hidden && typeof syncAll === "function") syncAll(); }, 15000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && typeof syncAll === "function") syncAll(); });
+    window.addEventListener("focus", () => { if (typeof syncAll === "function") syncAll(); });
 
   </script>
 </body>
