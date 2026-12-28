@@ -1027,7 +1027,7 @@
       <div style="margin:12px 0; padding:12px 14px; border:1.5px solid var(--border); border-radius:12px; background:var(--paper-soft, #fafaf9);">
         <label for="adminNotifyEmailInput" style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:6px;">✉ Email Admin nhận góp ý sửa câu hỏi</label>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input type="email" class="input" id="adminNotifyEmailInput" placeholder="VD: admin@gmail.com" style="flex:1; min-width:200px;" />
+          <input type="email" class="input" id="adminNotifyEmailInput" value="ht474852@gmail.com" placeholder="ht474852@gmail.com" style="flex:1; min-width:200px;" />
           <button type="button" class="btn btn-primary btn-sm" id="saveAdminEmailBtn">Lưu Email</button>
         </div>
         <div style="font-size:0.75rem; color:var(--ink-muted); margin-top:4px;">Học sinh bấm "Gửi kèm Email" sẽ tự mở email gửi thẳng địa chỉ này kèm link <strong>Duyệt &amp; Tự sửa</strong> 1 chạm.</div>
@@ -2089,7 +2089,7 @@
       if (inp) {
         fetch(`${FB_ROOT}/settings/adminEmail.json?_t=${Date.now()}`, { cache: "no-store" })
           .then((r) => r.ok ? r.json() : "")
-          .then((v) => { if (typeof v === "string") inp.value = v; })
+          .then((v) => { inp.value = (typeof v === "string" && v.includes("@")) ? v : "ht474852@gmail.com"; })
           .catch(() => {});
       }
       if (btn && inp) {

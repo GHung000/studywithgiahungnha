@@ -3869,12 +3869,12 @@
                 </div>
                 <p style="margin: 0; font-size: 0.86rem; color: var(--ink-soft); line-height: 1.55;">
                   <strong>Bước 1:</strong> Tải file Word/PDF hoặc dán đề vào ô bên dưới.<br />
-                  <strong>Bước 2:</strong> Bấm <strong>Copy đề + Prompt 8 bước</strong> rồi dán sang Gemini / ChatGPT để lấy 1 dòng đáp án.<br />
+                  <strong>Bước 2:</strong> Bấm <strong>Tải JSON + Prompt 8 bước</strong> rồi dán sang Gemini / ChatGPT để lấy 1 dòng đáp án.<br />
                   <strong>Bước 3:</strong> Dán lại dòng <code>1-A, 2-B, 3-aĐ/bS/cĐ/dS...</code> xuống ô đáp án và bấm <strong>Áp dụng &amp; Tạo bảng chấm</strong>.
                 </p>
                 <div class="mini-btn-row" style="margin-top: 2px;">
                   <button type="button" class="btn btn-primary" id="copyPromptQuickBtn" style="padding: 9px 16px; font-size: 0.85rem; flex: 1;">
-                    Copy đề + Prompt 8 bước
+                    Tải JSON + Prompt 8 bước
                   </button>
                   <button type="button" class="btn btn-secondary" id="viewPromptQuickBtn" style="padding: 9px 14px; font-size: 0.85rem;">
                     Xem Prompt
@@ -3952,7 +3952,7 @@
                 ✦ Tách câu hỏi &amp; Gán đáp án
               </button>
               <button type="button" class="btn btn-secondary" id="copyPromptExamBtn" style="padding: 11px 18px; font-size: 0.9rem;">
-                Copy đề + Prompt 8 bước
+                Tải JSON + Prompt 8 bước
               </button>
             </div>
 
@@ -5903,12 +5903,73 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
     document.getElementById("copyPromptExamBtn").addEventListener("click", () => {
       const examText = document.getElementById("examEditor").value.trim();
       if (!examText) {
-        showToast("Hãy tải đề hoặc nhập nội dung câu hỏi trước khi copy.");
+        showToast("Hãy tải đề hoặc nhập nội dung câu hỏi trước khi xuất file JSON.");
         return;
       }
-      const encoded = encodeExamToSwgBlock(examText);
-      const combined = `${STRICT_SOLVE_PROMPT}\n\n===== ĐỀ THI ĐÃ MÃ HÓA =====\n${encoded}`;
-      copyTextSafe(combined, "Đã sao chép Prompt 8 bước + Đề mã hóa [M]/[T]! Dán vào Gemini/ChatGPT nhé.");
+      const parsed = (typeof parseExamTextToQuestions === "function")
+        ? parseExamTextToQuestions(examText)
+        : { mcqs: [], tfs: [] };
+      const mcqsRaw = parsed.mcqs || [];
+      const tfsRaw = parsed.tfs || [];
+      const keys = ["A", "B", "C", "D"];
+
+      const payload = {
+        format: "SWG_EXAM_V1",
+        instructions: STRICT_SOLVE_PROMPT,
+        meta: {
+          totalMcq: mcqsRaw.length,
+          totalTf: tfsRaw.length,
+          exportedAt: new Date().toISOString()
+        },
+        mcqs: mcqsRaw.map((q, i) => {
+          const optObj = {};
+          (q.options || []).forEach((opt, oi) => {
+            optObj[keys[oi] || String(oi + 1)] = String(opt || "").trim();
+          });
+          const item = {
+            id: `M${i + 1}`,
+            num: i + 1,
+            question: String(q.question || "").replace(/^Câu\s*\d+\s*[:.)]?\s*/i, "").trim(),
+            options: optObj
+          };
+          if (q.image) item.hasImage = true;
+          return item;
+        }),
+        tfs: tfsRaw.map((g, i) => {
+          const itemsObj = {};
+          (g.items || []).forEach((it) => {
+            itemsObj[it.id] = String(it.statement || "").trim();
+          });
+          const item = {
+            id: `T${i + 1}`,
+            num: i + 1,
+            stem: String(g.stem || "").replace(/^Câu\s*\d+\s*[:.)]?\s*/i, "").trim(),
+            items: itemsObj
+          };
+          if (g.image || (g.items || []).some((it) => it.image)) item.hasImage = true;
+          return item;
+        })
+      };
+
+      // Download compact JSON file (minified to save tokens when uploading to Gemini!)
+      const jsonStr = JSON.stringify(payload);
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `de-thi-swg-${mcqsRaw.length}tn-${tfsRaw.length}ds.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      // Copy a short ready-to-paste companion message for Gemini
+      const shortMsg = `Đọc toàn bộ file JSON đính kèm và giải đúng 8 bước nằm trong trường "instructions". Trình bày đối chiếu ngắn rồi xuất duy nhất 1 khối <<<SWG_KEY>>> ... <<<END_SWG_KEY>>> ở cuối cùng.`;
+      if (typeof copyTextSafe === "function") {
+        copyTextSafe(shortMsg, `📦 Đã tải file JSON (${mcqsRaw.length} câu TN · ${tfsRaw.length} câu Đ/S) & copy lời nhắn! Hãy kéo file vào Gemini rồi dán lời nhắn.`);
+      } else {
+        showToast(`📦 Đã tải file JSON (${mcqsRaw.length} câu TN · ${tfsRaw.length} câu Đ/S) để gửi Gemini!`);
+      }
     });
 
     document.getElementById("copyAnswerLineBtn").addEventListener("click", () => {
@@ -12880,6 +12941,7 @@ Yêu cầu:
     let _repCtx = null;
     let _repMcqAns = -1;
     let _repTfAns = {};
+    const DEFAULT_ADMIN_EMAIL = "ht474852@gmail.com";
     let _cachedAdminEmail = "";
 
     async function _getAdminEmail() {
@@ -12896,7 +12958,7 @@ Yêu cầu:
           }
         }
       } catch (e) {}
-      return "";
+      return DEFAULT_ADMIN_EMAIL;
     }
 
     function _renderMcqPills() {
