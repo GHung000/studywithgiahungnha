@@ -903,6 +903,10 @@
             <option value="Tin học 12"></option>
           </datalist>
         </div>
+        <div style="margin-bottom:10px;">
+          <input type="text" id="admFormulaGroup" list="admFormulaGroupList" class="input" style="width:100%;" placeholder="Tên mục / Bộ công thức (VD: CT cuối kì 1) — giữ nguyên để thêm nhiều công thức vào cùng 1 mục" />
+          <datalist id="admFormulaGroupList"></datalist>
+        </div>
         <div style="margin-bottom:8px;">
           <input type="text" id="admFormulaExpr" class="input" style="width:100%;" placeholder="Công thức (VD: L = (N/2) * 3.4   hoặc   H = 2A + 3G)" />
           <div id="admFormulaPreview" class="swg-f-formula-box" style="display:none;"></div>
@@ -3761,11 +3765,25 @@
       async function loadAdmFormulas() {
         if (!listEl) return;
         try {
-          const res = await fetch(`${FB_ROOT}/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${FB_ROOT}/settings/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
           const data = await res.json();
           const items = data && typeof data === "object"
             ? Object.entries(data).map(([id, v]) => Object.assign({ id }, v)).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
             : [];
+          const _gdl = document.getElementById("admFormulaGroupList");
+          if (_gdl) {
+            _gdl.innerHTML = "";
+            const gExist = new Set();
+            items.forEach((x) => {
+              const g = String(x.group || "").trim();
+              if (g && !gExist.has(g)) {
+                gExist.add(g);
+                const opt = document.createElement("option");
+                opt.value = g;
+                _gdl.appendChild(opt);
+              }
+            });
+          }
           const _dl = document.getElementById("admFormulaSubjectList");
           if (_dl) {
             const exist = new Set(Array.from(_dl.querySelectorAll("option")).map((o) => o.value));
@@ -3788,7 +3806,7 @@
               <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div>
                   <strong>${swgEscHtml(it.title || "Công thức")}</strong>
-                  ${it.subject ? `<span style="font-size:0.78rem; color:#666; margin-left:6px;">(${swgEscHtml(it.subject)})</span>` : ""}
+                  ${it.subject ? `<span style="font-size:0.76rem; color:#555; margin-left:6px;">[${swgEscHtml(it.subject)}]</span>` : ""}${it.group ? `<span style="font-size:0.74rem; background:#fef3c7; border:1px solid #d97706; color:#92400e; padding:1px 6px; border-radius:6px; margin-left:6px; font-weight:700;">📁 ${swgEscHtml(it.group)}</span>` : ""}
                 </div>
                 <button type="button" class="btn btn-sm" data-del-formula="${swgEscHtml(it.id)}">Xóa</button>
               </div>
@@ -3802,7 +3820,7 @@
             btn.addEventListener("click", async () => {
               const fid = btn.getAttribute("data-del-formula");
               if (!fid) return;
-              await fetch(`${FB_ROOT}/formulas/${encodeURIComponent(fid)}.json`, { method: "DELETE" });
+              await fetch(`${FB_ROOT}/settings/formulas/${encodeURIComponent(fid)}.json`, { method: "DELETE" });
               loadAdmFormulas();
             });
           });
@@ -3814,6 +3832,7 @@
       saveBtn?.addEventListener("click", async () => {
         const title = (document.getElementById("admFormulaTitle")?.value || "").trim();
         const subject = (document.getElementById("admFormulaSubject")?.value || "").trim();
+        const group = (document.getElementById("admFormulaGroup")?.value || "").trim();
         const formula = (exprInp?.value || "").trim();
         const text = (document.getElementById("admFormulaText")?.value || "").trim();
         const blanks = (document.getElementById("admFormulaBlanks")?.value || "").trim();
@@ -3822,18 +3841,17 @@
           return;
         }
         const fid = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-        const payload = { title, subject, formula, text, blanks, image: _pendingImgDataUrl || "", createdAt: Date.now() };
+        const payload = { title, subject, group, formula, text, blanks, image: _pendingImgDataUrl || "", createdAt: Date.now() };
         saveBtn.disabled = true;
         saveBtn.textContent = "Đang đăng…";
         try {
-          const res = await fetch(`${FB_ROOT}/formulas/${fid}.json`, {
+          const res = await fetch(`${FB_ROOT}/settings/formulas/${fid}.json`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
           document.getElementById("admFormulaTitle").value = "";
-          document.getElementById("admFormulaSubject").value = "";
           if (exprInp) exprInp.value = "";
           if (previewEl) previewEl.style.display = "none";
           document.getElementById("admFormulaText").value = "";

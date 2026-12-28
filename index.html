@@ -14105,9 +14105,10 @@ Yêu cầu:
       <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Kho Lý thuyết &amp; Công thức</span>
       <h3 class="font-serif" id="swgFormulaModalTitle" style="margin:8px 0 4px; font-size:1.45rem;">📐 Chọn môn học</h3>
       <div id="swgFormulaSubjectPane"></div>
+      <div id="swgFormulaGroupPane" style="display:none;"></div>
       <div id="swgFormulaDetailWrap" style="display:none;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
-          <button type="button" class="mini-btn" id="swgFormulaBackBtn">← Đổi môn</button>
+          <button type="button" class="mini-btn" id="swgFormulaBackBtn">← Đổi mục</button>
           <span id="swgFormulaActiveSubjBadge" style="font-size:0.8rem; font-weight:700; color:var(--ink-soft);"></span>
         </div>
         <div class="swg-f-tabs">
@@ -14197,6 +14198,7 @@ Yêu cầu:
 
       let _swgFormulas = [];
       let _swgSelectedSubject = "";
+      let _swgSelectedGroup = "";
       let _swgPracIdx = 0;
       let _swgPracExpected = [];
 
@@ -14204,6 +14206,7 @@ Yêu cầu:
       const openBtn = document.getElementById("openFormulaHomeBtn");
       const homeCard = document.getElementById("swgFormulaHomeCard");
       const subjPane = document.getElementById("swgFormulaSubjectPane");
+      const groupPane = document.getElementById("swgFormulaGroupPane");
       const detailWrap = document.getElementById("swgFormulaDetailWrap");
       const backBtn = document.getElementById("swgFormulaBackBtn");
       const modalTitle = document.getElementById("swgFormulaModalTitle");
@@ -14223,7 +14226,7 @@ Yêu cầu:
           ? FB_ROOT_URL
           : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
         try {
-          const res = await fetch(`${root}/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
+          const res = await fetch(`${root}/settings/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
           if (data && typeof data === "object") {
@@ -14244,14 +14247,28 @@ Yêu cầu:
         return s ? s : "Chung / Khác";
       }
 
+      function _getGroupLabel(it) {
+        const g = String((it && it.group) || "").trim();
+        return g ? g : "Công thức chung";
+      }
+
       function getFilteredFormulas() {
-        if (!_swgSelectedSubject || _swgSelectedSubject === "__ALL__") return _swgFormulas;
-        return _swgFormulas.filter((it) => _getSubjLabel(it).toLowerCase() === _swgSelectedSubject.toLowerCase());
+        let arr = _swgFormulas;
+        if (_swgSelectedSubject && _swgSelectedSubject !== "__ALL__") {
+          arr = arr.filter((it) => _getSubjLabel(it).toLowerCase() === _swgSelectedSubject.toLowerCase());
+        }
+        if (_swgSelectedGroup && _swgSelectedGroup !== "__ALL__") {
+          arr = arr.filter((it) => _getGroupLabel(it).toLowerCase() === _swgSelectedGroup.toLowerCase());
+        }
+        return arr;
       }
 
       function showSubjectList() {
+        _swgSelectedSubject = "";
+        _swgSelectedGroup = "";
         if (modalTitle) modalTitle.textContent = "📐 Chọn môn học";
         if (subjPane) subjPane.style.display = "block";
+        if (groupPane) groupPane.style.display = "none";
         if (detailWrap) detailWrap.style.display = "none";
         if (!subjPane) return;
         if (_swgFormulas.length === 0) {
@@ -14264,22 +14281,60 @@ Yêu cầu:
           counts.set(lb, (counts.get(lb) || 0) + 1);
         });
         const sortedSubjs = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "vi"));
-        let html = `<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Chọn một môn để xem lý thuyết, công thức và luyện điền chỗ trống:</div>`;
+        let html = `<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Chọn một môn để xem các mục công thức bên trong:</div>`;
         html += `<div class="swg-f-subj-grid">`;
-        html += `<button type="button" class="swg-f-subj-btn" data-fsubj="__ALL__"><span class="swg-f-subj-name">📚 Tất cả các môn</span><span class="swg-f-subj-cnt">${_swgFormulas.length} mục</span></button>`;
+        html += `<button type="button" class="swg-f-subj-btn" data-fsubj="__ALL__"><span class="swg-f-subj-name">📚 Tất cả các môn</span><span class="swg-f-subj-cnt">${_swgFormulas.length} công thức</span></button>`;
         sortedSubjs.forEach(([name, cnt]) => {
-          html += `<button type="button" class="swg-f-subj-btn" data-fsubj="${swgEscHtml(name)}"><span class="swg-f-subj-name">${swgEscHtml(name)}</span><span class="swg-f-subj-cnt">${cnt} mục</span></button>`;
+          html += `<button type="button" class="swg-f-subj-btn" data-fsubj="${swgEscHtml(name)}"><span class="swg-f-subj-name">${swgEscHtml(name)}</span><span class="swg-f-subj-cnt">${cnt} công thức</span></button>`;
         });
         html += `</div>`;
         subjPane.innerHTML = html;
         subjPane.querySelectorAll("[data-fsubj]").forEach((btn) => {
           btn.addEventListener("click", () => {
             _swgSelectedSubject = btn.getAttribute("data-fsubj") || "__ALL__";
+            showGroupList();
+          });
+        });
+      }
+
+      function showGroupList() {
+        _swgSelectedGroup = "";
+        const subjLbl = _swgSelectedSubject === "__ALL__" ? "Tất cả các môn" : _swgSelectedSubject;
+        const inSubj = getFilteredFormulas();
+        if (modalTitle) modalTitle.textContent = `📁 ${subjLbl}`;
+        if (subjPane) subjPane.style.display = "none";
+        if (groupPane) groupPane.style.display = "block";
+        if (detailWrap) detailWrap.style.display = "none";
+        if (!groupPane) return;
+
+        const gCounts = new Map();
+        inSubj.forEach((it) => {
+          const gl = _getGroupLabel(it);
+          gCounts.set(gl, (gCounts.get(gl) || 0) + 1);
+        });
+        const sortedGroups = Array.from(gCounts.entries()).sort((a, b) => a[0].localeCompare(b[0], "vi"));
+
+        let html = `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:6px;">
+          <button type="button" class="mini-btn" id="swgGroupBackToSubjBtn">← Đổi môn</button>
+          <span style="font-size:0.78rem; color:var(--ink-muted);">${sortedGroups.length} mục · ${inSubj.length} công thức</span>
+        </div>`;
+        html += `<div class="swg-f-subj-grid" style="margin-top:12px;">`;
+        html += `<button type="button" class="swg-f-subj-btn" data-fgrp="__ALL__"><span class="swg-f-subj-name">📖 Xem tất cả</span><span class="swg-f-subj-cnt">${inSubj.length} công thức</span></button>`;
+        sortedGroups.forEach(([gName, cnt]) => {
+          html += `<button type="button" class="swg-f-subj-btn" data-fgrp="${swgEscHtml(gName)}"><span class="swg-f-subj-name">📁 ${swgEscHtml(gName)}</span><span class="swg-f-subj-cnt">${cnt} công thức</span></button>`;
+        });
+        html += `</div>`;
+        groupPane.innerHTML = html;
+
+        groupPane.querySelector("#swgGroupBackToSubjBtn")?.addEventListener("click", () => showSubjectList());
+        groupPane.querySelectorAll("[data-fgrp]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            _swgSelectedGroup = btn.getAttribute("data-fgrp") || "__ALL__";
             _swgPracIdx = 0;
-            const lbl = _swgSelectedSubject === "__ALL__" ? "Tất cả các môn" : _swgSelectedSubject;
-            if (modalTitle) modalTitle.textContent = `📐 ${lbl}`;
-            if (subjBadge) subjBadge.textContent = `${getFilteredFormulas().length} mục`;
-            if (subjPane) subjPane.style.display = "none";
+            const gLbl = _swgSelectedGroup === "__ALL__" ? `${subjLbl} · Tất cả` : _swgSelectedGroup;
+            if (modalTitle) modalTitle.textContent = `📐 ${gLbl}`;
+            if (subjBadge) subjBadge.textContent = `${getFilteredFormulas().length} công thức`;
+            if (groupPane) groupPane.style.display = "none";
             if (detailWrap) detailWrap.style.display = "block";
             switchTab("view");
           });
@@ -14546,7 +14601,7 @@ Yêu cầu:
       }
       openBtn?.addEventListener("click", (e) => { e.stopPropagation(); openFormulaModal(); });
       homeCard?.addEventListener("click", () => openFormulaModal());
-      backBtn?.addEventListener("click", () => showSubjectList());
+      backBtn?.addEventListener("click", () => showGroupList());
       closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
       modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
     })();
