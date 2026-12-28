@@ -7164,28 +7164,28 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         renderParsedTheoryEditor();
       }
 
-      // ONLY overwrite if user is editing the EXACT same set ID AND same name;
-      // otherwise ALWAYS create a brand-new unique set ID (unlimited sets per day, zero overwrite!).
-      const existingById = activeStudySetId ? sets.findIndex((s) => s.id === activeStudySetId) : -1;
-      const isSameSetEdit = existingById >= 0
-        && String(sets[existingById].name || "").trim().toLowerCase() === finalName.toLowerCase();
+      // STRICT RULE: 100% exact name match -> overwrite; ANY different name -> completely separate set!
+      const normName = (s) => String(s || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+      const existingByName = sets.findIndex((s) => normName(s.name) === normName(finalName));
+      const isSameSetEdit = existingByName >= 0;
 
-      const setId = isSameSetEdit ? activeStudySetId : _genUniqueSetId();
+      const setId = isSameSetEdit ? sets[existingByName].id : _genUniqueSetId();
+      const cloneArr = (arr) => { try { return JSON.parse(JSON.stringify(arr || [])); } catch (e) { return arr || []; } };
       const record = {
         id: setId,
         name: finalName,
         rawText,
         answerLine: document.getElementById("answerLineInput").value.trim(),
-        mcqs: customQuizData || [],
-        tfs: customTfGroups || [],
-        tfGroups: customTfGroups || [],
-        theory: customTheoryData || [],
-        createdAt: isSameSetEdit ? (sets[existingById].createdAt || new Date().toISOString()) : new Date().toISOString(),
+        mcqs: cloneArr(customQuizData),
+        tfs: cloneArr(customTfGroups),
+        tfGroups: cloneArr(customTfGroups),
+        theory: cloneArr(customTheoryData),
+        createdAt: isSameSetEdit ? (sets[existingByName].createdAt || new Date().toISOString()) : new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
 
       if (isSameSetEdit) {
-        sets[existingById] = record;
+        sets[existingByName] = record;
       } else {
         sets.unshift(record);
       }
@@ -7991,23 +7991,28 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         const parsed = JSON.parse(text);
         const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.sets) ? parsed.sets : []);
         if (incoming.length === 0) throw new Error("File JSON không chứa bộ đề hợp lệ.");
+        const normName = (s) => String(s || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
         const current = loadSavedSets();
-        const seenIds = new Set(current.map((c) => String(c.id || "")));
-        const normalizedIncoming = incoming.map((n, i) => {
-          const obj = Object.assign({}, n);
+        const fallbackBase = file.name.replace(/\.json$/i, "").trim() || "Bộ đề";
+        const merged = current.map((c) => Object.assign({}, c));
+
+        incoming.forEach((n, i) => {
+          const obj = JSON.parse(JSON.stringify(n || {}));
           const tfSrc = Array.isArray(obj.tfs) ? obj.tfs : (Array.isArray(obj.tfGroups) ? obj.tfGroups : (Array.isArray(obj.trueFalse) ? obj.trueFalse : []));
           obj.tfs = tfSrc;
           obj.tfGroups = tfSrc;
-          // If ID collides with an existing saved set whose NAME differs, assign a fresh ID so both sets stay separate!
-          const curMatch = current.find((c) => String(c.id) === String(obj.id));
-          const sameName = curMatch && String(curMatch.name || "").trim().toLowerCase() === String(obj.name || "").trim().toLowerCase();
-          if (!obj.id || (seenIds.has(String(obj.id)) && !sameName)) {
-            obj.id = `set_${Date.now()}_${i + 1}_${Math.random().toString(36).slice(2, 6)}`;
+          obj.name = String(obj.name || "").trim() || (incoming.length === 1 ? fallbackBase : `${fallbackBase} #${i + 1}`);
+
+          // STRICT RULE: 100% exact name match -> overwrite; different name -> completely new independent ID!
+          const exactIdx = merged.findIndex((c) => normName(c.name) === normName(obj.name));
+          if (exactIdx >= 0) {
+            obj.id = merged[exactIdx].id;
+            merged[exactIdx] = obj;
+          } else {
+            obj.id = `set_${Date.now()}_${i + 1}_${Math.random().toString(36).slice(2, 7)}`;
+            merged.unshift(obj);
           }
-          seenIds.add(String(obj.id));
-          return obj;
         });
-        const merged = [...normalizedIncoming, ...current.filter((c) => !normalizedIncoming.some((n) => String(n.id) === String(c.id)))];
         persistSavedSets(merged);
         renderSavedSets();
         showToast(`Đã nhập thành công ${incoming.length} bộ đề!`);

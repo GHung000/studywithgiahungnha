@@ -1851,7 +1851,11 @@
         const parsed = JSON.parse(await file.text());
         const arr = (parsed && Array.isArray(parsed.sets)) ? parsed.sets : (Array.isArray(parsed) ? parsed : [parsed]);
         let uploaded = 0;
-        const usedIdsThisBatch = new Set(Object.keys(sharedSets || {}));
+        const normSetName = (s) => String(s || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+        const nameToKey = {};
+        Object.entries(sharedSets || {}).forEach(([k, v]) => {
+          if (v && v.name) nameToKey[normSetName(v.name)] = k;
+        });
 
         for (const rawSet of arr) {
           if (!rawSet || typeof rawSet !== "object") continue;
@@ -1894,14 +1898,13 @@
           const finalName = String(s.name || "").trim() || (arr.length === 1 ? fallbackBaseName : `${fallbackBaseName} #${uploaded + 1}`);
           s.name = finalName;
 
-          // Prevent silent overwrite when uploading sets with colliding IDs or different names!
-          let id = String(s.id || "").trim();
-          const existing = id ? sharedSets[id] : null;
-          const sameName = existing && String(existing.name || "").trim().toLowerCase() === finalName.toLowerCase();
-          if (!id || (usedIdsThisBatch.has(id) && !sameName)) {
-            id = "set_" + Date.now().toString(36) + "_" + (uploaded + 1) + "_" + Math.random().toString(36).slice(2, 6);
+          // STRICT RULE: 100% exact name match -> overwrite that key; different name -> brand-new unique key (IGNORE incoming id)!
+          const nKey = normSetName(finalName);
+          let id = nameToKey[nKey];
+          if (!id) {
+            id = "set_" + Date.now().toString(36) + "_" + (uploaded + 1) + "_" + Math.random().toString(36).slice(2, 7);
           }
-          usedIdsThisBatch.add(id);
+          nameToKey[nKey] = id;
 
           await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
             method: "PUT",
