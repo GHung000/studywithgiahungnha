@@ -9795,7 +9795,14 @@ Yêu cầu:
         return;
       }
       isShuffleEnabled = !isShuffleEnabled;
-      if (isShuffleEnabled) { applyShuffleToMcqPool(); renderFocusQuiz(); }
+      if (isShuffleEnabled) {
+        applyShuffleToMcqPool();
+        if (typeof window._swgRebuildChunksOnShuffle === "function") window._swgRebuildChunksOnShuffle();
+        else renderFocusQuiz();
+      } else {
+        if (typeof window._swgRebuildChunksOnShuffle === "function") window._swgRebuildChunksOnShuffle();
+        else renderFocusQuiz();
+      }
       updateShuffleExamUI();
       showToast(isShuffleEnabled ? "Đã bật xáo trộn câu hỏi & đáp án." : "Đã tắt xáo trộn.");
     });
@@ -9807,6 +9814,7 @@ Yêu cầu:
         clearAutoCountdown();
         if (typeof stopFocusTimer === "function") stopFocusTimer();
         applyShuffleToMcqPool();
+        if (typeof window._swgRebuildChunksOnShuffle === "function") window._swgRebuildChunksOnShuffle();
         startExamCountdown();
         renderFocusQuiz();
         showToast("Đã vào chế độ Thi thử (luôn bật xáo trộn & đếm ngược)!");
@@ -12294,6 +12302,10 @@ Yêu cầu:
       });
     }
 
+    window._swgRebuildChunksOnShuffle = function() {
+      _resetWholeQuizFresh();
+    };
+
     function _resetWholeQuizFresh() {
       const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
       focusMcqAnswered = {};
@@ -12319,9 +12331,9 @@ Yêu cầu:
       _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, chunkIdx));
 
       const indices = _getChunkIndices(_currentChunkIdx);
-      // Only enqueue questions NOT already mastered (strictly skip answered-right questions!)
-      const pending = indices.filter((i) => !_chunkMastered.has(i));
-      // Clear any stale answered state for questions about to be attempted in this chunk
+      // STRICTLY skip BOTH mastered questions AND any already-answered question (green/red)!
+      // Only genuinely unanswered questions enter Pass 1.
+      const pending = indices.filter((i) => !_chunkMastered.has(i) && !focusMcqAnswered[i]);
       _clearAnsweredForIndices(pending);
 
       _chunkQueue = pending.map((idx) => ({ idx, isRetry: false }));
@@ -12512,10 +12524,13 @@ Yêu cầu:
         e.stopImmediatePropagation();
         if (typeof clearAutoCountdown === "function") clearAutoCountdown();
 
-        // Advance linearly through the current pass (NO repeats during pass 1!)
-        if (_chunkCursor < _chunkQueue.length - 1) {
+        // Advance strictly to the NEXT unanswered question in the current pass!
+        // NEVER show an already-answered (green/red) question again during Pass 1!
+        while (_chunkCursor < _chunkQueue.length - 1) {
           _chunkCursor++;
           const nextEntry = _chunkQueue[_chunkCursor];
+          const alreadyDone = _chunkMastered.has(nextEntry.idx) || (!nextEntry.isRetry && !!focusMcqAnswered[nextEntry.idx]);
+          if (alreadyDone) continue;
           focusMcqIdx = nextEntry.idx;
           if (typeof renderFocusQuiz === "function") renderFocusQuiz();
           if (typeof saveCurrentAdminSetProgress === "function") saveCurrentAdminSetProgress();
