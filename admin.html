@@ -1292,6 +1292,7 @@
           <button type="button" class="btn btn-sm" id="addMcqToSetBtn">+ Thêm câu TN</button>
           <button type="button" class="btn btn-sm" id="addTfToSetBtn">+ Thêm Đ/S</button>
           <button type="button" class="btn btn-sm" id="addFcToSetBtn">+ Thêm Flashcard</button>
+          <button type="button" class="btn btn-sm" id="bulkPasteFcToSetBtn">📋 Dán nhanh Flashcard</button>
           <button type="button" class="btn btn-sm" id="closeSetEditorBtn">Đóng</button>
         </div>
       </div>
@@ -4227,6 +4228,41 @@
 
       loadAdmFc();
     })();
+  </script>
+
+
+  <script>
+    document.getElementById("bulkPasteFcToSetBtn")?.addEventListener("click", () => {
+      if (typeof editingSetDraft === "undefined" || !editingSetDraft) {
+        alert("Hãy mở 1 bộ đề trước khi thêm Flashcard.");
+        return;
+      }
+      const raw = prompt("Dán danh sách Flashcard (dạng Mặt trước: ... / Mặt sau: ... hoặc A :: B hoặc A | B):");
+      if (!raw || !raw.trim()) return;
+      const cards = [];
+      const text = raw.replace(/\r\n/g, "\n").trim();
+      const labelRe = /(?:^|\n)\s*(?:\*\*)?(?:Mặt\s*trước|Front|Q|Câu)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)\n\s*(?:\*\*)?(?:Mặt\s*sau|Back|A|Đáp\s*án)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)(?=(?:\n\s*(?:---+|\*\*(?:Mặt\s*trước|Front|Q|Câu)|(?:Mặt\s*trước|Front|Q|Câu)\s*[:\-–]))|$)/gi;
+      let m;
+      while ((m = labelRe.exec(text)) !== null) {
+        const f = (m[1] || "").trim(), b = (m[2] || "").replace(/\n\s*---+$/g, "").trim();
+        if (f && b) cards.push({ front: f, back: b });
+      }
+      if (!cards.length) {
+        text.split("\n").map((l) => l.trim()).filter(Boolean).forEach((line) => {
+          const sep = line.includes("::") ? "::" : (line.includes("|") ? "|" : null);
+          if (sep) {
+            const i = line.indexOf(sep);
+            const f = line.slice(0, i).trim(), b = line.slice(i + sep.length).trim();
+            if (f && b) cards.push({ front: f, back: b });
+          }
+        });
+      }
+      if (!cards.length) { alert("Không nhận dạng được thẻ nào."); return; }
+      if (!Array.isArray(editingSetDraft.flashcards)) editingSetDraft.flashcards = [];
+      editingSetDraft.flashcards.push(...cards);
+      if (typeof renderSetEditorFc === "function") renderSetEditorFc();
+      if (typeof toast === "function") toast(`Đã thêm ${cards.length} Flashcard vào bộ đề!`);
+    });
   </script>
 
 </body>

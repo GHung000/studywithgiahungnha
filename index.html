@@ -4819,7 +4819,10 @@
       <button type="button" class="modal-close" id="closeInboxModalBtn" aria-label="Đóng">×</button>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding-right:28px;">
         <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Thông báo riêng</span>
-        <button type="button" class="mini-btn" id="refreshInboxBtn">↻ Làm mới</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="mini-btn" id="refreshInboxBtn">↻ Làm mới</button>
+          <button type="button" class="mini-btn" id="clearAllInboxBtn" style="color:#9b1c1c; border-color:#9b1c1c;">🗑 Xóa tất cả</button>
+        </div>
       </div>
       <h3 class="font-serif" id="studentInboxTitle" style="margin:10px 0 10px; font-size:1.45rem;">Hộp thư từ Admin</h3>
       <div id="studentInboxList" style="max-height:360px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
@@ -4892,6 +4895,7 @@
         <span class="focus-title" id="focusSetTitle">Bộ đề đang học</span>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" id="focusAttachFcBtn" style="padding:7px 12px; font-size:0.8rem;" title="Gắn Flashcard vào bộ trắc nghiệm đang học">🃏 Thêm Flashcard</button>
         <span class="score-badge" id="focusScoreBadge">Đúng: 0</span>
         <button type="button" class="btn btn-primary" id="finishFocusBtn" style="padding: 8px 16px; font-size: 0.84rem;">Nộp bài &amp; Chấm điểm</button>
       </div>
@@ -9715,10 +9719,11 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       if (document.hidden && window._swgAdminSyncedOnce) return;
       window._swgAdminSyncedOnce = true;
       try {
+        const _t = Date.now();
         const [annRes, setRes, sharedRes] = await Promise.all([
-          fetch(`${FB_ROOT_URL}/announcement.json`).catch(() => null),
-          fetch(`${FB_ROOT_URL}/settings.json`).catch(() => null),
-          fetch(`${FB_ROOT_URL}/shared_sets.json`).catch(() => null)
+          fetch(`${FB_ROOT_URL}/announcement.json?_t=${_t}`, { cache: "no-store" }).catch(() => null),
+          fetch(`${FB_ROOT_URL}/settings.json?_t=${_t}`, { cache: "no-store" }).catch(() => null),
+          fetch(`${FB_ROOT_URL}/shared_sets.json?_t=${_t}`, { cache: "no-store" }).catch(() => null)
         ]);
 
         // Announcement top-right popup
@@ -9829,7 +9834,48 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
     // INIT
     // ============================================================
     initCosmos();
+    function _applyAdminAnnouncement(ann) {
+      const bar = document.getElementById("adminAnnouncementBar");
+      const titleEl = document.getElementById("adminAnnouncementTitle");
+      const bodyEl = document.getElementById("adminAnnouncementBody");
+      const closeBtn = document.getElementById("adminAnnouncementCloseBtn");
+      if (!bar) return;
+      if (ann && ann.enabled && (ann.title || ann.text)) {
+        const sig = `${ann.title || ""}||${ann.text || ""}||${ann.updatedAt || ""}`;
+        let dismissed = "";
+        try { dismissed = sessionStorage.getItem("swg_ann_dismissed_v1") || ""; } catch (e) {}
+        if (dismissed !== sig) {
+          if (titleEl) titleEl.textContent = `🔔 ${ann.title || "Thông báo"}`;
+          if (bodyEl) bodyEl.textContent = ann.text || "";
+          bar.style.display = "block";
+          if (closeBtn) {
+            closeBtn.onclick = () => {
+              bar.style.display = "none";
+              try { sessionStorage.setItem("swg_ann_dismissed_v1", sig); } catch (e) {}
+            };
+          }
+        }
+      } else {
+        bar.style.display = "none";
+      }
+    }
+    async function pollAdminAnnouncementLive() {
+      if (document.hidden) return;
+      try {
+        const r = await fetch(`${FB_ROOT_URL}/announcement.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) return;
+        const ann = await r.json();
+        _applyAdminAnnouncement(ann);
+      } catch (e) {}
+    }
     syncAdminControls();
+    setInterval(pollAdminAnnouncementLive, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        pollAdminAnnouncementLive();
+        if (typeof window._swgPollInboxNow === "function") window._swgPollInboxNow();
+      }
+    });
     updateAuthUI();
     updateGoogleAuthUI();
     initGoogleAuthPersistence();
@@ -11324,22 +11370,39 @@ Yêu cầu:
         return Array.from(keys);
       }
 
+      const DELETED_INBOX_KEY = "swg_deleted_inbox_v1";
+      const LAST_INBOX_TOAST_KEY = "swg_last_inbox_toast_ts_v1";
+
+      function getDeletedInboxSigs() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(DELETED_INBOX_KEY) || "[]");
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) { return new Set(); }
+      }
+      function addDeletedInboxSig(sig) {
+        const s = getDeletedInboxSigs();
+        s.add(sig);
+        try { localStorage.setItem(DELETED_INBOX_KEY, JSON.stringify(Array.from(s).slice(-200))); } catch (e) {}
+      }
+
       async function fetchInboxMessages() {
         const keys = await collectTargetKeys();
         const msgs = [];
         const seen = new Set();
+        const deletedSigs = getDeletedInboxSigs();
+        const _t = Date.now();
         await Promise.all(keys.map(async (uid) => {
           try {
-            const r = await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}.json`);
+            const r = await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}.json?_t=${_t}`, { cache: "no-store" });
             if (!r.ok) return;
             const data = await r.json();
             if (!data || typeof data !== "object") return;
             Object.entries(data).forEach(([mk, m]) => {
               if (!m || typeof m !== "object") return;
               const sig = `${m.ts || ""}_${m.title || ""}_${m.body || ""}`;
-              if (seen.has(sig)) return;
+              if (seen.has(sig) || deletedSigs.has(sig)) return;
               seen.add(sig);
-              msgs.push({ uid, key: mk, ...m });
+              msgs.push({ uid, key: mk, sig, ...m });
             });
           } catch (e) {}
         }));
@@ -11347,13 +11410,48 @@ Yêu cầu:
         return msgs;
       }
 
-      async function renderInbox(showLoading = false) {
+      function showLiveInboxPopup(msg) {
+        let box = document.getElementById("swgLiveInboxPopup");
+        if (!box) {
+          box = document.createElement("div");
+          box.id = "swgLiveInboxPopup";
+          box.style.cssText = "position:fixed; bottom:20px; right:18px; width:min(340px, calc(100vw - 28px)); z-index:9995; background:var(--paper-pure,#fff); color:var(--ink,#111); border:2px solid var(--ink,#111); border-radius:14px; box-shadow:4px 4px 0 #111; padding:12px 14px; cursor:pointer;";
+          document.body.appendChild(box);
+        }
+        box.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+          <strong style="font-size:0.84rem;">📩 Thông báo mới từ Admin</strong>
+          <button type="button" id="swgLiveInboxPopupClose" style="border:none; background:transparent; font-size:1rem; cursor:pointer; font-weight:800;">×</button>
+        </div>
+        <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(msg.title || "Thông báo")}</div>
+        <div style="font-size:0.8rem; color:var(--ink-muted,#555); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(msg.body || "")}</div>`;
+        box.style.display = "block";
+        box.onclick = (ev) => {
+          if (ev.target && ev.target.id === "swgLiveInboxPopupClose") {
+            box.style.display = "none";
+            return;
+          }
+          box.style.display = "none";
+          modal.classList.add("open");
+          renderInbox(true);
+        };
+      }
+
+      async function renderInbox(showLoading = false, notifyNew = false) {
         if (showLoading) listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; padding:18px;">Đang tải hộp thư...</div>`;
         const msgs = await fetchInboxMessages();
         const unread = msgs.filter((m) => !m.read).length;
         if (dotEl) {
           dotEl.style.display = unread > 0 ? "inline-block" : "none";
           dotEl.textContent = unread > 9 ? "9+" : String(unread);
+        }
+        if (notifyNew && msgs.length > 0) {
+          let lastTs = 0;
+          try { lastTs = Number(sessionStorage.getItem(LAST_INBOX_TOAST_KEY) || "0"); } catch (e) {}
+          const newestUnread = msgs.find((m) => !m.read && (Number(m.ts) || 0) > lastTs);
+          if (newestUnread) {
+            try { sessionStorage.setItem(LAST_INBOX_TOAST_KEY, String(Number(newestUnread.ts) || Date.now())); } catch (e) {}
+            if (!modal.classList.contains("open")) showLiveInboxPopup(newestUnread);
+          }
         }
         if (!msgs.length) {
           listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); font-size:0.86rem; padding:18px;">Chưa có thông báo riêng nào từ Admin.</div>`;
@@ -11368,9 +11466,10 @@ Yêu cầu:
             ${m.giftType ? `<div class="gift-tag-pill">🎁 ${escapeHtml(m.giftType)}${m.giftAmount ? ` · ${escapeHtml(m.giftAmount)}` : ""}</div>` : ""}
             <div style="font-size:0.85rem; margin-top:6px; line-height:1.5; white-space:pre-wrap;">${escapeHtml(m.body || "")}</div>
             ${m.giftImage ? `<img class="gift-msg-img" src="${escapeHtml(m.giftImage)}" alt="Ảnh quà tặng" loading="lazy" />` : ""}
-            ${!m.read ? `<div style="display:flex; justify-content:flex-end; margin-top:8px;">
-              <button type="button" class="mini-btn" data-mark-read-uid="${escapeHtml(m.uid)}" data-mark-read-key="${escapeHtml(m.key)}">✓ Đánh dấu đã đọc</button>
-            </div>` : ""}
+            <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap; margin-top:8px;">
+              ${!m.read ? `<button type="button" class="mini-btn" data-mark-read-uid="${escapeHtml(m.uid)}" data-mark-read-key="${escapeHtml(m.key)}">✓ Đã đọc</button>` : ""}
+              <button type="button" class="mini-btn" style="color:#9b1c1c; border-color:#9b1c1c;" data-del-inbox-uid="${escapeHtml(m.uid)}" data-del-inbox-key="${escapeHtml(m.key)}" data-del-inbox-sig="${escapeHtml(m.sig)}">🗑 Xóa</button>
+            </div>
           </div>
         `).join("");
         listEl.querySelectorAll("[data-mark-read-key]").forEach((btn) => {
@@ -11380,22 +11479,49 @@ Yêu cầu:
             await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}/${encodeURIComponent(mk)}.json`, {
               method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read: true })
             }).catch(() => {});
-            renderInbox(false);
+            renderInbox(false, false);
+          });
+        });
+        listEl.querySelectorAll("[data-del-inbox-key]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const uid = btn.dataset.delInboxUid;
+            const mk = btn.dataset.delInboxKey;
+            const sig = btn.dataset.delInboxSig;
+            addDeletedInboxSig(sig);
+            await fetch(`${dbBase}/inbox/${encodeURIComponent(uid)}/${encodeURIComponent(mk)}.json`, {
+              method: "DELETE"
+            }).catch(() => {});
+            renderInbox(false, false);
+            if (typeof showToast === "function") showToast("Đã xóa thông báo.");
           });
         });
       }
 
+      document.getElementById("clearAllInboxBtn")?.addEventListener("click", async () => {
+        const msgs = await fetchInboxMessages();
+        if (!msgs.length) return;
+        if (!confirm(`Xóa toàn bộ ${msgs.length} thông báo trong hộp thư?`)) return;
+        await Promise.all(msgs.map(async (m) => {
+          addDeletedInboxSig(m.sig);
+          await fetch(`${dbBase}/inbox/${encodeURIComponent(m.uid)}/${encodeURIComponent(m.key)}.json`, {
+            method: "DELETE"
+          }).catch(() => {});
+        }));
+        renderInbox(false, false);
+        if (typeof showToast === "function") showToast("Đã xóa tất cả thông báo.");
+      });
+
       openBtn.addEventListener("click", () => {
         modal.classList.add("open");
-        renderInbox(true);
+        renderInbox(true, false);
       });
       closeBtn?.addEventListener("click", () => modal.classList.remove("open"));
-      refreshBtn?.addEventListener("click", () => renderInbox(true));
+      refreshBtn?.addEventListener("click", () => renderInbox(true, false));
       modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
 
-      // Check unread badge silently on load & every 45s
-      setTimeout(() => renderInbox(false), 1800);
-      setInterval(() => renderInbox(false), 45000);
+      window._swgPollInboxNow = () => { if (!document.hidden) renderInbox(false, true); };
+      setTimeout(() => renderInbox(false, true), 1500);
+      setInterval(() => { if (!document.hidden) renderInbox(false, true); }, 10000);
     })();
 
 
@@ -14992,6 +15118,112 @@ Yêu cầu:
 
       checkBedtime();
       setInterval(checkBedtime, 15000);
+    })();
+  </script>
+
+
+  <!-- Attach Flashcards to Active Quiz Set Modal -->
+  <div class="modal-backdrop" id="swgAttachFcModal" role="dialog" aria-modal="true" aria-labelledby="swgAttachFcTitle" style="z-index: 9996;">
+    <div class="modal-card" style="max-width: 520px;">
+      <button type="button" class="modal-close" id="closeAttachFcModalBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Kết hợp học tập</span>
+      <h3 class="font-serif" id="swgAttachFcTitle" style="margin:8px 0 6px; font-size:1.35rem;">Thêm Flashcard vào phần trắc nghiệm</h3>
+      <div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:10px;">
+        Gắn trực tiếp thẻ Flashcard vào bộ <strong id="swgAttachFcSetName">đang học</strong> — chuyển sang tab <strong>Flashcard</strong> là lật được ngay.
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label" for="swgAttachFcPickSelect" style="display:block; margin-bottom:4px;">Chọn nhanh từ bộ Flashcard đã lưu (tùy chọn)</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <select id="swgAttachFcPickSelect" class="studio-input" style="flex:1; min-width:200px;"></select>
+          <button type="button" class="btn btn-secondary" id="swgAttachFcPickBtn" style="padding:8px 14px; font-size:0.84rem;">Chèn vào ô dưới</button>
+        </div>
+      </div>
+      <textarea id="swgAttachFcRaw" class="studio-textarea" style="min-height:130px;" placeholder="Mặt trước: Đạo hàm của y = x²?&#10;Mặt sau: y' = 2x&#10;&#10;Hoặc dạng: Công thức lực :: F = m.a"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="btn btn-secondary" id="swgAttachFcCancelBtn" style="padding:9px 16px; font-size:0.86rem;">Hủy</button>
+        <button type="button" class="btn btn-primary" id="swgAttachFcSaveBtn" style="padding:9px 18px; font-size:0.86rem;">✓ Gắn vào bộ đề này</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const openBtn = document.getElementById("focusAttachFcBtn");
+      const modal = document.getElementById("swgAttachFcModal");
+      const closeBtn = document.getElementById("closeAttachFcModalBtn");
+      const cancelBtn = document.getElementById("swgAttachFcCancelBtn");
+      const pickSel = document.getElementById("swgAttachFcPickSelect");
+      const pickBtn = document.getElementById("swgAttachFcPickBtn");
+      const rawEl = document.getElementById("swgAttachFcRaw");
+      const saveBtn = document.getElementById("swgAttachFcSaveBtn");
+      const setNameEl = document.getElementById("swgAttachFcSetName");
+      if (!openBtn || !modal) return;
+
+      function getCurrentSetTitle() {
+        const t = document.getElementById("focusSetTitle")?.textContent || "";
+        return t.trim() || "Bộ đề đang học";
+      }
+
+      function populatePicker() {
+        if (!pickSel) return;
+        const locals = (typeof loadFlashcardSets === "function") ? loadFlashcardSets() : [];
+        const admins = (typeof _fcAdminSets !== "undefined" && Array.isArray(_fcAdminSets)) ? _fcAdminSets : [];
+        const opts = [];
+        locals.forEach((s) => opts.push({ key: "local:" + s.id, label: `[Cá nhân] ${s.name} (${(s.cards || []).length} thẻ)`, cards: s.cards || [] }));
+        admins.forEach((s) => opts.push({ key: "admin:" + s.id, label: `[Admin] ${s.name} (${(s.cards || []).length} thẻ)`, cards: s.cards || [] }));
+        pickSel.innerHTML = opts.length
+          ? opts.map((o) => `<option value="${escapeHtml(o.key)}">${escapeHtml(o.label)}</option>`).join("")
+          : `<option value="">-- Chưa có bộ Flashcard nào --</option>`;
+        pickSel._opts = opts;
+      }
+
+      openBtn.addEventListener("click", () => {
+        if (setNameEl) setNameEl.textContent = `"${getCurrentSetTitle()}"`;
+        populatePicker();
+        modal.classList.add("open");
+      });
+      const close = () => modal.classList.remove("open");
+      closeBtn?.addEventListener("click", close);
+      cancelBtn?.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+      pickBtn?.addEventListener("click", () => {
+        const key = pickSel?.value || "";
+        const found = (pickSel?._opts || []).find((o) => o.key === key);
+        if (!found || !found.cards.length) {
+          if (typeof showToast === "function") showToast("Chưa chọn bộ Flashcard hợp lệ.");
+          return;
+        }
+        const txt = found.cards.map((c) => `Mặt trước: ${c.front || ""}\nMặt sau: ${c.back || ""}`).join("\n\n");
+        rawEl.value = rawEl.value.trim() ? (rawEl.value.trim() + "\n\n" + txt) : txt;
+      });
+
+      saveBtn?.addEventListener("click", () => {
+        const cards = (typeof parseFlashcardsFromText === "function") ? parseFlashcardsFromText(rawEl.value || "") : [];
+        if (!cards.length) {
+          if (typeof showToast === "function") showToast("Chưa nhận dạng được thẻ nào. Dùng định dạng: Mặt trước: ... / Mặt sau: ...");
+          return;
+        }
+        const setTitle = getCurrentSetTitle();
+        // Attach into matching saved local study set if it exists
+        try {
+          const allSets = (typeof loadSavedSets === "function") ? loadSavedSets() : [];
+          const hit = allSets.find((s) => String(s.name || "").trim() === setTitle);
+          if (hit) {
+            hit.flashcards = Array.isArray(hit.flashcards) ? [...hit.flashcards, ...cards] : cards;
+            if (typeof saveSavedSets === "function") saveSavedSets(allSets);
+          }
+        } catch (e) {}
+
+        const curFc = (typeof loadCustomFlashcards === "function") ? loadCustomFlashcards() : [];
+        const merged = (typeof _fcActiveDeckName !== "undefined" && _fcActiveDeckName === setTitle && Array.isArray(_fcSessionCards))
+          ? [..._fcSessionCards, ...cards]
+          : cards;
+        if (typeof saveCustomFlashcards === "function") saveCustomFlashcards(merged);
+        if (typeof startFlashcardDeck === "function") startFlashcardDeck(setTitle, merged, false);
+        rawEl.value = "";
+        close();
+        if (typeof showToast === "function") showToast(`Đã gắn ${cards.length} Flashcard vào "${setTitle}"! Chuyển sang tab Flashcard để học.`);
+      });
     })();
   </script>
 
