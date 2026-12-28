@@ -4312,7 +4312,7 @@
               </div>
               <div class="saved-sets-grid" id="savedSetsGrid"></div>
               <div id="onlineSharedSetsWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
-                <div class="field-label" style="margin-bottom:8px;">✦ Bộ đề chung Online (từ Admin)</div>
+                <div class="field-label" style="margin-bottom:8px;">✦ Bộ đề chung Online (từ Admin) <span id="onlineSetsLimitBadge" style="font-size:0.74rem; color:var(--ink-muted); font-weight:600;"></span></div>
                 <div class="saved-sets-grid" id="onlineSharedSetsGrid"></div>
               </div>
               <div id="swgFormulaHomeWrap" style="margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
@@ -7677,10 +7677,22 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       document.body.classList.remove("focus-mode-open");
     }
 
-    document.getElementById("navStartStudyBtn")?.addEventListener("click", openFocusMode);
-    document.getElementById("mobileStartStudyBtn").addEventListener("click", () => {
-      mobileMenu.classList.remove("open");
-      openFocusMode();
+    function scrollToAdminSharedSets() {
+      const onlineWrap = document.getElementById("onlineSharedSetsWrap");
+      const savedBox = document.getElementById("savedSetsBox");
+      const fallback = document.getElementById("luyen-tap");
+      const target = (onlineWrap && onlineWrap.style.display !== "none")
+        ? onlineWrap
+        : (savedBox || fallback);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+    document.getElementById("navStartStudyBtn")?.addEventListener("click", scrollToAdminSharedSets);
+    document.getElementById("mobileStartStudyBtn")?.addEventListener("click", () => {
+      if (mobileMenu) mobileMenu.classList.remove("open");
+      if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
+      scrollToAdminSharedSets();
     });
     document.getElementById("exitFocusBtn").addEventListener("click", closeFocusMode);
 
@@ -15397,6 +15409,13 @@ Yêu cầu:
         <label class="field-label" for="commUploadPickSelect" style="display:block; margin-bottom:4px;">Chọn bộ muốn tải lên</label>
         <select id="commUploadPickSelect" class="studio-input" style="width:100%;"></select>
       </div>
+      <div style="margin-bottom:10px; padding:8px 10px; border:1px dashed var(--ink-muted,#777); border-radius:8px; font-size:0.8rem;">
+        Hoặc tải file <strong>.json</strong> trực tiếp từ máy:
+        <label class="mini-btn" style="cursor:pointer; margin-left:6px;">
+          Chọn file .json
+          <input type="file" id="commDirectJsonFileInput" accept=".json" style="display:none;" />
+        </label>
+      </div>
       <div style="margin-bottom:12px;">
         <label class="field-label" for="commUploadNameInput" style="display:block; margin-bottom:4px;">Tên hiển thị trên Kho chung (có thể sửa)</label>
         <input type="text" id="commUploadNameInput" class="studio-input" style="width:100%;" placeholder="Nhập tên file / bộ đề..." />
@@ -15497,6 +15516,39 @@ Yêu cầu:
         if (o && nameInp) nameInp.value = o.name;
       });
 
+      document.getElementById("commDirectJsonFileInput")?.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          const defaultNm = f.name.replace(/\.json$/i, "").trim() || "Bộ đề";
+          const customName = prompt("Tên hiển thị trên Kho chung (có thể sửa):", (parsed && parsed.name) || defaultNm);
+          if (!customName || !customName.trim()) { e.target.value = ""; return; }
+          const me = getMyUploaderInfo();
+          const isFc = (parsed && parsed.type === "flashcard_sets") || (Array.isArray(parsed) && parsed.length && parsed[0].front !== undefined);
+          const id = `comm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const mcqs = isFc ? [] : (Array.isArray(parsed.mcqs) ? parsed.mcqs : []);
+          const tfs = isFc ? [] : (Array.isArray(parsed.tfs) ? parsed.tfs : []);
+          const fcs = isFc ? (Array.isArray(parsed.cards) ? parsed.cards : (Array.isArray(parsed) ? parsed : (parsed.flashcardSets || []).flatMap((x) => x.cards || []))) : (Array.isArray(parsed.flashcards) ? parsed.flashcards : []);
+          const payload = isFc ? { name: customName.trim(), cards: fcs } : (Array.isArray(parsed.sets) ? { sets: parsed.sets } : { name: customName.trim(), mcqs, tfs, flashcards: fcs });
+          const rec = {
+            id, name: customName.trim(), type: isFc ? "flashcard_set" : (Array.isArray(parsed.sets) ? "study_set_bundle" : "study_set"),
+            uploaderId: me.id, uploaderDev: me.dev, uploaderName: me.name, isAdmin: false,
+            countMcq: Array.isArray(parsed.sets) ? parsed.sets.reduce((a, s) => a + ((s.mcqs || []).length), 0) : mcqs.length,
+            countTf: Array.isArray(parsed.sets) ? parsed.sets.reduce((a, s) => a + ((s.tfs || []).length), 0) : tfs.length,
+            countFc: fcs.length,
+            createdAt: Date.now(),
+            dateStr: new Date().toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+            payload
+          };
+          const res = await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec)
+          });
+          if (res.ok) { upModal.classList.remove("open"); if (typeof showToast === "function") showToast(`Đã tải "${customName.trim()}" lên Kho chung!`); }
+          else alert("Lỗi tải lên Kho chung: HTTP " + res.status);
+        } catch (err) { alert("File JSON không hợp lệ: " + (err.message || err)); }
+        e.target.value = "";
+      });
       document.getElementById("uploadSetsToCommBtn")?.addEventListener("click", () => openUploadModal("sets"));
       document.getElementById("uploadFcToCommBtn")?.addEventListener("click", () => openUploadModal("flashcard"));
       document.getElementById("closeCommUploadBtn")?.addEventListener("click", () => upModal.classList.remove("open"));

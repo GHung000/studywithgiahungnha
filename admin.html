@@ -878,7 +878,7 @@
     <!-- TAB 3: SHARED SETS + INLINE QUESTION EDITOR + SHUFFLE + DEADLINE (#2, #3) -->
     <section class="panel" id="tab-sets">
       <div class="panel-head">
-        <h2>Kho đề Admin · Soạn/Xáo câu &amp; Deadline (#2, #3)</h2>
+        <h2>Kho đề Admin · Soạn/Xáo câu &amp; Deadline <span class="badge" id="admSetsLimitBadge" style="font-size:0.78rem; vertical-align:middle; margin-left:6px;">0 / 10 phần học</span></h2>
         <div class="row-actions" style="gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" id="exportAllSetsJsonBtn">⬇ Xuất đề (.json)</button>
           <label class="btn btn-sm btn-primary" style="margin:0; text-transform:none; cursor:pointer;">
@@ -1886,6 +1886,12 @@
     // #2, #3 Shared Sets + Inline Editor + Shuffle + Deadline
     function renderSets() {
       const grid = document.getElementById("setsGrid");
+      const _limBadge = document.getElementById("admSetsLimitBadge");
+      const _curSetCount = Object.keys(sharedSets || {}).filter((k) => sharedSets[k] && typeof sharedSets[k] === "object").length;
+      if (_limBadge) {
+        _limBadge.textContent = `${_curSetCount} / 10 phần học`;
+        _limBadge.style.color = _curSetCount >= 10 ? "#9b1c1c" : "";
+      }
       const entries = Object.entries(sharedSets);
       if (!entries.length) {
         grid.innerHTML = `<div style="color:var(--ink-muted); font-size:0.86rem;">Chưa có bộ đề chung nào. Tải file <code>.json</code> để giao bài!</div>`;
@@ -2055,6 +2061,7 @@
           if (v && v.name) nameToKey[normSetName(v.name)] = k;
         });
 
+        const _existingKeysCount = () => Object.keys(sharedSets || {}).filter((k) => sharedSets[k] && typeof sharedSets[k] === "object").length;
         for (const rawSet of arr) {
           if (!rawSet || typeof rawSet !== "object") continue;
           const s = Object.assign({}, rawSet);
@@ -4493,7 +4500,13 @@
         </div>
       </div>
       <div id="admCommNote" style="font-size:0.82rem; color:#555; margin-bottom:10px;">
-        Admin có thể nhập trực tiếp vào Kho đề / cộng gộp vào bộ đề đang sửa, và có quyền xóa bất kỳ mục nào.
+        Admin có thể nhập trực tiếp vào Kho đề (tối đa 10 phần học) / cộng gộp vào bộ đề đang sửa, và có quyền xóa bất kỳ mục nào.
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="btn btn-sm" style="cursor:pointer; margin:0;">
+          ☁ Tải file .json trực tiếp từ máy lên Kho chung
+          <input type="file" id="admCommDirectFileInput" accept=".json" style="display:none;" />
+        </label>
       </div>
       <div id="admCommList" style="max-height:400px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
     </div>
@@ -4597,6 +4610,11 @@
                 });
                 if (typeof toast === "function") toast(`Đã nhập Flashcard "${it.name}" vào Kho Flashcard Online!`);
               } else {
+                const _curCount = Object.keys((typeof sharedSets !== "undefined" && sharedSets) || {}).filter((k) => sharedSets[k] && typeof sharedSets[k] === "object").length;
+                if (_curCount >= 10) {
+                  alert("Kho đề Admin chỉ chứa tối đa 10 phần học. Hãy xóa bớt 1 bộ đề cũ trước khi nhập thêm!");
+                  return;
+                }
                 const setId = `set_${Date.now()}`;
                 const incMcq = it.type === "study_set" ? (it.payload.mcqs || []) : (it.payload.sets || []).flatMap((s) => s.mcqs || []);
                 const incTf = it.type === "study_set" ? (it.payload.tfs || []) : (it.payload.sets || []).flatMap((s) => s.tfs || []);
@@ -4623,6 +4641,38 @@
         });
       }
 
+      document.getElementById("admCommDirectFileInput")?.addEventListener("change", async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          const defaultNm = f.name.replace(/\.json$/i, "").trim() || "Bộ đề";
+          const customName = prompt("Tên hiển thị trên Kho chung (có thể sửa):", (parsed && parsed.name) || defaultNm);
+          if (!customName || !customName.trim()) { e.target.value = ""; return; }
+          const isFc = (parsed && parsed.type === "flashcard_sets") || (Array.isArray(parsed) && parsed.length && parsed[0].front !== undefined);
+          const id = `comm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          const mcqs = isFc ? [] : (Array.isArray(parsed.mcqs) ? parsed.mcqs : []);
+          const tfs = isFc ? [] : (Array.isArray(parsed.tfs) ? parsed.tfs : []);
+          const fcs = isFc ? (Array.isArray(parsed.cards) ? parsed.cards : (Array.isArray(parsed) ? parsed : (parsed.flashcardSets || []).flatMap((x) => x.cards || []))) : (Array.isArray(parsed.flashcards) ? parsed.flashcards : []);
+          const payload = isFc ? { name: customName.trim(), cards: fcs } : (Array.isArray(parsed.sets) ? { sets: parsed.sets } : { name: customName.trim(), mcqs, tfs, flashcards: fcs });
+          const rec = {
+            id, name: customName.trim(), type: isFc ? "flashcard_set" : (Array.isArray(parsed.sets) ? "study_set_bundle" : "study_set"),
+            uploaderId: "ADMIN", uploaderName: "Admin", isAdmin: true,
+            countMcq: Array.isArray(parsed.sets) ? parsed.sets.reduce((a, s) => a + ((s.mcqs || []).length), 0) : mcqs.length,
+            countTf: Array.isArray(parsed.sets) ? parsed.sets.reduce((a, s) => a + ((s.tfs || []).length), 0) : tfs.length,
+            countFc: fcs.length,
+            createdAt: Date.now(),
+            dateStr: new Date().toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+            payload
+          };
+          const res = await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(rec)
+          });
+          if (res.ok) { loadAdmComm(); if (typeof toast === "function") toast(`Đã tải "${customName.trim()}" lên Kho chung!`); }
+          else alert("Lỗi tải lên Kho chung: HTTP " + res.status);
+        } catch (err) { alert("File JSON không hợp lệ: " + (err.message || err)); }
+        e.target.value = "";
+      });
       document.getElementById("admOpenCommBtn")?.addEventListener("click", () => { _target = "global"; modal.classList.add("open"); loadAdmComm(); });
       document.getElementById("admSeOpenCommBtn")?.addEventListener("click", () => { _target = "editor"; modal.classList.add("open"); loadAdmComm(); });
       document.getElementById("admCommRefreshBtn")?.addEventListener("click", loadAdmComm);
