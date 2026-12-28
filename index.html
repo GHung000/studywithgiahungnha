@@ -8824,10 +8824,18 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
           const totalPts = curPts + pts;
           const itemIsNewer = (Number(item.ts) || 0) >= (Number(cur.ts) || 0);
           const keepMeta = itemIsNewer ? item : cur;
+          const _arr = (v) => Array.isArray(v)
+            ? v.filter(Boolean).map(String)
+            : (typeof v === "string" ? v.split(",").map((s) => s.trim()).filter(Boolean) : []);
+          const mergedMedals = Array.from(new Set([..._arr(cur.customMedals), ..._arr(item.customMedals)]));
+          const mergedAch = Array.from(new Set([..._arr(cur.customAchievements), ..._arr(item.customAchievements)]));
           map.set(normKey, Object.assign({}, cur, {
             name: keepMeta.name || cur.name,
             email: cur.email || item.email || "",
             deviceId: keepMeta.deviceId || cur.deviceId || item.deviceId || "",
+            title: (keepMeta.title && String(keepMeta.title).trim()) || cur.title || item.title || "",
+            customMedals: mergedMedals,
+            customAchievements: mergedAch,
             points: totalPts,
             scoreTen: totalPts,
             streak: itemIsNewer ? (Number(item.streak) || 0) : (Number(cur.streak) || 0),
@@ -11168,6 +11176,10 @@ Yêu cầu:
     // ============================================================
     var _swgBannedMap = {};
     var _swgDynamicRanks = null;
+    try {
+      const _cachedRnk = JSON.parse(localStorage.getItem("swg_cached_ranks_v1") || "null");
+      if (Array.isArray(_cachedRnk) && _cachedRnk.length > 0) _swgDynamicRanks = _cachedRnk;
+    } catch (e) {}
     var _swgDynamicQuests = null;
 
     async function loadAdminBridgeData() {
@@ -11175,15 +11187,37 @@ Yêu cầu:
         ? FB_ROOT_URL.replace(/\/+$/, "")
         : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
       const t = Date.now();
-      const [ban, hof, qst, rnk] = await Promise.all([
+      const [ban, hof, qst, rnkMain, rnkMirror] = await Promise.all([
         fetch(`${dbBase}/banned.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
         fetch(`${dbBase}/hall_of_fame.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
         fetch(`${dbBase}/quests.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
-        fetch(`${dbBase}/ranks.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)
+        fetch(`${dbBase}/ranks.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${dbBase}/settings/ranks.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)
       ]);
 
       _swgBannedMap = (ban && typeof ban === "object") ? ban : {};
-      if (Array.isArray(rnk) && rnk.length > 0) _swgDynamicRanks = rnk;
+      const _normRanks = (raw) => Array.isArray(raw)
+        ? raw.filter((r) => r && typeof r === "object")
+        : (raw && typeof raw === "object" ? Object.values(raw).filter((r) => r && typeof r === "object") : []);
+      const _rnkList = _normRanks(rnkMain).length ? _normRanks(rnkMain) : _normRanks(rnkMirror);
+      if (_rnkList.length > 0) {
+        const _prevSig = JSON.stringify(_swgDynamicRanks || []);
+        const _nextSig = JSON.stringify(_rnkList);
+        _swgDynamicRanks = _rnkList;
+        try { localStorage.setItem("swg_cached_ranks_v1", _nextSig); } catch (e) {}
+        if (_prevSig !== _nextSig) {
+          const _myPtsNow = typeof loadTotalPoints === "function" ? loadTotalPoints() : 0;
+          const _myRkNow = typeof getRankInfo === "function" ? getRankInfo(_myPtsNow) : null;
+          const _elRank = document.getElementById("statRankLabel");
+          if (_elRank && _myRkNow) _elRank.textContent = `Tổng điểm tích lũy (∞) · ${_myRkNow.label}`;
+          if (typeof renderLeaderboard === "function") renderLeaderboard();
+          if (typeof renderAccountModalInfo === "function") renderAccountModalInfo();
+          const _spModal = document.getElementById("studentProfileModal");
+          if (_spModal && _spModal.classList.contains("open") && window._swgActiveProfileEntry) {
+            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1);
+          }
+        }
+      }
       if (Array.isArray(qst) && qst.length > 0) { _swgDynamicQuests = qst; if (typeof renderDailyQuests === "function") renderDailyQuests(); }
 
       // Render Hall of Fame (#9)
@@ -11447,7 +11481,17 @@ Yêu cầu:
         };
       });
 
-      return [...base, ...customRendered];
+      const knownIds = new Set([...base.map((b) => String(b.id || "")), ...customRendered.map((c) => String(c.id || ""))]);
+      const orphanAwarded = assignedIds
+        .filter((aid) => aid && !knownIds.has(aid))
+        .map((aid) => ({
+          id: aid,
+          icon: "🏅",
+          label: aid.startsWith("med_") ? "Huy chương Admin trao" : aid,
+          desc: "Huy chương do Admin trao tặng",
+          ok: true
+        }));
+      return [...base, ...customRendered, ...orphanAwarded];
     }
 
     renderAchievements = function() {
@@ -11464,6 +11508,8 @@ Yêu cầu:
     function openStudentProfileModal(entry, rankIndex) {
       const modal = document.getElementById("studentProfileModal");
       if (!modal || !entry) return;
+      window._swgActiveProfileEntry = entry;
+      window._swgActiveProfileIdx = rankIndex;
       const name = entry.name || "Học sinh";
       const pts = typeof getEntryPoints === "function" ? getEntryPoints(entry) : (Number(entry.points) || Number(entry.scoreTen) || 0);
       const rk = typeof getRankInfo === "function" ? getRankInfo(pts) : { label: "Tân Binh", cls: "tier-1" };
@@ -11649,13 +11695,21 @@ Yêu cầu:
         : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
       const t = Date.now();
       try {
-        const [medData, schData] = await Promise.all([
+        const [medDataMain, medDataMirror, schData] = await Promise.all([
           fetch(`${dbBase}/medals.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${dbBase}/settings/medals.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null),
           fetch(`${dbBase}/settings/seasonSchedule.json?_t=${t}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).catch(() => null)
         ]);
-        if (medData && typeof medData === "object") {
-          _swgCustomMedals = Object.entries(medData).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
+        const mergedMedObj = {};
+        if (medDataMirror && typeof medDataMirror === "object") Object.assign(mergedMedObj, medDataMirror);
+        if (medDataMain && typeof medDataMain === "object") Object.assign(mergedMedObj, medDataMain);
+        if (Object.keys(mergedMedObj).length > 0) {
+          _swgCustomMedals = Object.entries(mergedMedObj).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
           try { localStorage.setItem("swg_cached_medals_v1", JSON.stringify(_swgCustomMedals)); } catch (e) {}
+          const _spModalMed = document.getElementById("studentProfileModal");
+          if (_spModalMed && _spModalMed.classList.contains("open") && window._swgActiveProfileEntry) {
+            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1);
+          }
         }
         if (schData && typeof schData === "object") {
           _swgSeasonSchedule = schData;
@@ -14480,6 +14534,87 @@ Yêu cầu:
       backBtn?.addEventListener("click", () => showGroupList());
       closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
       modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    })();
+  </script>
+
+
+  <!-- Bedtime Reminder Modal (23:30) -->
+  <div class="modal-backdrop" id="swgBedtimeModal" role="dialog" aria-modal="true" aria-labelledby="swgBedtimeTitle" style="z-index: 9998;">
+    <div class="modal-card" style="max-width: 440px; text-align: center; padding: 26px 24px;">
+      <div style="font-size: 2.6rem; line-height: 1; margin-bottom: 10px;">🌙😴</div>
+      <h3 id="swgBedtimeTitle" style="margin: 0 0 12px; font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em;">Tới Giờ Ngủ Ròiiii</h3>
+      <div style="text-align: left; font-size: 0.9rem; line-height: 1.62; color: var(--ink-soft, #44403c); background: var(--paper-alt, #fffdf8); border: 1.5px solid var(--ink, #111); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;">
+        <div style="font-weight: 700; color: var(--ink, #111); margin-bottom: 6px;">Ngủ trước 11h30 tối giúp bạn:</div>
+        <ul style="margin: 0; padding-left: 18px;">
+          <li><strong>Nhớ bài lâu hơn:</strong> Não chuyển kiến thức vừa ôn vào trí nhớ dài hạn trong khi ngủ sâu.</li>
+          <li><strong>Tỉnh táo sáng mai:</strong> Phản xạ nhanh hơn, tập trung học tốt và đỡ buồn ngủ trên lớp.</li>
+          <li><strong>Hồi phục cơ thể &amp; da:</strong> Giảm căng thẳng, giữ tinh thần thoải mái và sức khỏe bền bỉ.</li>
+        </ul>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <button type="button" class="btn btn-primary" id="swgBedtimeSleepBtn" style="flex: 1; min-width: 140px; padding: 11px 16px; font-weight: 700;">Đi Ngủ 😴</button>
+        <button type="button" class="btn btn-secondary" id="swgBedtimeSnoozeBtn" style="flex: 1; min-width: 160px; padding: 11px 16px;">Một Xí Nữa Thôi 😓</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const modal = document.getElementById("swgBedtimeModal");
+      const sleepBtn = document.getElementById("swgBedtimeSleepBtn");
+      const snoozeBtn = document.getElementById("swgBedtimeSnoozeBtn");
+      if (!modal) return;
+
+      function getNightKey(d) {
+        // Group 23:30..04:59 under one consistent night key
+        const dt = new Date(d.getTime());
+        if (dt.getHours() < 5) dt.setDate(dt.getDate() - 1);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      }
+
+      function isBedtimeNow(d) {
+        const h = d.getHours();
+        const m = d.getMinutes();
+        return (h === 23 && m >= 30) || h < 5;
+      }
+
+      function checkBedtime() {
+        const now = new Date();
+        if (!isBedtimeNow(now)) return;
+        const key = "swg_bedtime_snooze_" + getNightKey(now);
+        let snoozed = false;
+        try { snoozed = sessionStorage.getItem(key) === "1"; } catch (e) {}
+        if (!snoozed && !modal.classList.contains("open")) {
+          modal.classList.add("open");
+        }
+      }
+
+      if (snoozeBtn) {
+        snoozeBtn.addEventListener("click", () => {
+          const key = "swg_bedtime_snooze_" + getNightKey(new Date());
+          try { sessionStorage.setItem(key, "1"); } catch (e) {}
+          modal.classList.remove("open");
+        });
+      }
+
+      if (sleepBtn) {
+        sleepBtn.addEventListener("click", () => {
+          try {
+            document.querySelectorAll("audio, video").forEach((el) => { try { el.pause(); } catch (e) {} });
+          } catch (e) {}
+          try { window.open("", "_self"); window.close(); } catch (e) {}
+          // Fallback for browsers that block window.close() on user-opened tabs
+          setTimeout(() => {
+            try {
+              window.location.replace("about:blank");
+            } catch (e) {
+              document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:sans-serif;text-align:center;padding:24px;background:#0f0f0f;color:#faf9f5;"><div><div style="font-size:3rem;">😴</div><h2>Chúc bạn ngủ ngon!</h2><p>Bạn có thể đóng tab này để nghỉ ngơi.</p></div></div>';
+            }
+          }, 120);
+        });
+      }
+
+      checkBedtime();
+      setInterval(checkBedtime, 15000);
     })();
   </script>
 

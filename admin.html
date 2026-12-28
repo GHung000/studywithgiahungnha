@@ -1544,10 +1544,18 @@
         globalChatMap = chat && typeof chat === "object" ? chat : {};
         customQuests = Array.isArray(qst) && qst.length ? qst : defaultQuests();
         customRanks = Array.isArray(rnk) && rnk.length ? rnk : defaultRanks();
-        const _med = await fbGet("medals").catch(() => null);
-        if (_med !== null && typeof _med === "object") {
-          medalsMap = _med;
-          try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (e) {}
+        const [_medMain, _medMirror] = await Promise.all([
+          fbGet("medals").catch(() => null),
+          fbGet("settings/medals").catch(() => null)
+        ]);
+        const _mergedMed = {};
+        if (_medMirror && typeof _medMirror === "object") Object.assign(_mergedMed, _medMirror);
+        if (_medMain && typeof _medMain === "object") Object.assign(_mergedMed, _medMain);
+        if (Object.keys(_mergedMed).length > 0 || _medMain === null || _medMirror === null) {
+          medalsMap = Object.keys(_mergedMed).length > 0 ? _mergedMed : (medalsMap || {});
+          if (Object.keys(_mergedMed).length > 0) {
+            try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (e) {}
+          }
         } else {
           try {
             const cachedMed = JSON.parse(localStorage.getItem("swg_admin_medals_v1") || "null");
@@ -2383,10 +2391,14 @@
     }
     document.getElementById("addRankRowBtn").addEventListener("click", () => { customRanks.push({ label: "✦ Danh hiệu mới", min: 1000, cls: "tier-5" }); renderDynamicRanks(); });
     document.getElementById("saveRanksBtn").addEventListener("click", async () => {
-      await fetch(`${FB_ROOT}/ranks.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customRanks) });
+      const _rnkBody = JSON.stringify(customRanks);
+      await Promise.all([
+        fetch(`${FB_ROOT}/ranks.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: _rnkBody }).catch(() => null),
+        fetch(`${FB_ROOT}/settings/ranks.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: _rnkBody }).catch(() => null)
+      ]);
       await addAuditLog("Lưu cấp bậc động", `${customRanks.length} cấp bậc`);
       syncAll();
-      showToast("Đã lưu danh sách cấp bậc!");
+      showToast("Đã lưu & đồng bộ danh sách cấp bậc!");
     });
 
     // Schedules & Chat moderation
@@ -2956,10 +2968,17 @@
       medalsMap[id] = payload;
       try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
       try {
-        const res = await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const [res, resMirror] = await Promise.all([
+          fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          }).catch(() => null),
+          fetch(`${FB_ROOT}/settings/medals/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+          }).catch(() => null)
+        ]);
+        if (!(res && res.ok) && !(resMirror && resMirror.ok)) {
+          throw new Error(`HTTP ${(res && res.status) || (resMirror && resMirror.status) || "Network"}`);
+        }
         toast("Đã lưu huy chương & đồng bộ vào mục Trao / Gỡ Huy chương!");
       } catch (err) {
         toast("Đã lưu tạm trên máy (lỗi gửi Firebase: " + (err.message || err) + ")");
@@ -3010,7 +3029,10 @@
         const id = db.dataset.delMedal;
         if (!confirm("Xóa huy chương này?")) return;
         try {
-          await fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+          await Promise.all([
+            fetch(`${FB_ROOT}/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" }).catch(() => null),
+            fetch(`${FB_ROOT}/settings/medals/${encodeURIComponent(id)}.json`, { method: "DELETE" }).catch(() => null)
+          ]);
         } catch (err) {}
         delete medalsMap[id];
         try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
