@@ -3940,6 +3940,7 @@
                 style="flex:1; min-width:220px;"
                 placeholder="Ví dụ: Đề ôn giữa kỳ Toán 12 - Chương 1"
               />
+              <button type="button" class="btn btn-secondary" id="newStudySetBtn" onclick="window._swgStartNewStudySet && window._swgStartNewStudySet()" style="padding: 10px 14px; font-size: 0.86rem;">+ Phần học mới</button>
               <button type="button" class="btn btn-primary" id="saveStudySetBtn" style="padding: 10px 18px; font-size: 0.88rem;">
                 Lưu phần học
               </button>
@@ -5956,7 +5957,9 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `de-thi-swg-${mcqsRaw.length}tn-${tfsRaw.length}ds.json`;
+      const _setTitle = (document.getElementById("studySetNameInput")?.value || (typeof activeStudySetName !== "undefined" ? activeStudySetName : "") || "").trim();
+      const _safeBase = _setTitle.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 80);
+      a.download = `${_safeBase || `de-thi-swg-${mcqsRaw.length}tn-${tfsRaw.length}ds`}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -7104,6 +7107,36 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       updateStatusBadge();
     }
 
+    function _genUniqueSetId() {
+      return `set_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function _autoUniqueDayName(sets, baseDateStr) {
+      const prefix = `Bộ đề ngày ${baseDateStr}`;
+      let n = 1;
+      const existingNames = new Set((sets || []).map((s) => String(s.name || "").trim().toLowerCase()));
+      while (existingNames.has(`${prefix} #${n}`.toLowerCase())) n++;
+      return `${prefix} #${n}`;
+    }
+
+    // Add a clean helper button: reset editor to create a brand-new set without touching saved sets
+    window._swgStartNewStudySet = function() {
+      activeStudySetId = null;
+      activeStudySetName = "";
+      customQuizData = null;
+      customTfGroups = null;
+      customTheoryData = [];
+      const ni = document.getElementById("studySetNameInput");
+      if (ni) ni.value = "";
+      const ed = document.getElementById("examEditor");
+      if (ed) ed.value = "";
+      const al = document.getElementById("answerLineInput");
+      if (al) al.value = "";
+      if (typeof renderEditableParsedQuestions === "function") renderEditableParsedQuestions();
+      if (typeof renderParsedTheoryEditor === "function") renderParsedTheoryEditor();
+      if (typeof showToast === "function") showToast("✦ Sẵn sàng tạo phần học mới (không ghi đè phần cũ)!");
+    };
+
     document.getElementById("saveStudySetBtn").addEventListener("click", () => {
       const nameInput = document.getElementById("studySetNameInput");
       const rawText = document.getElementById("examEditor").value.trim();
@@ -7119,7 +7152,10 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         }
       }
 
-      const finalName = nameInput.value.trim() || `Bộ đề ngày ${new Date().toLocaleDateString("vi-VN")}`;
+      const sets = loadSavedSets();
+      const typedName = nameInput.value.trim();
+      const todayStr = new Date().toLocaleDateString("vi-VN");
+      const finalName = typedName || _autoUniqueDayName(sets, todayStr);
       nameInput.value = finalName;
       activeStudySetName = finalName;
 
@@ -7128,8 +7164,13 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         renderParsedTheoryEditor();
       }
 
-      const sets = loadSavedSets();
-      const setId = activeStudySetId || `set_${Date.now()}`;
+      // ONLY overwrite if user is editing the EXACT same set ID AND same name;
+      // otherwise ALWAYS create a brand-new unique set ID (unlimited sets per day, zero overwrite!).
+      const existingById = activeStudySetId ? sets.findIndex((s) => s.id === activeStudySetId) : -1;
+      const isSameSetEdit = existingById >= 0
+        && String(sets[existingById].name || "").trim().toLowerCase() === finalName.toLowerCase();
+
+      const setId = isSameSetEdit ? activeStudySetId : _genUniqueSetId();
       const record = {
         id: setId,
         name: finalName,
@@ -7137,18 +7178,24 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         answerLine: document.getElementById("answerLineInput").value.trim(),
         mcqs: customQuizData || [],
         tfs: customTfGroups || [],
+        tfGroups: customTfGroups || [],
         theory: customTheoryData || [],
+        createdAt: isSameSetEdit ? (sets[existingById].createdAt || new Date().toISOString()) : new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
 
-      const existingIdx = sets.findIndex((s) => s.id === setId);
-      if (existingIdx >= 0) sets[existingIdx] = record;
-      else sets.unshift(record);
+      if (isSameSetEdit) {
+        sets[existingById] = record;
+      } else {
+        sets.unshift(record);
+      }
 
       activeStudySetId = setId;
       persistSavedSets(sets);
       renderSavedSets();
-      showToast(`Đã lưu phần học "${finalName}" vào thiết bị!`);
+      showToast(isSameSetEdit
+        ? `✓ Đã cập nhật phần học "${finalName}"!`
+        : `✓ Đã tạo mới phần học "${finalName}" (tổng ${sets.length} phần đã lưu)!`);
     });
 
     // Enhance parseExamAndPush to also extract theory notes from the uploaded file
@@ -7892,15 +7939,42 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         showToast("Chưa có bộ đề đã lưu nào để xuất file .json.");
         return;
       }
-      const exportSets = (sets || []).map((s) => {
+      const usedIds = new Set();
+      const exportSets = (sets || []).map((s, i) => {
         const tfSrc = Array.isArray(s.tfs) ? s.tfs : (Array.isArray(s.tfGroups) ? s.tfGroups : (Array.isArray(s.trueFalse) ? s.trueFalse : []));
-        return Object.assign({}, s, { tfs: tfSrc, tfGroups: tfSrc });
+        let safeId = String(s.id || "").trim();
+        if (!safeId || usedIds.has(safeId)) {
+          safeId = `set_${Date.now()}_${i + 1}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+        usedIds.add(safeId);
+        return Object.assign({}, s, {
+          id: safeId,
+          setIndex: i + 1,
+          tfs: tfSrc,
+          tfGroups: tfSrc
+        });
       });
-      const blob = new Blob([JSON.stringify({ app: "STUDY WITH GIAHUNG", version: 1, sets: exportSets }, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify({
+        app: "STUDY WITH GIAHUNG",
+        version: 2,
+        totalSets: exportSets.length,
+        exportedAt: new Date().toISOString(),
+        sets: exportSets
+      }, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `study-with-giahung-bode-${new Date().toISOString().slice(0, 10)}.json`;
+      const _safeSetName = (s) => String((s && s.name) || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 60);
+      const _activeName = (document.getElementById("studySetNameInput")?.value || (typeof activeStudySetName !== "undefined" ? activeStudySetName : "") || "").replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, " ").trim().slice(0, 60);
+      let _fn = "";
+      if (exportSets.length === 1) {
+        _fn = _safeSetName(exportSets[0]);
+      } else if (_activeName) {
+        _fn = `${_activeName} (+${exportSets.length - 1} phần)`;
+      } else {
+        _fn = _safeSetName(exportSets[0]) ? `${_safeSetName(exportSets[0])} (+${exportSets.length - 1} phần)` : "";
+      }
+      a.download = `${_fn || `study-with-giahung-bode-${new Date().toISOString().slice(0, 10)}`}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -7918,7 +7992,22 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.sets) ? parsed.sets : []);
         if (incoming.length === 0) throw new Error("File JSON không chứa bộ đề hợp lệ.");
         const current = loadSavedSets();
-        const merged = [...incoming, ...current.filter((c) => !incoming.some((n) => n.id === c.id))];
+        const seenIds = new Set(current.map((c) => String(c.id || "")));
+        const normalizedIncoming = incoming.map((n, i) => {
+          const obj = Object.assign({}, n);
+          const tfSrc = Array.isArray(obj.tfs) ? obj.tfs : (Array.isArray(obj.tfGroups) ? obj.tfGroups : (Array.isArray(obj.trueFalse) ? obj.trueFalse : []));
+          obj.tfs = tfSrc;
+          obj.tfGroups = tfSrc;
+          // If ID collides with an existing saved set whose NAME differs, assign a fresh ID so both sets stay separate!
+          const curMatch = current.find((c) => String(c.id) === String(obj.id));
+          const sameName = curMatch && String(curMatch.name || "").trim().toLowerCase() === String(obj.name || "").trim().toLowerCase();
+          if (!obj.id || (seenIds.has(String(obj.id)) && !sameName)) {
+            obj.id = `set_${Date.now()}_${i + 1}_${Math.random().toString(36).slice(2, 6)}`;
+          }
+          seenIds.add(String(obj.id));
+          return obj;
+        });
+        const merged = [...normalizedIncoming, ...current.filter((c) => !normalizedIncoming.some((n) => String(n.id) === String(c.id)))];
         persistSavedSets(merged);
         renderSavedSets();
         showToast(`Đã nhập thành công ${incoming.length} bộ đề!`);
