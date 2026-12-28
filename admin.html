@@ -1846,27 +1846,75 @@
     document.getElementById("uploadSetInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      const fallbackBaseName = file.name.replace(/\.json$/i, "").trim() || "Bộ đề";
       try {
         const parsed = JSON.parse(await file.text());
         const arr = (parsed && Array.isArray(parsed.sets)) ? parsed.sets : (Array.isArray(parsed) ? parsed : [parsed]);
         let uploaded = 0;
-        for (const s of arr) {
-          if (!s || typeof s !== "object") continue;
+        const usedIdsThisBatch = new Set(Object.keys(sharedSets || {}));
+
+        for (const rawSet of arr) {
+          if (!rawSet || typeof rawSet !== "object") continue;
+          const s = Object.assign({}, rawSet);
+
+          // Support SWG_EXAM_V1 format (options: {A,B,C,D} / items: {a,b,c,d})
+          if (Array.isArray(s.mcqs)) {
+            s.mcqs = s.mcqs.map((q, qi) => {
+              if (!q || typeof q !== "object") return q;
+              const opts = Array.isArray(q.options)
+                ? q.options
+                : (q.options && typeof q.options === "object"
+                  ? ["A", "B", "C", "D"].map((k) => q.options[k] || "").filter((v, idx) => idx < 4)
+                  : []);
+              return Object.assign({}, q, {
+                num: String(qi + 1),
+                options: opts,
+                answer: typeof q.answer === "number" ? q.answer : -1
+              });
+            });
+          }
+
           const rawTf = Array.isArray(s.tfs) ? s.tfs : (Array.isArray(s.tfGroups) ? s.tfGroups : (Array.isArray(s.trueFalse) ? s.trueFalse : (Array.isArray(s.tfData) ? s.tfData : [])));
-          if (!Array.isArray(s.tfs) && rawTf.length) s.tfs = rawTf;
-          const hasData = (Array.isArray(s.mcqs) && s.mcqs.length) || rawTf.length || (Array.isArray(s.flashcards) && s.flashcards.length) || (Array.isArray(s.theory) && s.theory.length);
+          const normTf = rawTf.map((g, gi) => {
+            if (!g || typeof g !== "object") return g;
+            const items = Array.isArray(g.items)
+              ? g.items
+              : (g.items && typeof g.items === "object"
+                ? ["a", "b", "c", "d"].filter((k) => g.items[k] !== undefined).map((k) => ({ id: k, statement: String(g.items[k] || ""), answer: null }))
+                : []);
+            return Object.assign({}, g, { num: String(gi + 1), items });
+          });
+          s.tfs = normTf;
+          s.tfGroups = normTf;
+
+          const hasData = (Array.isArray(s.mcqs) && s.mcqs.length) || normTf.length || (Array.isArray(s.flashcards) && s.flashcards.length) || (Array.isArray(s.theory) && s.theory.length);
           if (!hasData && !s.rawText) continue;
-          const id = s.id || ("set_" + Date.now().toString(36) + "_" + uploaded);
+
+          // Default set name from JSON filename when missing
+          const finalName = String(s.name || "").trim() || (arr.length === 1 ? fallbackBaseName : `${fallbackBaseName} #${uploaded + 1}`);
+          s.name = finalName;
+
+          // Prevent silent overwrite when uploading sets with colliding IDs or different names!
+          let id = String(s.id || "").trim();
+          const existing = id ? sharedSets[id] : null;
+          const sameName = existing && String(existing.name || "").trim().toLowerCase() === finalName.toLowerCase();
+          if (!id || (usedIdsThisBatch.has(id) && !sameName)) {
+            id = "set_" + Date.now().toString(36) + "_" + (uploaded + 1) + "_" + Math.random().toString(36).slice(2, 6);
+          }
+          usedIdsThisBatch.add(id);
+
           await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(id)}.json`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ id }, s))
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.assign({}, s, { id, updatedAt: new Date().toISOString() }))
           });
           uploaded++;
         }
         if (!uploaded) { showToast("Không tìm thấy bộ đề hợp lệ trong file JSON."); e.target.value = ""; return; }
         await addAuditLog("Tải lên bộ đề", `${uploaded} bộ đề từ ${file.name}`);
         syncAll();
-        showToast(`Đã tải lên ${uploaded} bộ đề online!`);
-      } catch (err) { showToast("File JSON không hợp lệ!"); }
+        showToast(`✓ Đã tải lên ${uploaded} bộ đề online riêng biệt!`);
+      } catch (err) { showToast("File JSON không hợp lệ: " + (err.message || err)); }
       e.target.value = "";
     });
 
@@ -1992,7 +2040,7 @@
       }
 
       try {
-        const sRes = await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}.json?_t=${Date.now()}`, { cache: "no-store" });
+        const sRes = await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(r.setId)}.json?_t=${Date.now()}`, { cache: "no-store" });
         if (!sRes.ok) throw new Error(`Không tải được bộ đề (${sRes.status})`);
         const setData = await sRes.json();
         if (!setData || typeof setData !== "object") throw new Error("Bộ đề không tồn tại trên Firebase.");
@@ -2001,7 +2049,7 @@
         let updated = false;
         if (r.qKind === "mcq" && Array.isArray(setData.mcqs) && setData.mcqs[qIdx] && typeof r.suggestedAnswer === "number" && r.suggestedAnswer >= 0 && r.suggestedAnswer < 4) {
           setData.mcqs[qIdx].answer = r.suggestedAnswer;
-          await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}/mcqs/${qIdx}/answer.json`, {
+          await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(r.setId)}/mcqs/${qIdx}/answer.json`, {
             method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r.suggestedAnswer)
           });
           updated = true;
@@ -2012,7 +2060,7 @@
               if (typeof r.suggestedAnswer[it.id] === "boolean") it.answer = r.suggestedAnswer[it.id];
             });
             const pathKey = Array.isArray(setData.tfGroups) ? "tfGroups" : "tfs";
-            await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}/${pathKey}/${qIdx}/items.json`, {
+            await fetch(`${FB_ROOT}/shared_sets/${encodeURIComponent(r.setId)}/${pathKey}/${qIdx}/items.json`, {
               method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tfs[qIdx].items)
             });
             updated = true;
