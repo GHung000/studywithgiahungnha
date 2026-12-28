@@ -1023,7 +1023,15 @@
 
     <!-- TAB 12: SETTINGS & CHANGE ADMIN PASSWORD (#17) -->
     <section class="panel" id="tab-settings">
-      <div class="panel-head"><h2>Cài đặt hệ thống &amp; Đổi mật khẩu Admin (#17)</h2></div>
+      <div class="panel-head"><h2>Cài đặt hệ thống &amp; Đổi mật khẩu Admin (#17)</h2>
+      <div style="margin:12px 0; padding:12px 14px; border:1.5px solid var(--border); border-radius:12px; background:var(--paper-soft, #fafaf9);">
+        <label for="adminNotifyEmailInput" style="display:block; font-weight:800; font-size:0.84rem; margin-bottom:6px;">✉ Email Admin nhận góp ý sửa câu hỏi</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="email" class="input" id="adminNotifyEmailInput" placeholder="VD: admin@gmail.com" style="flex:1; min-width:200px;" />
+          <button type="button" class="btn btn-primary btn-sm" id="saveAdminEmailBtn">Lưu Email</button>
+        </div>
+        <div style="font-size:0.75rem; color:var(--ink-muted); margin-top:4px;">Học sinh bấm "Gửi kèm Email" sẽ tự mở email gửi thẳng địa chỉ này kèm link <strong>Duyệt &amp; Tự sửa</strong> 1 chạm.</div>
+      </div></div>
       <div class="switch-row">
         <div><strong>Khóa bảng xếp hạng</strong><div style="font-size:0.78rem; color:var(--ink-muted);">Học sinh không ghi đè điểm online khi bật.</div></div>
         <input type="checkbox" id="setLbLocked" />
@@ -1965,20 +1973,105 @@
       showToast("Đã gửi thông báo riêng!");
     });
 
+    async function approveQuestionReport(repKey) {
+      let r = reportsMap[repKey];
+      if (!r) {
+        try {
+          const fres = await fetch(`${FB_ROOT}/reports/${encodeURIComponent(repKey)}.json?_t=${Date.now()}`, { cache: "no-store" });
+          if (fres.ok) r = await fres.json();
+        } catch (e) {}
+      }
+      if (!r) { showToast("Không tìm thấy báo cáo này!"); return false; }
+      if (r.approved) { showToast("Báo cáo này đã được duyệt & sửa trước đó."); return true; }
+
+      if (!r.setId) {
+        showToast("Báo cáo này thuộc đề cá nhân của học sinh — chỉ đánh dấu đã xem.");
+        await fetch(`${FB_ROOT}/reports/${encodeURIComponent(repKey)}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resolved: true }) });
+        syncAll();
+        return false;
+      }
+
+      try {
+        const sRes = await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (!sRes.ok) throw new Error(`Không tải được bộ đề (${sRes.status})`);
+        const setData = await sRes.json();
+        if (!setData || typeof setData !== "object") throw new Error("Bộ đề không tồn tại trên Firebase.");
+
+        const qIdx = Number(r.qIdx);
+        let updated = false;
+        if (r.qKind === "mcq" && Array.isArray(setData.mcqs) && setData.mcqs[qIdx] && typeof r.suggestedAnswer === "number" && r.suggestedAnswer >= 0 && r.suggestedAnswer < 4) {
+          setData.mcqs[qIdx].answer = r.suggestedAnswer;
+          await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}/mcqs/${qIdx}/answer.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(r.suggestedAnswer)
+          });
+          updated = true;
+        } else if (r.qKind === "tf" && r.suggestedAnswer && typeof r.suggestedAnswer === "object") {
+          const tfs = Array.isArray(setData.tfGroups) ? setData.tfGroups : (Array.isArray(setData.tfs) ? setData.tfs : null);
+          if (tfs && tfs[qIdx] && Array.isArray(tfs[qIdx].items)) {
+            tfs[qIdx].items.forEach((it) => {
+              if (typeof r.suggestedAnswer[it.id] === "boolean") it.answer = r.suggestedAnswer[it.id];
+            });
+            const pathKey = Array.isArray(setData.tfGroups) ? "tfGroups" : "tfs";
+            await fetch(`${FB_ROOT}/sharedSets/${encodeURIComponent(r.setId)}/${pathKey}/${qIdx}/items.json`, {
+              method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tfs[qIdx].items)
+            });
+            updated = true;
+          }
+        }
+
+        if (!updated) throw new Error("Không tìm thấy đúng vị trí câu hỏi hoặc thiếu đáp án đề xuất.");
+
+        // Mark report approved & resolved
+        await fetch(`${FB_ROOT}/reports/${encodeURIComponent(repKey)}.json`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resolved: true, approved: true, approvedAt: Date.now() })
+        });
+
+        // Notify student's inbox if uid exists
+        if (r.uid && r.uid !== "guest") {
+          const msgId = `msg_${Date.now()}`;
+          await fetch(`${FB_ROOT}/inbox/${encodeURIComponent(r.uid)}/${msgId}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: "Góp ý câu hỏi đã được duyệt ✓",
+              body: `Cảm ơn bạn đã góp ý ${r.setName || ""} · ${r.questionLabel || ""}. Admin đã tự động sửa đáp án: ${r.currentAnswer || "?"} → ${r.suggestedLabel || "mới"}.`,
+              ts: Date.now(),
+              read: false
+            })
+          }).catch(() => {});
+        }
+
+        showToast(`✓ Đã duyệt & tự động sửa ${r.setName || ""} · ${r.questionLabel || ""}: ${r.currentAnswer || "?"} → ${r.suggestedLabel || ""}!`);
+        if (typeof syncAll === "function") syncAll();
+        return true;
+      } catch (err) {
+        showToast("Lỗi tự động sửa: " + (err.message || err));
+        return false;
+      }
+    }
+
     function renderReports() {
       const body = document.getElementById("reportsBody");
       const entries = Object.entries(reportsMap).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
       if (!entries.length) { body.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--ink-muted); padding:18px;">Chưa có báo lỗi câu hỏi nào.</td></tr>`; return; }
-      body.innerHTML = entries.map(([k, r]) => `<tr>
-        <td><strong>${escapeHtml(r.name || "HS")}</strong></td>
-        <td class="font-mono" style="font-size:0.76rem;">${escapeHtml(r.setName || r.setTitle || r.type || "")} ${r.questionLabel ? "· " + escapeHtml(r.questionLabel) : ""}</td>
-        <td>${escapeHtml(r.message || "")}</td>
-        <td>${r.resolved ? `<span class="rank-pill tier-3">Đã xử lý</span>` : `<span class="rank-pill tier-4">Chờ xử lý</span>`}</td>
-        <td><div class="row-actions">
-          ${!r.resolved ? `<button type="button" class="btn btn-sm btn-ok" data-res-rep="${escapeHtml(k)}">Xong</button>` : ""}
-          <button type="button" class="btn btn-sm btn-danger" data-del-rep="${escapeHtml(k)}">Xóa</button>
-        </div></td>
-      </tr>`).join("");
+      body.innerHTML = entries.map(([k, r]) => {
+        const canApprove = !r.approved && !!r.setId && (r.suggestedAnswer !== null && r.suggestedAnswer !== undefined);
+        const diffBadge = (r.currentAnswer || r.suggestedLabel)
+          ? `<div style="font-size:0.74rem; color:#92400e; font-weight:700; margin-top:2px;">${escapeHtml(r.currentAnswer || "?")} → <strong>${escapeHtml(r.suggestedLabel || "?")}</strong></div>`
+          : "";
+        return `<tr>
+          <td><strong>${escapeHtml(r.name || "HS")}</strong></td>
+          <td class="font-mono" style="font-size:0.76rem;">${escapeHtml(r.setName || r.setTitle || r.type || "")} ${r.questionLabel ? "· " + escapeHtml(r.questionLabel) : ""}${diffBadge}</td>
+          <td>${escapeHtml(r.message || "")}</td>
+          <td>${r.approved ? `<span class="rank-pill tier-3">✓ Đã duyệt &amp; sửa</span>` : (r.resolved ? `<span class="rank-pill tier-3">Đã xử lý</span>` : `<span class="rank-pill tier-4">Chờ duyệt</span>`)}</td>
+          <td><div class="row-actions">
+            ${canApprove ? `<button type="button" class="btn btn-sm btn-ok" data-approve-rep="${escapeHtml(k)}">✓ Duyệt &amp; Sửa</button>` : ""}
+            ${!r.resolved && !canApprove ? `<button type="button" class="btn btn-sm btn-ok" data-res-rep="${escapeHtml(k)}">Xong</button>` : ""}
+            <button type="button" class="btn btn-sm btn-danger" data-del-rep="${escapeHtml(k)}">Xóa</button>
+          </div></td>
+        </tr>`;
+      }).join("");
+      body.querySelectorAll("[data-approve-rep]").forEach((btn) => btn.addEventListener("click", () => approveQuestionReport(btn.dataset.approveRep)));
       body.querySelectorAll("[data-res-rep]").forEach((btn) => btn.addEventListener("click", async () => {
         await fetch(`${FB_ROOT}/reports/${encodeURIComponent(btn.dataset.resRep)}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resolved: true }) });
         syncAll();
@@ -1988,6 +2081,42 @@
         syncAll();
       }));
     }
+
+    // Load & save Admin Email + Handle ?approveReport=<id> link from Email!
+    (function initReportEmailAndDeepLink() {
+      const inp = document.getElementById("adminNotifyEmailInput");
+      const btn = document.getElementById("saveAdminEmailBtn");
+      if (inp) {
+        fetch(`${FB_ROOT}/settings/adminEmail.json?_t=${Date.now()}`, { cache: "no-store" })
+          .then((r) => r.ok ? r.json() : "")
+          .then((v) => { if (typeof v === "string") inp.value = v; })
+          .catch(() => {});
+      }
+      if (btn && inp) {
+        btn.addEventListener("click", async () => {
+          const email = inp.value.trim();
+          await fetch(`${FB_ROOT}/settings/adminEmail.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(email)
+          });
+          showToast("✓ Đã lưu Email Admin nhận góp ý!");
+        });
+      }
+      const params = new URLSearchParams(window.location.search);
+      const pendingApprove = params.get("approveReport");
+      if (pendingApprove) {
+        const tryAuto = setInterval(() => {
+          const locked = document.getElementById("loginOverlay") && document.getElementById("loginOverlay").style.display !== "none";
+          if (!locked) {
+            clearInterval(tryAuto);
+            approveQuestionReport(pendingApprove).then(() => {
+              const cleanUrl = window.location.pathname;
+              window.history.replaceState({}, document.title, cleanUrl);
+            });
+          }
+        }, 700);
+        setTimeout(() => clearInterval(tryAuto), 30000);
+      }
+    })();
 
     // #12, #13 Dynamic Quests & Ranks
     function renderDynamicQuests() {

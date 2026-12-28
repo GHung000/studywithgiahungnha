@@ -4735,7 +4735,10 @@
         </div>
         <div class="question-meta">
           <span id="focusQuizSubject">TRẮC NGHIỆM</span>
-          <span id="focusQuizCounter">Câu 1 / 1</span>
+          <span style="display:flex; align-items:center; gap:8px;">
+            <span id="focusQuizCounter">Câu 1 / 1</span>
+            <button type="button" class="mini-btn swg-inline-rep-btn" data-open-qreport="mcq" title="Báo lỗi & gợi ý đáp án đúng cho câu này" style="font-size:0.7rem; padding:2px 8px; border-color:#d97706; color:#92400e; background:#fffbeb;">⚑ Góp ý</button>
+          </span>
         </div>
         <div id="swgRetryCaption" class="swg-retry-caption" style="display:none;">Làm lại câu sai</div>
         <h3 class="question-text" id="focusQuizQuestion">...</h3>
@@ -4765,7 +4768,10 @@
       <div class="glass-card focus-card" id="focusViewTf" style="display:none;">
         <div class="question-meta">
           <span id="focusTfSubject">ĐÚNG / SAI</span>
-          <span id="focusTfCounter">Câu 1 / 1</span>
+          <span style="display:flex; align-items:center; gap:8px;">
+            <span id="focusTfCounter">Câu 1 / 1</span>
+            <button type="button" class="mini-btn swg-inline-rep-btn" data-open-qreport="tf" title="Báo lỗi & gợi ý đáp án đúng cho câu này" style="font-size:0.7rem; padding:2px 8px; border-color:#d97706; color:#92400e; background:#fffbeb;">⚑ Góp ý</button>
+          </span>
         </div>
         <h3 class="question-text" id="focusTfStem">...</h3>
         <div class="tf-list" id="focusTfList"></div>
@@ -12829,6 +12835,253 @@ Yêu cầu:
     document.getElementById("swgWishInput")?.addEventListener("keydown", (e) => {
       if (e.key === "Enter") _submitWish();
     });
+  })();
+  </script>
+
+
+  <!-- Quick In-Study Question Report & Suggest Answer Modal -->
+  <div id="swgQuickReportModal" style="display:none; position:fixed; inset:0; z-index:10040; background:rgba(28,25,23,0.58); align-items:center; justify-content:center; padding:16px; backdrop-filter:blur(3px);">
+    <div style="background:#fffdf7; border:2.5px solid #1c1917; border-radius:18px; box-shadow:6px 6px 0 #1c1917; max-width:440px; width:100%; padding:18px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <h3 style="margin:0; font-size:1.05rem;">⚑ Góp ý &amp; Đề xuất đáp án đúng</h3>
+        <button type="button" id="swgRepCloseBtn" aria-label="Đóng" style="border:1.5px solid #1c1917; background:#fff; border-radius:8px; width:30px; height:30px; font-weight:800; cursor:pointer;">×</button>
+      </div>
+      <div id="swgRepContext" style="background:#faf5e8; border:1px solid #e7dcc4; border-radius:10px; padding:8px 10px; font-size:0.8rem; color:#44403c; margin-bottom:10px; line-height:1.4;"></div>
+
+      <div id="swgRepMcqBox" style="margin-bottom:10px;">
+        <div style="font-size:0.78rem; font-weight:800; margin-bottom:6px; color:#1c1917;">Chọn đáp án đúng bạn đề xuất:</div>
+        <div style="display:flex; gap:8px;" id="swgRepMcqChoices">
+          <button type="button" class="swg-rep-opt" data-ans="0" style="flex:1; padding:8px; border:2px solid #d6d3d1; background:#fff; border-radius:10px; font-weight:800; cursor:pointer;">A</button>
+          <button type="button" class="swg-rep-opt" data-ans="1" style="flex:1; padding:8px; border:2px solid #d6d3d1; background:#fff; border-radius:10px; font-weight:800; cursor:pointer;">B</button>
+          <button type="button" class="swg-rep-opt" data-ans="2" style="flex:1; padding:8px; border:2px solid #d6d3d1; background:#fff; border-radius:10px; font-weight:800; cursor:pointer;">C</button>
+          <button type="button" class="swg-rep-opt" data-ans="3" style="flex:1; padding:8px; border:2px solid #d6d3d1; background:#fff; border-radius:10px; font-weight:800; cursor:pointer;">D</button>
+        </div>
+      </div>
+
+      <div id="swgRepTfBox" style="display:none; margin-bottom:10px;">
+        <div style="font-size:0.78rem; font-weight:800; margin-bottom:6px; color:#1c1917;">Chọn Đúng / Sai bạn đề xuất:</div>
+        <div id="swgRepTfRows" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <label for="swgRepNote" style="display:block; font-size:0.76rem; font-weight:700; color:#57534e; margin-bottom:4px;">Lý do / Ghi chú (không bắt buộc):</label>
+      <textarea id="swgRepNote" rows="2" placeholder="VD: Em đối chiếu SGK trang 45 thấy đáp án đúng là C..." style="width:100%; box-sizing:border-box; border:1.5px solid #d6d3d1; border-radius:10px; padding:8px 10px; font-size:0.82rem; font-family:inherit; margin-bottom:10px;"></textarea>
+
+      <div id="swgRepStatus" style="display:none; font-size:0.78rem; padding:7px 10px; border-radius:8px; background:#ecfdf5; border:1px solid #86efac; color:#166534; margin-bottom:10px; line-height:1.4;"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" id="swgRepSendBtn" class="btn btn-primary" style="flex:1; justify-content:center; padding:9px 12px; font-size:0.86rem;">Gửi góp ý (Admin duyệt)</button>
+        <button type="button" id="swgRepEmailBtn" class="btn btn-secondary" style="flex:1; justify-content:center; padding:9px 12px; font-size:0.84rem;">✉ Gửi kèm Email</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="swgV19ReportScript">
+  (() => {
+    let _repCtx = null;
+    let _repMcqAns = -1;
+    let _repTfAns = {};
+    let _cachedAdminEmail = "";
+
+    async function _getAdminEmail() {
+      if (_cachedAdminEmail) return _cachedAdminEmail;
+      try {
+        if (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) {
+          const r = await fetch(`${FB_ROOT_URL}/settings/adminEmail.json?_t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok) {
+            const val = await r.json();
+            if (typeof val === "string" && val.includes("@")) {
+              _cachedAdminEmail = val.trim();
+              return _cachedAdminEmail;
+            }
+          }
+        }
+      } catch (e) {}
+      return "";
+    }
+
+    function _renderMcqPills() {
+      document.querySelectorAll("#swgRepMcqChoices .swg-rep-opt").forEach((btn) => {
+        const active = Number(btn.dataset.ans) === _repMcqAns;
+        btn.style.background = active ? "#1c1917" : "#fff";
+        btn.style.color = active ? "#fffdf7" : "#1c1917";
+        btn.style.borderColor = active ? "#1c1917" : "#d6d3d1";
+      });
+    }
+
+    function _openQuickReport(kind) {
+      const modal = document.getElementById("swgQuickReportModal");
+      const ctxEl = document.getElementById("swgRepContext");
+      const mcqBox = document.getElementById("swgRepMcqBox");
+      const tfBox = document.getElementById("swgRepTfBox");
+      const tfRows = document.getElementById("swgRepTfRows");
+      const stEl = document.getElementById("swgRepStatus");
+      const noteEl = document.getElementById("swgRepNote");
+      if (!modal || !ctxEl) return;
+
+      if (stEl) { stEl.style.display = "none"; stEl.textContent = ""; }
+      if (noteEl) noteEl.value = "";
+      _repMcqAns = -1;
+      _repTfAns = {};
+
+      const setName = (typeof activeStudySetName !== "undefined" && activeStudySetName) ? activeStudySetName : "Bộ đề";
+      const setId = (typeof isCurrentSetFromAdmin !== "undefined" && isCurrentSetFromAdmin && typeof _swgActiveAdminSetId !== "undefined" && _swgActiveAdminSetId) ? String(_swgActiveAdminSetId) : "";
+      const keys = ["A", "B", "C", "D"];
+
+      if (kind === "tf" && Array.isArray(focusTfPool) && focusTfPool[focusTfIdx]) {
+        const g = focusTfPool[focusTfIdx];
+        const origIdx = typeof g._origIdx === "number" ? g._origIdx : focusTfIdx;
+        const curText = (g.items || []).map((it) => `${it.id})${it.answer === true ? "Đ" : (it.answer === false ? "S" : "?")}`).join("/");
+        _repCtx = {
+          kind: "tf", setId, setName, origIdx,
+          questionLabel: `Đ/S Câu ${origIdx + 1}`,
+          questionSnippet: String(g.stem || "").slice(0, 140),
+          currentAnswer: curText
+        };
+        ctxEl.innerHTML = `<strong>${escapeHtml(setName)}</strong> · ${escapeHtml(_repCtx.questionLabel)}<br/><span>${escapeHtml(_repCtx.questionSnippet)}</span><br/><span style="color:#78716c;">Hiện tại: <strong>${escapeHtml(curText)}</strong></span>`;
+        mcqBox.style.display = "none";
+        tfBox.style.display = "block";
+        tfRows.innerHTML = "";
+        (g.items || []).forEach((it) => {
+          _repTfAns[it.id] = typeof it.answer === "boolean" ? it.answer : null;
+          const row = document.createElement("div");
+          row.style.cssText = "display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.8rem;";
+          row.innerHTML = `<span style="font-weight:700;">${escapeHtml(it.id)}) ${escapeHtml(String(it.statement || "").slice(0, 60))}</span>`;
+          const sel = document.createElement("select");
+          sel.style.cssText = "border:1.5px solid #d6d3d1; border-radius:8px; padding:4px 8px; font-weight:700;";
+          sel.innerHTML = `<option value="">--</option><option value="true" ${it.answer === true ? "selected" : ""}>Đúng</option><option value="false" ${it.answer === false ? "selected" : ""}>Sai</option>`;
+          sel.addEventListener("change", () => { _repTfAns[it.id] = sel.value === "" ? null : sel.value === "true"; });
+          row.appendChild(sel);
+          tfRows.appendChild(row);
+        });
+      } else if (Array.isArray(focusMcqPool) && focusMcqPool[focusMcqIdx]) {
+        const q = focusMcqPool[focusMcqIdx];
+        const origIdx = typeof q._origIdx === "number" ? q._origIdx : focusMcqIdx;
+        const curAns = (q.answer >= 0 && q.answer < 4) ? keys[q.answer] : "Chưa gán";
+        _repCtx = {
+          kind: "mcq", setId, setName, origIdx,
+          questionLabel: `Câu ${origIdx + 1}`,
+          questionSnippet: String(q.question || "").slice(0, 140),
+          currentAnswer: curAns
+        };
+        ctxEl.innerHTML = `<strong>${escapeHtml(setName)}</strong> · ${escapeHtml(_repCtx.questionLabel)}<br/><span>${escapeHtml(_repCtx.questionSnippet)}</span><br/><span style="color:#78716c;">Đáp án hiện tại: <strong>${escapeHtml(curAns)}</strong></span>`;
+        mcqBox.style.display = "block";
+        tfBox.style.display = "none";
+        _renderMcqPills();
+      } else {
+        if (typeof showToast === "function") showToast("Không tìm thấy câu hỏi hiện tại.");
+        return;
+      }
+      modal.style.display = "flex";
+    }
+
+    async function _saveReportToFirebase(alsoOpenEmail) {
+      if (!_repCtx) return;
+      const note = (document.getElementById("swgRepNote")?.value || "").trim();
+      const stEl = document.getElementById("swgRepStatus");
+      const keys = ["A", "B", "C", "D"];
+
+      let suggestedAnswer = null;
+      let suggestedLabel = "";
+      if (_repCtx.kind === "mcq") {
+        if (_repMcqAns < 0 && !note) {
+          if (typeof showToast === "function") showToast("Hãy chọn đáp án A/B/C/D đề xuất hoặc ghi chú lỗi nhé!");
+          return;
+        }
+        suggestedAnswer = _repMcqAns >= 0 ? _repMcqAns : null;
+        suggestedLabel = _repMcqAns >= 0 ? keys[_repMcqAns] : "";
+      } else {
+        suggestedAnswer = _repTfAns;
+        suggestedLabel = Object.entries(_repTfAns).map(([k, v]) => `${k})${v === true ? "Đ" : (v === false ? "S" : "?")}`).join("/");
+      }
+
+      const uid = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "guest";
+      const sName = (typeof getAuthUserName === "function" ? getAuthUserName() : "") || "Học sinh";
+      const repId = `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const payload = {
+        id: repId,
+        type: "question_error",
+        name: sName,
+        uid,
+        setId: _repCtx.setId,
+        setName: _repCtx.setName,
+        qKind: _repCtx.kind,
+        qIdx: _repCtx.origIdx,
+        questionLabel: _repCtx.questionLabel,
+        questionSnippet: _repCtx.questionSnippet,
+        currentAnswer: _repCtx.currentAnswer,
+        suggestedAnswer,
+        suggestedLabel,
+        message: note || (suggestedLabel ? `Đề xuất sửa đáp án: ${_repCtx.currentAnswer} → ${suggestedLabel}` : "Báo câu hỏi cần kiểm tra"),
+        resolved: false,
+        approved: false,
+        ts: Date.now()
+      };
+
+      const adminBase = window.location.origin + window.location.pathname.replace(/[^/]*$/, "") + "admin.html";
+      const approveUrl = `${adminBase}?approveReport=${encodeURIComponent(repId)}`;
+
+      try {
+        if (typeof FB_ROOT_URL === "undefined" || !FB_ROOT_URL) throw new Error("Chưa cấu hình Firebase.");
+        const res = await fetch(`${FB_ROOT_URL}/reports/${encodeURIComponent(repId)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (stEl) {
+          stEl.style.display = "block";
+          stEl.innerHTML = `✓ Đã gửi góp ý cho Admin! ${suggestedLabel ? `Đề xuất: <strong>${escapeHtml(_repCtx.currentAnswer)} → ${escapeHtml(suggestedLabel)}</strong>.` : ""}<br/><span style="font-size:0.72rem; color:#15803d;">Admin có thể duyệt ngay trong bảng Báo lỗi hoặc qua link email.</span>`;
+        }
+        if (typeof showToast === "function") showToast("✓ Đã gửi góp ý câu hỏi đến Admin!");
+      } catch (err) {
+        if (stEl) {
+          stEl.style.display = "block";
+          stEl.style.background = "#fef2f2";
+          stEl.style.borderColor = "#fca5a5";
+          stEl.style.color = "#991b1b";
+          stEl.textContent = "Lỗi gửi Firebase: " + (err.message || err);
+        }
+        return;
+      }
+
+      if (alsoOpenEmail) {
+        const adminEmail = await _getAdminEmail();
+        const subj = `[Góp ý câu hỏi] ${_repCtx.setName} - ${_repCtx.questionLabel}`;
+        const body = [
+          `Học sinh: ${sName}`,
+          `Bộ đề: ${_repCtx.setName}`,
+          `Câu hỏi: ${_repCtx.questionLabel} - ${_repCtx.questionSnippet}`,
+          `Đáp án hiện tại: ${_repCtx.currentAnswer}`,
+          `Đáp án đề xuất sửa: ${suggestedLabel || "(Xem ghi chú)"}`,
+          `Ghi chú: ${note || "Không có"}`,
+          ``,
+          `Bấm link bên dưới để DUYỆT & TỰ ĐỘNG SỬA luôn trên web Admin:`,
+          approveUrl
+        ].join("\n");
+        const mailto = `mailto:${encodeURIComponent(adminEmail)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+        window.open(mailto, "_blank");
+      }
+    }
+
+    document.addEventListener("click", (e) => {
+      const openBtn = e.target.closest("[data-open-qreport]");
+      if (openBtn) {
+        _openQuickReport(openBtn.dataset.openQreport);
+        return;
+      }
+      const optBtn = e.target.closest("#swgRepMcqChoices .swg-rep-opt");
+      if (optBtn) {
+        _repMcqAns = Number(optBtn.dataset.ans);
+        _renderMcqPills();
+        return;
+      }
+      if (e.target.closest("#swgRepCloseBtn") || e.target.id === "swgQuickReportModal") {
+        const m = document.getElementById("swgQuickReportModal");
+        if (m) m.style.display = "none";
+      }
+    });
+    document.getElementById("swgRepSendBtn")?.addEventListener("click", () => _saveReportToFirebase(false));
+    document.getElementById("swgRepEmailBtn")?.addEventListener("click", () => _saveReportToFirebase(true));
   })();
   </script>
 
