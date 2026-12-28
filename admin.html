@@ -390,6 +390,111 @@
     body.view-mobile .panel { padding: 12px !important; }
     body.view-mobile .stat-card { padding: 10px !important; }
     body.view-mobile table th, body.view-mobile table td { padding: 6px 5px !important; font-size: 0.74rem !important; }
+  
+    /* SWG Visual Formula Renderer */
+    .swg-formula {
+      font-family: "Times New Roman", "Playfair Display", Georgia, serif;
+      font-size: 1.18rem;
+      line-height: 1.9;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink, #111111);
+    }
+    .swg-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+      font-size: 0.94em;
+    }
+    .swg-frac .swg-num {
+      border-bottom: 1.6px solid currentColor;
+      padding: 0 4px 2px;
+      min-width: 14px;
+      text-align: center;
+    }
+    .swg-frac .swg-den {
+      padding: 2px 4px 0;
+      min-width: 14px;
+      text-align: center;
+    }
+    .swg-sqrt-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .swg-sqrt-rad { font-size: 1.15em; line-height: 1; padding-right: 1px; }
+    .swg-sqrt-body {
+      border-top: 1.6px solid currentColor;
+      padding: 0 4px;
+      line-height: 1.25;
+    }
+    .swg-blank-input {
+      width: 68px;
+      padding: 2px 6px;
+      margin: 0 2px;
+      border: 2px solid var(--ink, #111111);
+      border-radius: 7px;
+      background: #fffbeb;
+      color: #111111;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+    .swg-blank-input.ok { background: #dcfce7; border-color: #15803d; color: #166534; }
+    .swg-blank-input.bad { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+    .swg-f-card {
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 14px;
+      background: var(--paper-pure, #ffffff);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 3px 3px 0 #111111;
+    }
+    .swg-f-formula-box {
+      margin: 8px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f5f3ec;
+      border: 1.5px dashed rgba(17,17,17,0.35);
+      overflow-x: auto;
+    }
+    .swg-f-img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(17,17,17,0.2);
+      margin-top: 8px;
+      display: block;
+    }
+    .swg-f-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .swg-f-tab {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 10px;
+      background: var(--paper-pure, #ffffff);
+      color: var(--ink, #111111);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .swg-f-tab.active {
+      background: var(--ink, #111111);
+      color: var(--paper, #faf9f5);
+    }
+
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>" />
@@ -778,6 +883,42 @@
         </label>
       </div>
       <div class="set-grid" id="setsGrid"></div>
+    
+      <div id="admFormulaSection" style="margin-top:26px; padding-top:20px; border-top:2px dashed rgba(17,17,17,0.22);">
+        <h3 style="margin:0 0 8px;">📐 Kho Lý thuyết &amp; Công thức (Đồng bộ sang web học sinh)</h3>
+        <p style="margin:0 0 12px; font-size:0.84rem; color:#555;">
+          Hỗ trợ tự hiển thị phân số đẹp (VD: <code>(a/b)</code>, <code>\frac{a}{b}</code>, <code>N/2</code>), mũ (<code>x^2</code>), chỉ số dưới (<code>H_2O</code>), căn (<code>sqrt(x)</code>), và ký hiệu <code>pi, alpha, beta, Delta, -&gt;, &lt;=, &gt;=</code>. Có thể kèm hình ảnh.
+        </p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+          <input type="text" id="admFormulaTitle" class="input" placeholder="Tiêu đề (VD: Công thức tính chiều dài DNA)" />
+          <input type="text" id="admFormulaSubject" list="admFormulaSubjectList" class="input" placeholder="Chọn hoặc nhập tên môn (VD: Sinh học 12)" />
+          <datalist id="admFormulaSubjectList">
+            <option value="Toán 12"></option>
+            <option value="Vật lí 12"></option>
+            <option value="Hóa học 12"></option>
+            <option value="Sinh học 12"></option>
+            <option value="Lịch sử 12"></option>
+            <option value="Địa lí 12"></option>
+            <option value="GDKT&PL 12"></option>
+            <option value="Tin học 12"></option>
+          </datalist>
+        </div>
+        <div style="margin-bottom:8px;">
+          <input type="text" id="admFormulaExpr" class="input" style="width:100%;" placeholder="Công thức (VD: L = (N/2) * 3.4   hoặc   H = 2A + 3G)" />
+          <div id="admFormulaPreview" class="swg-f-formula-box" style="display:none;"></div>
+        </div>
+        <textarea id="admFormulaText" class="input" rows="3" style="width:100%; margin-bottom:8px;" placeholder="Nội dung lý thuyết / giải thích biến (tùy chọn)…"></textarea>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <input type="text" id="admFormulaBlanks" class="input" style="flex:1; min-width:220px;" placeholder="Chỗ trống luyện tập (cách nhau dấu phẩy, VD: N/2, 3.4) — bỏ trống sẽ tự chọn" />
+          <label class="btn btn-sm" style="cursor:pointer;">
+            🖼 Chọn ảnh minh họa
+            <input type="file" id="admFormulaImgInput" accept="image/*" style="display:none;" />
+          </label>
+          <span id="admFormulaImgStatus" style="font-size:0.8rem; color:#555;"></span>
+          <button type="button" class="btn btn-sm btn-primary" id="admFormulaSaveBtn">⬆ Đăng Lý thuyết / Công thức</button>
+        </div>
+        <div id="admFormulaList" style="margin-top:12px;"></div>
+      </div>
     </section>
 
     <!-- TAB 4: SEASON RESET & HALL OF FAME (#8, #9) -->
@@ -3489,5 +3630,229 @@
     }
 
   </script>
+
+  <script>
+    (function() {
+      
+    function swgEscHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function swgRenderFormulaHtml(raw) {
+      if (!raw) return "";
+      let s = String(raw).trim();
+      // Replace Greek & math keywords before HTML escaping
+      s = s
+        .replace(/<->/g, "↔")
+        .replace(/->/g, "→")
+        .replace(/<=/g, "≤")
+        .replace(/>=/g, "≥")
+        .replace(/!=/g, "≠")
+        .replace(/\+\-/g, "±")
+        .replace(/\\Delta\b|\bDelta\b/g, "Δ")
+        .replace(/\\Omega\b|\bOmega\b/g, "Ω")
+        .replace(/\\pi\b|\bpi\b/gi, "π")
+        .replace(/\\alpha\b|\balpha\b/gi, "α")
+        .replace(/\\beta\b|\bbeta\b/gi, "β")
+        .replace(/\\gamma\b|\bgamma\b/gi, "γ")
+        .replace(/\\delta\b|\bdelta\b/g, "δ")
+        .replace(/\\lambda\b|\blambda\b/gi, "λ")
+        .replace(/\\omega\b|\bomega\b/g, "ω")
+        .replace(/\\times\b/g, "×")
+        .replace(/\\cdot\b/g, "·")
+        .replace(/\s*\*\s*/g, " × ");
+
+      // Escape HTML safely
+      s = swgEscHtml(s);
+
+      // Protect explicit blank tokens [[BLANK:idx]] so regexes below don't break them
+      const blanks = [];
+      s = s.replace(/\[\[BLANK:(\d+)\]\]/g, (_, idx) => {
+        blanks.push(idx);
+        return `@@SWGBLANK${blanks.length - 1}@@`;
+      });
+
+      // \frac{num}{den}
+      s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="swg-frac"><span class="swg-num">$1</span><span class="swg-den">$2</span></span>');
+      // \sqrt{x} or sqrt(x) or √(x)
+      s = s.replace(/(?:\\sqrt|sqrt)\{([^{}]+)\}/gi, '<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">$1</span></span>');
+      s = s.replace(/(?:sqrt|√)\(([^()]+)\)/gi, '<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">$1</span></span>');
+
+      // Parenthesized fractions: (a/b) or (N/2) -> stacked fraction!
+      s = s.replace(/\(([^()\/]+)\/([^()\/]+)\)/g, '<span class="swg-frac"><span class="swg-num">$1</span><span class="swg-den">$2</span></span>');
+
+      // Simple token fractions: a/b, N/2, 2n/2, etc. (avoid URLs)
+      s = s.replace(/(^|[\s=+\-×·(])([A-Za-z0-9ΔΩπαβγδλ@@]+)\/([A-Za-z0-9ΔΩπαβγδλ@@]+)(?=$|[\s=+\-×·),.;])/g,
+        '$1<span class="swg-frac"><span class="swg-num">$2</span><span class="swg-den">$3</span></span>');
+
+      // Superscripts & subscripts
+      s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+      s = s.replace(/\^([A-Za-z0-9+\-]+)/g, '<sup>$1</sup>');
+      s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+      s = s.replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
+
+      // Restore blank tokens as inline input placeholders
+      s = s.replace(/@@SWGBLANK(\d+)@@/g, (_, bi) => {
+        const idx = blanks[Number(bi)] || bi;
+        return `<input type="text" class="swg-blank-input" data-fblank="${idx}" placeholder="?" autocomplete="off" />`;
+      });
+
+      return `<span class="swg-formula">${s}</span>`;
+    }
+
+
+      const FB_ROOT = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      let _pendingImgDataUrl = "";
+      const exprInp = document.getElementById("admFormulaExpr");
+      const previewEl = document.getElementById("admFormulaPreview");
+      const imgInp = document.getElementById("admFormulaImgInput");
+      const imgStat = document.getElementById("admFormulaImgStatus");
+      const saveBtn = document.getElementById("admFormulaSaveBtn");
+      const listEl = document.getElementById("admFormulaList");
+
+      exprInp?.addEventListener("input", () => {
+        const val = exprInp.value.trim();
+        if (!val) {
+          if (previewEl) previewEl.style.display = "none";
+          return;
+        }
+        if (previewEl) {
+          previewEl.style.display = "block";
+          previewEl.innerHTML = `<span style="font-size:0.75rem; color:#555; margin-right:8px;">Xem trước:</span>` + swgRenderFormulaHtml(val);
+        }
+      });
+
+      function compressFileToJpeg(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const im = new Image();
+            im.onload = () => {
+              const maxW = 900;
+              let w = im.width, h = im.height;
+              if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+              const c = document.createElement("canvas");
+              c.width = w; c.height = h;
+              c.getContext("2d").drawImage(im, 0, 0, w, h);
+              resolve(c.toDataURL("image/jpeg", 0.78));
+            };
+            im.onerror = () => resolve(ev.target.result);
+            im.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      imgInp?.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (imgStat) imgStat.textContent = "Đang nén ảnh…";
+        _pendingImgDataUrl = await compressFileToJpeg(file);
+        if (imgStat) imgStat.textContent = `✓ Đã chọn ảnh (${file.name})`;
+      });
+
+      async function loadAdmFormulas() {
+        if (!listEl) return;
+        try {
+          const res = await fetch(`${FB_ROOT}/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
+          const data = await res.json();
+          const items = data && typeof data === "object"
+            ? Object.entries(data).map(([id, v]) => Object.assign({ id }, v)).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+            : [];
+          const _dl = document.getElementById("admFormulaSubjectList");
+          if (_dl) {
+            const exist = new Set(Array.from(_dl.querySelectorAll("option")).map((o) => o.value));
+            items.forEach((x) => {
+              const s = String(x.subject || "").trim();
+              if (s && !exist.has(s)) {
+                exist.add(s);
+                const opt = document.createElement("option");
+                opt.value = s;
+                _dl.appendChild(opt);
+              }
+            });
+          }
+          if (items.length === 0) {
+            listEl.innerHTML = `<div style="font-size:0.84rem; color:#666;">Chưa có công thức / lý thuyết nào.</div>`;
+            return;
+          }
+          listEl.innerHTML = items.map((it) => `
+            <div class="swg-f-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <strong>${swgEscHtml(it.title || "Công thức")}</strong>
+                  ${it.subject ? `<span style="font-size:0.78rem; color:#666; margin-left:6px;">(${swgEscHtml(it.subject)})</span>` : ""}
+                </div>
+                <button type="button" class="btn btn-sm" data-del-formula="${swgEscHtml(it.id)}">Xóa</button>
+              </div>
+              ${it.formula ? `<div class="swg-f-formula-box">${swgRenderFormulaHtml(it.formula)}</div>` : ""}
+              ${it.text ? `<div style="font-size:0.86rem; white-space:pre-line;">${swgEscHtml(it.text)}</div>` : ""}
+              ${it.blanks ? `<div style="font-size:0.76rem; color:#555; margin-top:4px;">Ô trống: <code>${swgEscHtml(it.blanks)}</code></div>` : ""}
+              ${it.image ? `<img src="${it.image}" alt="Hình minh họa" class="swg-f-img" style="max-height:180px;" />` : ""}
+            </div>
+          `).join("");
+          listEl.querySelectorAll("[data-del-formula]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const fid = btn.getAttribute("data-del-formula");
+              if (!fid) return;
+              await fetch(`${FB_ROOT}/formulas/${encodeURIComponent(fid)}.json`, { method: "DELETE" });
+              loadAdmFormulas();
+            });
+          });
+        } catch (e) {
+          listEl.innerHTML = `<div style="font-size:0.84rem; color:#b91c1c;">Không tải được danh sách công thức từ Firebase.</div>`;
+        }
+      }
+
+      saveBtn?.addEventListener("click", async () => {
+        const title = (document.getElementById("admFormulaTitle")?.value || "").trim();
+        const subject = (document.getElementById("admFormulaSubject")?.value || "").trim();
+        const formula = (exprInp?.value || "").trim();
+        const text = (document.getElementById("admFormulaText")?.value || "").trim();
+        const blanks = (document.getElementById("admFormulaBlanks")?.value || "").trim();
+        if (!title && !formula && !text && !_pendingImgDataUrl) {
+          alert("Hãy nhập ít nhất tiêu đề, công thức, lý thuyết hoặc ảnh.");
+          return;
+        }
+        const fid = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const payload = { title, subject, formula, text, blanks, image: _pendingImgDataUrl || "", createdAt: Date.now() };
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Đang đăng…";
+        try {
+          const res = await fetch(`${FB_ROOT}/formulas/${fid}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          document.getElementById("admFormulaTitle").value = "";
+          document.getElementById("admFormulaSubject").value = "";
+          if (exprInp) exprInp.value = "";
+          if (previewEl) previewEl.style.display = "none";
+          document.getElementById("admFormulaText").value = "";
+          document.getElementById("admFormulaBlanks").value = "";
+          if (imgInp) imgInp.value = "";
+          if (imgStat) imgStat.textContent = "";
+          _pendingImgDataUrl = "";
+          await loadAdmFormulas();
+        } catch (e) {
+          alert("Lỗi lưu công thức lên Firebase: " + e.message);
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "⬆ Đăng Lý thuyết / Công thức";
+        }
+      });
+
+      loadAdmFormulas();
+    })();
+  </script>
+
 </body>
 </html>

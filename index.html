@@ -2462,6 +2462,178 @@
       }
     }
 
+    
+    /* SWG Visual Formula Renderer */
+    .swg-formula {
+      font-family: "Times New Roman", "Playfair Display", Georgia, serif;
+      font-size: 1.18rem;
+      line-height: 1.9;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink, #111111);
+    }
+    .swg-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.15;
+      font-size: 0.94em;
+    }
+    .swg-frac .swg-num {
+      border-bottom: 1.6px solid currentColor;
+      padding: 0 4px 2px;
+      min-width: 14px;
+      text-align: center;
+    }
+    .swg-frac .swg-den {
+      padding: 2px 4px 0;
+      min-width: 14px;
+      text-align: center;
+    }
+    .swg-sqrt-wrap {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .swg-sqrt-rad { font-size: 1.15em; line-height: 1; padding-right: 1px; }
+    .swg-sqrt-body {
+      border-top: 1.6px solid currentColor;
+      padding: 0 4px;
+      line-height: 1.25;
+    }
+    .swg-blank-input {
+      width: 68px;
+      padding: 2px 6px;
+      margin: 0 2px;
+      border: 2px solid var(--ink, #111111);
+      border-radius: 7px;
+      background: #fffbeb;
+      color: #111111;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+    .swg-blank-input.ok { background: #dcfce7; border-color: #15803d; color: #166534; }
+    .swg-blank-input.bad { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+    .swg-blank-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      padding: 2px 10px;
+      margin: 0 3px;
+      border: 2px dashed var(--ink, #111111);
+      border-radius: 8px;
+      background: #fffbeb;
+      color: var(--ink, #111111);
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+    .swg-blank-slot.active { border-style: solid; box-shadow: 0 0 0 2px #f59e0b; background: #fef3c7; }
+    .swg-blank-slot.ok { border-style: solid; background: #dcfce7; border-color: #15803d; color: #166534; }
+    .swg-blank-slot.bad { border-style: solid; background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+    .swg-fopt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 480px) {
+      .swg-fopt-grid { grid-template-columns: 1fr; }
+    }
+    .swg-fopt-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 12px;
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 12px;
+      background: var(--paper-pure, #ffffff);
+      color: var(--ink, #111111);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 #111111;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .swg-fopt-btn:hover:not(:disabled) { transform: translateY(-1px); background: #f5f3ec; }
+    .swg-fopt-btn.ok { background: #dcfce7; border-color: #15803d; color: #166534; }
+    .swg-fopt-btn.bad { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+    .swg-fopt-btn:disabled { cursor: default; opacity: 0.92; }
+    .swg-f-card {
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 14px;
+      background: var(--paper-pure, #ffffff);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 3px 3px 0 #111111;
+    }
+    .swg-f-formula-box {
+      margin: 8px 0;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #f5f3ec;
+      border: 1.5px dashed rgba(17,17,17,0.35);
+      overflow-x: auto;
+    }
+    .swg-f-img {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(17,17,17,0.2);
+      margin-top: 8px;
+      display: block;
+    }
+    .swg-f-subj-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .swg-f-subj-btn {
+      text-align: left;
+      padding: 12px 14px;
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 12px;
+      background: var(--paper-pure, #ffffff);
+      color: var(--ink, #111111);
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #111111;
+      transition: transform 0.1s ease, background 0.12s ease;
+    }
+    .swg-f-subj-btn:hover { transform: translateY(-1px); background: #f5f3ec; }
+    .swg-f-subj-name { font-weight: 800; font-size: 0.94rem; display: block; }
+    .swg-f-subj-cnt { font-size: 0.76rem; color: var(--ink-muted, #666); margin-top: 2px; display: block; }
+    .swg-f-tabs {
+      display: flex;
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .swg-f-tab {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.8px solid var(--ink, #111111);
+      border-radius: 10px;
+      background: var(--paper-pure, #ffffff);
+      color: var(--ink, #111111);
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .swg-f-tab.active {
+      background: var(--ink, #111111);
+      color: var(--paper, #faf9f5);
+    }
+
     /* Toast Notification */
     .toast {
       position: fixed;
@@ -4061,6 +4233,16 @@
               <div id="onlineSharedSetsWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
                 <div class="field-label" style="margin-bottom:8px;">✦ Bộ đề chung Online (từ Admin)</div>
                 <div class="saved-sets-grid" id="onlineSharedSetsGrid"></div>
+              </div>
+              <div id="swgFormulaHomeWrap" style="margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
+                <div class="field-label" style="margin-bottom:8px;">📐 Lý thuyết &amp; Công thức theo môn</div>
+                <div id="swgFormulaHomeCard" class="swg-f-card" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:0;">
+                  <div>
+                    <div style="font-weight:800; font-size:0.98rem;">Xem Lý thuyết &amp; Công thức</div>
+                    <div style="font-size:0.82rem; color:var(--ink-muted);">Bấm để mở danh sách môn học, xem công thức xếp tầng &amp; luyện điền chỗ trống</div>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="openFormulaHomeBtn" style="padding:9px 16px; font-size:0.85rem; white-space:nowrap;">Mở danh sách môn →</button>
+                </div>
               </div>
             </div>
 
@@ -5807,11 +5989,11 @@ TF: 1=aĐ/bS/cĐ/dS, 2=aS/bĐ/cĐ/dĐ, ...
               const marker = alt.startsWith("[[SWG_IMG:") ? `\n${alt}\n` : "";
               imgEl.replaceWith(document.createTextNode(marker));
             });
-            tmpDiv.querySelectorAll("p, br, div, li, tr, h1, h2, h3, h4").forEach((el) => {
+            tmpDiv.querySelectorAll("p, br, div, li, tr, td, th, h1, h2, h3, h4").forEach((el) => {
               if (el.tagName === "BR") el.replaceWith(document.createTextNode("\n"));
               else el.appendChild(document.createTextNode("\n"));
             });
-            const rawDocxText = (tmpDiv.textContent || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+            const rawDocxText = (tmpDiv.textContent || "").replace(/\r/g, "").replace(/\t+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
             const text = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(rawDocxText) : cleanExamBoilerplate(rawDocxText);
             extractedChunks.push(text);
             statusMessages.push(`✓ ${name} (Word · ${text.length} ký tự${docxImgCount > 0 ? ` · 🖼 ${docxImgCount} ảnh tự tách` : ""})`);
@@ -6082,6 +6264,9 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
     // Automatically strip exam boilerplate & section headers (Phần I/II/III, Thí sinh trả lời..., HẾT, Trang X/Y...)
     function cleanExamBoilerplate(text) {
       let s = String(text || "").replace(/\r\n/g, "\n");
+      // Drop entire "PHẦN III / TRẢ LỜI NGẮN" section as junk (per user request: do not ingest short-answer questions)
+      s = s.replace(/(?:^|\n)\s*(?:PHẦN|Phần)\s+(?:III|IV|V|3|4)\b[^\n]*(?:TRẢ\s+LỜI\s+NGẮN|Trả\s+lời\s+ngắn|TÍNH\s+TOÁN|TỰ\s+LUẬN)[\s\S]*?(?=(?:\n\s*(?:PHẦN|Phần)\s+(?:I|II|III|IV|V|1|2|3|4)\b)|$)/gi, "\n");
+      s = s.replace(/(?:^|\n)\s*(?:TRẮC\s+NGHIỆM\s+TRẢ\s+LỜI\s+NGẮN|Trắc\s+nghiệm\s+trả\s+lời\s+ngắn)[\s\S]*?(?=(?:\n\s*(?:PHẦN|Phần)\s+(?:I|II|III|IV|V|1|2|3|4)\b)|$)/gi, "\n");
       const noisePatterns = [
         // PHẦN I, II, III, IV, V, VI, VII, VIII, IX, X, 1, 2... (with or without subtitle/colon)
         /(?:^|\n)\s*(?:PHẦN|Phần)\s+(?:[IVX]+|\d+)\b[^\n]*/g,
@@ -6282,17 +6467,24 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       blocks.forEach((blk) => {
         const body = blk.body;
 
-        // RULE 1: MCQ strictly uses UPPERCASE A, B, C, D.
-        // Allow missing space after dot/paren (e.g. B.“Hội nghị...) AND missing dot before capitalized word (e.g. D Hội nghị...)
+        // swg_v34_col_split: split 2-column options (tab, 2+ spaces, or tight ".B." / ".D.") onto their own lines
+        // while keeping mid-sentence "(A)", "kháng nguyên B.", "(A hoặc B)", and "loài A." completely untouched!
+        const normBody = body
+          .replace(/\t+/g, "\n")
+          .replace(/([.!?…])([BCD]\s*[.)]\s+)/g, "$1\n$2")
+          .replace(/([.!?…])\s{2,}([BCD]\s*[.)]\s+)/g, "$1\n$2")
+          .replace(/(\S)\s{2,}([BCD]\s*[.)]\s+)/g, "$1\n$2");
+
+        // RULE 1: MCQ strictly matches UPPERCASE A, B, C, D ONLY AT LINE START (never mid-sentence or end-of-sentence!)
         const optMarkers = [];
-        const optStrictRe = /(?:^|[\s\n])([ABCD])\s*[.)]\s*/g;
+        const optStrictRe = /(?:^|\n)\s*([ABCD])\s*[.)]\s*/g;
         let m;
-        while ((m = optStrictRe.exec(body)) !== null) {
+        while ((m = optStrictRe.exec(normBody)) !== null) {
           optMarkers.push({ letter: m[1], idx: m.index, len: m[0].length, strict: true });
         }
         // Flexible line-start option markers: A, / A: / A- / A{ / {A...} / A<any symbol>
         const optFlexLineRe = /(?:^|\n)\s*[\{\[\(]?\s*([ABCD])\s*(?:[.,):;\-–—/\\\}\]\)]+|[^\w\sÀ-ỹĐ]\s+)\s*/g;
-        while ((m = optFlexLineRe.exec(body)) !== null) {
+        while ((m = optFlexLineRe.exec(normBody)) !== null) {
           const letter = m[1];
           if (!optMarkers.some((x) => Math.abs(x.idx - m.index) <= 3 && x.letter === letter)) {
             optMarkers.push({ letter, idx: m.index, len: m[0].length, strict: true });
@@ -6316,8 +6508,8 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         // Fallback for PDFs that drop a dot/paren after one of A/B/C/D (like "D Hội nghị Tê-hê-ran...")
         if (seq.length < 4) {
           const looseMarkers = [...optMarkers];
-          const optLooseRe = /(?:^|[.\n!?…]\s*|\s{2,})([ABCD])\s+(?=[A-ZÀ-ỸĐ“"'(0-9])/g;
-          while ((m = optLooseRe.exec(body)) !== null) {
+          const optLooseRe = /(?:^|\n)\s*([ABCD])\s+(?=[A-ZÀ-ỸĐ“"'(0-9])/g;
+          while ((m = optLooseRe.exec(normBody)) !== null) {
             const letter = m[1];
             // Calculate exact start of the option letter inside the match
             const relPos = m[0].lastIndexOf(letter);
@@ -6338,11 +6530,11 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
 
         // Prioritize MCQ if we found a valid A->B->C->D sequence
         if (seq.length === 4) {
-          const stem = cleanExamBoilerplate(body.slice(0, seq[0].idx).replace(/\n+/g, " "));
+          const stem = cleanExamBoilerplate(normBody.slice(0, seq[0].idx).replace(/\n+/g, " "));
           const options = seq.map((mk, idx) => {
             const oStart = mk.idx + mk.len;
-            const oEnd = idx + 1 < seq.length ? seq[idx + 1].idx : body.length;
-            return cleanExamBoilerplate(body.slice(oStart, oEnd).replace(/\n+/g, " "));
+            const oEnd = idx + 1 < seq.length ? seq[idx + 1].idx : normBody.length;
+            return cleanExamBoilerplate(normBody.slice(oStart, oEnd).replace(/\n+/g, " "));
           });
           const _imgMap = window._swgDocxImgMap || {};
           const _imgRe = /\[\[SWG_IMG:([^\]]+)\]\]/g;
@@ -6438,10 +6630,8 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         g.label = `Câu ${i + 1} (T${i + 1})`;
       });
 
-      window._swgLastParseSkipped = skippedBlocks;
-      if (skippedBlocks.length > 0 && typeof showToast === "function") {
-        showToast(`Đã đọc ${mcqs.length + tfs.length} câu. Còn ${skippedBlocks.length} mục chưa tách được (${skippedBlocks.slice(0, 4).join(", ")}${skippedBlocks.length > 4 ? "…" : ""}).`);
-      }
+      // Short-answer blocks are discarded quietly as junk
+      window._swgLastParseSkipped = [];
       return { mcqs, tfs };
     }
 
@@ -13905,6 +14095,461 @@ Yêu cầu:
     _checkMaintenanceMode();
     setInterval(_checkMaintenanceMode, 5000);
   })();
+  </script>
+
+
+  <!-- FORMULA & THEORY MODAL (GROUPED BY SUBJECT) -->
+  <div class="modal-backdrop" id="swgFormulaModal" role="dialog" aria-modal="true" aria-labelledby="swgFormulaModalTitle">
+    <div class="modal-card" style="max-width:660px; max-height:88vh; overflow-y:auto;">
+      <button type="button" class="modal-close" id="closeFormulaModalBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">Kho Lý thuyết &amp; Công thức</span>
+      <h3 class="font-serif" id="swgFormulaModalTitle" style="margin:8px 0 4px; font-size:1.45rem;">📐 Chọn môn học</h3>
+      <div id="swgFormulaSubjectPane"></div>
+      <div id="swgFormulaDetailWrap" style="display:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;">
+          <button type="button" class="mini-btn" id="swgFormulaBackBtn">← Đổi môn</button>
+          <span id="swgFormulaActiveSubjBadge" style="font-size:0.8rem; font-weight:700; color:var(--ink-soft);"></span>
+        </div>
+        <div class="swg-f-tabs">
+          <button type="button" class="swg-f-tab active" id="swgFormulaTabView">📖 Xem Lý thuyết / Công thức</button>
+          <button type="button" class="swg-f-tab" id="swgFormulaTabPractice">✍️ Luyện điền chỗ trống</button>
+        </div>
+        <div id="swgFormulaViewPane"></div>
+        <div id="swgFormulaPracticePane" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <script>
+    (function() {
+      
+    function swgEscHtml(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function swgRenderFormulaHtml(raw) {
+      if (!raw) return "";
+      let s = String(raw).trim();
+      // Replace Greek & math keywords before HTML escaping
+      s = s
+        .replace(/<->/g, "↔")
+        .replace(/->/g, "→")
+        .replace(/<=/g, "≤")
+        .replace(/>=/g, "≥")
+        .replace(/!=/g, "≠")
+        .replace(/\+\-/g, "±")
+        .replace(/\\Delta\b|\bDelta\b/g, "Δ")
+        .replace(/\\Omega\b|\bOmega\b/g, "Ω")
+        .replace(/\\pi\b|\bpi\b/gi, "π")
+        .replace(/\\alpha\b|\balpha\b/gi, "α")
+        .replace(/\\beta\b|\bbeta\b/gi, "β")
+        .replace(/\\gamma\b|\bgamma\b/gi, "γ")
+        .replace(/\\delta\b|\bdelta\b/g, "δ")
+        .replace(/\\lambda\b|\blambda\b/gi, "λ")
+        .replace(/\\omega\b|\bomega\b/g, "ω")
+        .replace(/\\times\b/g, "×")
+        .replace(/\\cdot\b/g, "·")
+        .replace(/\s*\*\s*/g, " × ");
+
+      // Escape HTML safely
+      s = swgEscHtml(s);
+
+      // Protect explicit blank tokens [[BLANK:idx]] so regexes below don't break them
+      const blanks = [];
+      s = s.replace(/\[\[BLANK:(\d+)\]\]/g, (_, idx) => {
+        blanks.push(idx);
+        return `@@SWGBLANK${blanks.length - 1}@@`;
+      });
+
+      // \frac{num}{den}
+      s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '<span class="swg-frac"><span class="swg-num">$1</span><span class="swg-den">$2</span></span>');
+      // \sqrt{x} or sqrt(x) or √(x)
+      s = s.replace(/(?:\\sqrt|sqrt)\{([^{}]+)\}/gi, '<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">$1</span></span>');
+      s = s.replace(/(?:sqrt|√)\(([^()]+)\)/gi, '<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">$1</span></span>');
+
+      // Parenthesized fractions: (a/b) or (N/2) -> stacked fraction!
+      s = s.replace(/\(([^()\/]+)\/([^()\/]+)\)/g, '<span class="swg-frac"><span class="swg-num">$1</span><span class="swg-den">$2</span></span>');
+
+      // Simple token fractions: a/b, N/2, 2n/2, etc. (avoid URLs)
+      s = s.replace(/(^|[\s=+\-×·(])([A-Za-z0-9ΔΩπαβγδλ@@]+)\/([A-Za-z0-9ΔΩπαβγδλ@@]+)(?=$|[\s=+\-×·),.;])/g,
+        '$1<span class="swg-frac"><span class="swg-num">$2</span><span class="swg-den">$3</span></span>');
+
+      // Superscripts & subscripts
+      s = s.replace(/\^\{([^{}]+)\}/g, '<sup>$1</sup>');
+      s = s.replace(/\^([A-Za-z0-9+\-]+)/g, '<sup>$1</sup>');
+      s = s.replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>');
+      s = s.replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>');
+
+      // Restore blank tokens as inline input placeholders
+      s = s.replace(/@@SWGBLANK(\d+)@@/g, (_, bi) => {
+        const idx = blanks[Number(bi)] || bi;
+        return `<span class="swg-blank-slot" data-fblank="${idx}" tabindex="0" role="button" aria-label="Ô trống ${Number(idx)+1}">?</span>`;
+      });
+
+      return `<span class="swg-formula">${s}</span>`;
+    }
+
+
+      let _swgFormulas = [];
+      let _swgSelectedSubject = "";
+      let _swgPracIdx = 0;
+      let _swgPracExpected = [];
+
+      const modal = document.getElementById("swgFormulaModal");
+      const openBtn = document.getElementById("openFormulaHomeBtn");
+      const homeCard = document.getElementById("swgFormulaHomeCard");
+      const subjPane = document.getElementById("swgFormulaSubjectPane");
+      const detailWrap = document.getElementById("swgFormulaDetailWrap");
+      const backBtn = document.getElementById("swgFormulaBackBtn");
+      const modalTitle = document.getElementById("swgFormulaModalTitle");
+      const subjBadge = document.getElementById("swgFormulaActiveSubjBadge");
+      const closeBtn = document.getElementById("closeFormulaModalBtn");
+      const tabView = document.getElementById("swgFormulaTabView");
+      const tabPrac = document.getElementById("swgFormulaTabPractice");
+      const paneView = document.getElementById("swgFormulaViewPane");
+      const panePrac = document.getElementById("swgFormulaPracticePane");
+
+      function normAns(s) {
+        return String(s || "").normalize("NFC").replace(/\s+/g, "").replace(/,/g, ".").toLowerCase();
+      }
+
+      async function loadFormulas() {
+        const root = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+          ? FB_ROOT_URL
+          : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+        try {
+          const res = await fetch(`${root}/formulas.json?_t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            _swgFormulas = Object.entries(data)
+              .map(([id, v]) => Object.assign({ id }, v))
+              .filter((x) => x && (x.title || x.formula || x.text || x.image))
+              .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+          } else {
+            _swgFormulas = [];
+          }
+        } catch (e) {
+          _swgFormulas = [];
+        }
+      }
+
+      function _getSubjLabel(it) {
+        const s = String((it && it.subject) || "").trim();
+        return s ? s : "Chung / Khác";
+      }
+
+      function getFilteredFormulas() {
+        if (!_swgSelectedSubject || _swgSelectedSubject === "__ALL__") return _swgFormulas;
+        return _swgFormulas.filter((it) => _getSubjLabel(it).toLowerCase() === _swgSelectedSubject.toLowerCase());
+      }
+
+      function showSubjectList() {
+        if (modalTitle) modalTitle.textContent = "📐 Chọn môn học";
+        if (subjPane) subjPane.style.display = "block";
+        if (detailWrap) detailWrap.style.display = "none";
+        if (!subjPane) return;
+        if (_swgFormulas.length === 0) {
+          subjPane.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted);">Chưa có lý thuyết / công thức nào do Admin đăng.</div>`;
+          return;
+        }
+        const counts = new Map();
+        _swgFormulas.forEach((it) => {
+          const lb = _getSubjLabel(it);
+          counts.set(lb, (counts.get(lb) || 0) + 1);
+        });
+        const sortedSubjs = Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0], "vi"));
+        let html = `<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Chọn một môn để xem lý thuyết, công thức và luyện điền chỗ trống:</div>`;
+        html += `<div class="swg-f-subj-grid">`;
+        html += `<button type="button" class="swg-f-subj-btn" data-fsubj="__ALL__"><span class="swg-f-subj-name">📚 Tất cả các môn</span><span class="swg-f-subj-cnt">${_swgFormulas.length} mục</span></button>`;
+        sortedSubjs.forEach(([name, cnt]) => {
+          html += `<button type="button" class="swg-f-subj-btn" data-fsubj="${swgEscHtml(name)}"><span class="swg-f-subj-name">${swgEscHtml(name)}</span><span class="swg-f-subj-cnt">${cnt} mục</span></button>`;
+        });
+        html += `</div>`;
+        subjPane.innerHTML = html;
+        subjPane.querySelectorAll("[data-fsubj]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            _swgSelectedSubject = btn.getAttribute("data-fsubj") || "__ALL__";
+            _swgPracIdx = 0;
+            const lbl = _swgSelectedSubject === "__ALL__" ? "Tất cả các môn" : _swgSelectedSubject;
+            if (modalTitle) modalTitle.textContent = `📐 ${lbl}`;
+            if (subjBadge) subjBadge.textContent = `${getFilteredFormulas().length} mục`;
+            if (subjPane) subjPane.style.display = "none";
+            if (detailWrap) detailWrap.style.display = "block";
+            switchTab("view");
+          });
+        });
+      }
+
+      function renderViewPane() {
+        if (!paneView) return;
+        const filtered = getFilteredFormulas();
+        if (filtered.length === 0) {
+          paneView.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted);">Chưa có lý thuyết / công thức nào cho môn này.</div>`;
+          return;
+        }
+        paneView.innerHTML = filtered.map((it) => `
+          <div class="swg-f-card">
+            <div style="font-weight:800; font-size:0.98rem;">${swgEscHtml(it.title || "Công thức")}</div>
+            ${it.subject ? `<div style="font-size:0.75rem; color:var(--ink-muted); margin-top:2px;">${swgEscHtml(it.subject)}</div>` : ""}
+            ${it.formula ? `<div class="swg-f-formula-box">${swgRenderFormulaHtml(it.formula)}</div>` : ""}
+            ${it.text ? `<div style="font-size:0.9rem; line-height:1.5; white-space:pre-line; margin-top:6px;">${swgEscHtml(it.text)}</div>` : ""}
+            ${it.image ? `<img src="${it.image}" alt="Hình minh họa" class="swg-f-img" />` : ""}
+          </div>
+        `).join("");
+      }
+
+      function buildBlankedFormula(formulaStr, customBlanksStr) {
+        let raw = String(formulaStr || "").trim();
+        const expected = [];
+        if (customBlanksStr && String(customBlanksStr).trim()) {
+          const targets = String(customBlanksStr).split(",").map((x) => x.trim()).filter(Boolean);
+          targets.forEach((t) => {
+            const idx = raw.indexOf(t);
+            if (idx !== -1) {
+              raw = raw.slice(0, idx) + `[[BLANK:${expected.length}]]` + raw.slice(idx + t.length);
+              expected.push(t);
+            }
+          });
+        }
+        if (expected.length === 0) {
+          // Auto-blank up to 2 meaningful tokens (numbers or variable symbols after = or inside formula)
+          const matches = [];
+          const re = /(?<=[=+\-*/(\s]|^)(\d+(?:[.,]\d+)?|[A-Za-z](?:_[A-Za-z0-9]+)?)(?=[=+\-*/)\s]|$)/g;
+          let m;
+          while ((m = re.exec(raw)) !== null) {
+            matches.push({ val: m[1], start: m.index, end: m.index + m[1].length });
+          }
+          const candidates = matches.filter((x) => x.start > 0);
+          const pickPool = candidates.length > 0 ? candidates : matches;
+          const picks = [];
+          if (pickPool.length >= 1) picks.push(pickPool[Math.floor(Math.random() * pickPool.length)]);
+          if (pickPool.length >= 3) {
+            const secondPool = pickPool.filter((p) => p.start !== picks[0].start);
+            picks.push(secondPool[Math.floor(Math.random() * secondPool.length)]);
+          }
+          picks.sort((a, b) => b.start - a.start);
+          picks.forEach((p, revI) => {
+            const bi = picks.length - 1 - revI;
+            raw = raw.slice(0, p.start) + `[[BLANK:${bi}]]` + raw.slice(p.end);
+          });
+          picks.slice().reverse().forEach((p) => expected.push(p.val));
+        }
+        return { maskedFormula: raw, expected };
+      }
+
+      function _buildFormulaDistractors(correctVal, allFormulas) {
+        const cNorm = normAns(correctVal);
+        const pool = [];
+        const seen = new Set([cNorm]);
+        const addCand = (v) => {
+          const s = String(v || "").trim();
+          const n = normAns(s);
+          if (!s || !n || seen.has(n)) return;
+          seen.add(n);
+          pool.push(s);
+        };
+
+        // 1. Collect real tokens/blanks from other formulas in Firebase
+        allFormulas.forEach((f) => {
+          if (f.blanks) {
+            String(f.blanks).split(",").forEach(addCand);
+          }
+          if (f.formula) {
+            const toks = String(f.formula).match(/\d+(?:[.,]\d+)?|[A-Za-z](?:_[A-Za-z0-9]+)?|\([^()]+\/[^()]+\)/g) || [];
+            toks.forEach(addCand);
+          }
+        });
+
+        // 2. Smart numeric/symbol variants if still fewer than 3
+        if (/^\d+(?:[.,]\d+)?$/.test(String(correctVal).trim())) {
+          const num = Number(String(correctVal).replace(",", "."));
+          if (isFinite(num)) {
+            [num + 1, Math.max(1, num - 1), num * 2, num + 2, Number((num / 2).toFixed(1))].forEach((x) => addCand(String(x)));
+          }
+        }
+        ["2", "3", "4", "N/2", "3.4", "2A", "3G", "L", "H", "π", "x^2", "1/2"].forEach(addCand);
+
+        // Shuffle and take 3 distractors
+        for (let i = pool.length - 1; i > 0; i--) {
+          const r = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[r]] = [pool[r], pool[i]];
+        }
+        const opts = [String(correctVal).trim(), ...pool.slice(0, 3)];
+        for (let i = opts.length - 1; i > 0; i--) {
+          const r = Math.floor(Math.random() * (i + 1));
+          [opts[i], opts[r]] = [opts[r], opts[i]];
+        }
+        return opts;
+      }
+
+      function renderPracticePane() {
+        if (!panePrac) return;
+        const withFormula = getFilteredFormulas().filter((x) => x.formula && String(x.formula).trim());
+        if (withFormula.length === 0) {
+          panePrac.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted);">Chưa có công thức nào để luyện điền chỗ trống. Admin cần thêm ít nhất 1 công thức ở trang Quản trị.</div>`;
+          return;
+        }
+        if (_swgPracIdx >= withFormula.length) _swgPracIdx = 0;
+        const it = withFormula[_swgPracIdx];
+        const { maskedFormula, expected } = buildBlankedFormula(it.formula, it.blanks);
+        _swgPracExpected = expected;
+
+        let activeSlot = 0;
+        const slotDone = expected.map(() => false);
+        const slotOk = expected.map(() => false);
+        const slotOpts = expected.map((ans) => _buildFormulaDistractors(ans, withFormula));
+
+        panePrac.innerHTML = `
+          <div class="swg-f-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <strong style="font-size:0.95rem;">${swgEscHtml(it.title || "Công thức")}</strong>
+              <span class="font-mono" style="font-size:0.76rem; color:var(--ink-muted);">Câu ${_swgPracIdx + 1} / ${withFormula.length}</span>
+            </div>
+            ${it.text ? `<div style="font-size:0.84rem; color:var(--ink-soft); margin-bottom:8px;">${swgEscHtml(it.text)}</div>` : ""}
+            ${it.image ? `<img src="${it.image}" alt="Gợi ý" class="swg-f-img" style="margin-bottom:8px;" />` : ""}
+            <div class="swg-f-formula-box" style="text-align:center; padding:18px 12px;">
+              ${swgRenderFormulaHtml(maskedFormula)}
+            </div>
+            <div id="swgPracHint" style="font-size:0.78rem; color:var(--ink-muted); margin-top:6px; text-align:center;">
+              ${expected.length > 1 ? `Chọn đáp án điền vào <strong>ô trống 1/${expected.length}</strong>` : "Chọn 1 trong 4 đáp án công thức đúng bên dưới:"}
+            </div>
+            <div class="swg-fopt-grid" id="swgPracOpts"></div>
+            <div id="swgPracFeedback" style="font-size:0.85rem; margin:10px 0 4px; min-height:20px; text-align:center;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+              <button type="button" class="btn btn-secondary" id="swgPracShowBtn" style="padding:8px 14px; font-size:0.86rem;">👁 Hiện đáp án</button>
+              <button type="button" class="btn btn-secondary" id="swgPracNextBtn" style="padding:8px 14px; font-size:0.86rem; margin-left:auto;">Câu tiếp →</button>
+            </div>
+          </div>
+        `;
+
+        const slots = Array.from(panePrac.querySelectorAll(".swg-blank-slot"));
+        const optsEl = panePrac.querySelector("#swgPracOpts");
+        const hintEl = panePrac.querySelector("#swgPracHint");
+        const fbEl = panePrac.querySelector("#swgPracFeedback");
+
+        function syncSlotsUI() {
+          slots.forEach((sl, idx) => {
+            sl.classList.toggle("active", idx === activeSlot && !slotDone[idx]);
+          });
+        }
+
+        function renderOptsForSlot(sIdx) {
+          if (!optsEl) return;
+          const ans = _swgPracExpected[sIdx] || "";
+          const choices = slotOpts[sIdx] || [];
+          const keys = ["A", "B", "C", "D"];
+          if (hintEl && _swgPracExpected.length > 1) {
+            hintEl.innerHTML = `Chọn đáp án điền vào <strong>ô trống ${sIdx + 1}/${_swgPracExpected.length}</strong>`;
+          }
+          optsEl.innerHTML = "";
+          choices.forEach((val, ci) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "swg-fopt-btn";
+            btn.innerHTML = `<span class="font-mono" style="font-size:0.75rem; opacity:0.7;">${keys[ci]}.</span> ${swgRenderFormulaHtml(val)}`;
+            if (slotDone[sIdx]) {
+              btn.disabled = true;
+              if (normAns(val) === normAns(ans)) btn.classList.add("ok");
+            }
+            btn.addEventListener("click", () => {
+              if (slotDone[sIdx]) return;
+              const isOk = normAns(val) === normAns(ans);
+              slotDone[sIdx] = true;
+              slotOk[sIdx] = isOk;
+              const sl = slots[sIdx];
+              if (sl) {
+                sl.innerHTML = swgRenderFormulaHtml(ans);
+                sl.classList.remove("active", "ok", "bad");
+                sl.classList.add(isOk ? "ok" : "bad");
+              }
+              optsEl.querySelectorAll(".swg-fopt-btn").forEach((b, bi) => {
+                b.disabled = true;
+                if (normAns(choices[bi]) === normAns(ans)) b.classList.add("ok");
+                else if (bi === ci && !isOk) b.classList.add("bad");
+              });
+              if (isOk) {
+                if (fbEl) fbEl.innerHTML = `<strong style="color:#15803d;">✓ Chính xác!</strong>`;
+              } else {
+                if (fbEl) fbEl.innerHTML = `<strong style="color:#b91c1c;">✗ Chưa đúng — đáp án là:</strong> ${swgRenderFormulaHtml(ans)}`;
+              }
+              // Auto-advance to next unfilled slot if multi-blank formula
+              const nextBlank = slotDone.findIndex((d) => !d);
+              if (nextBlank !== -1) {
+                setTimeout(() => {
+                  activeSlot = nextBlank;
+                  syncSlotsUI();
+                  renderOptsForSlot(activeSlot);
+                }, 650);
+              }
+            });
+            optsEl.appendChild(btn);
+          });
+        }
+
+        slots.forEach((sl, idx) => {
+          sl.addEventListener("click", () => {
+            activeSlot = idx;
+            syncSlotsUI();
+            renderOptsForSlot(activeSlot);
+          });
+        });
+
+        panePrac.querySelector("#swgPracShowBtn")?.addEventListener("click", () => {
+          slots.forEach((sl, idx) => {
+            slotDone[idx] = true;
+            slotOk[idx] = true;
+            sl.innerHTML = swgRenderFormulaHtml(_swgPracExpected[idx] || "");
+            sl.classList.remove("active", "bad");
+            sl.classList.add("ok");
+          });
+          if (fbEl) fbEl.innerHTML = `Đã điền đầy đủ đáp án đúng.`;
+          renderOptsForSlot(activeSlot);
+        });
+
+        panePrac.querySelector("#swgPracNextBtn")?.addEventListener("click", () => {
+          _swgPracIdx = (_swgPracIdx + 1) % withFormula.length;
+          renderPracticePane();
+        });
+
+        syncSlotsUI();
+        renderOptsForSlot(activeSlot);
+      }
+
+      function switchTab(which) {
+        const isView = which === "view";
+        tabView?.classList.toggle("active", isView);
+        tabPrac?.classList.toggle("active", !isView);
+        if (paneView) paneView.style.display = isView ? "block" : "none";
+        if (panePrac) panePrac.style.display = isView ? "none" : "block";
+        if (isView) renderViewPane();
+        else renderPracticePane();
+      }
+
+      tabView?.addEventListener("click", () => switchTab("view"));
+      tabPrac?.addEventListener("click", () => switchTab("practice"));
+
+      async function openFormulaModal() {
+        modal?.classList.add("open");
+        if (subjPane) {
+          subjPane.style.display = "block";
+          subjPane.innerHTML = `<div style="padding:18px; text-align:center; color:var(--ink-muted);">Đang tải danh sách môn…</div>`;
+        }
+        if (detailWrap) detailWrap.style.display = "none";
+        await loadFormulas();
+        showSubjectList();
+      }
+      openBtn?.addEventListener("click", (e) => { e.stopPropagation(); openFormulaModal(); });
+      homeCard?.addEventListener("click", () => openFormulaModal());
+      backBtn?.addEventListener("click", () => showSubjectList());
+      closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
+      modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    })();
   </script>
 
 </body>
