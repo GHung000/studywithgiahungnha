@@ -5552,20 +5552,26 @@
     // ============================================================
     // 14. UPLOAD EXAM & AUTO-SOLVE (TAB 04)
     // ============================================================
-    const STRICT_SOLVE_PROMPT = `Giải toàn bộ đề một cách cẩn thận và chính xác tuyệt đối. Đọc kỹ từng câu hỏi, dữ kiện, hình ảnh và các phương án A, B, C, D trước khi chọn đáp án.
+    const STRICT_SOLVE_PROMPT = `Bạn là trợ lý giải đề chính xác tuyệt đối. Đề thi bên dưới đã được mã hóa rõ ràng:
+- [M1], [M2], ... là câu Trắc nghiệm 4 lựa chọn (A, B, C, D).
+- [T1], [T2], ... là câu Đúng/Sai gồm 4 ý a), b), c), d).
 
-Yêu cầu trả lời (8 bước bắt buộc):
-
-1. Tổng hợp đáp án theo đúng số câu gốc trong đề, thứ tự tăng dần.
-2. Trình bày TẤT CẢ đáp án trên MỘT DÒNG DUY NHẤT, cách nhau bằng dấu phẩy và khoảng trắng.
-3. Định dạng BẮT BUỘC cho trắc nghiệm 4 lựa chọn: CHỈ ghi chữ cái in hoa A, B, C hoặc D (ví dụ: 1-A, 2-B, 3-C, 4-D). Tuyệt đối KHÔNG viết thêm chữ giải thích như "đúng", "chọn", "đáp án", dấu ngoặc sau chữ cái.
-4. Định dạng BẮT BUỘC cho câu Đúng/Sai: ghi rõ từng ý a, b, c, d bằng Đ hoặc S (ví dụ: 5-aĐ/bS/cĐ/dS). Không được mặc định chỉ có 1 ý đúng hoặc 1 ý sai.
-5. Kiểm tra kỹ các câu có từ phủ định (KHÔNG, NGOẠI TRỪ, SAI) và câu hỏi đếm số nhận định đúng/sai.
-6. Không bỏ sót câu nào. Giữ nguyên số thứ tự câu gốc (kể cả khi đề tách nhiều phần).
-7. Đối chiếu lại từng cặp số câu – đáp án ít nhất 1 lần trước khi xuất để tránh lệch câu (A thành B).
-8. Nếu câu nào bị mờ, thiếu dữ kiện hoặc chưa thể chắc chắn 100%, BẮT BUỘC ghi dấu hỏi (ví dụ: 7-?), tuyệt đối KHÔNG ghi chữ như "Chưa đủ" hay "Cần xem lại" và KHÔNG bịa đáp án.
-
-Đầu ra cuối cùng: Chỉ in duy nhất 1 dòng đáp án sạch (không lời chào, không in đậm, không giải thích).`;
+HÃY LÀM ĐÚNG 8 BƯỚC SAU:
+1. Đọc kỹ từng câu hỏi, dữ kiện, hình ảnh và từng phương án trước khi chọn.
+2. Chú ý đặc biệt các từ phủ định (KHÔNG, NGOẠI TRỪ, SAI) và câu hỏi đếm số nhận định đúng/sai.
+3. Với câu Đúng/Sai [T...], xét độc lập từng ý a, b, c, d (không mặc định chỉ có 1 ý đúng hoặc 1 ý sai).
+4. Không bỏ sót câu nào. Nếu câu bị mờ, thiếu dữ kiện hoặc chưa chắc chắn 100%, ghi dấu "?" — tuyệt đối KHÔNG bịa đáp án và KHÔNG ghi chữ "Chưa đủ" hay "Cần xem lại".
+5. TRƯỚC KHI XUẤT MÃ, hãy viết danh sách đối chiếu ngắn dạng:
+   M1: B — (2–4 từ đầu của phương án B)
+   T1: aĐ/bS/cĐ/dS
+   Bước này giúp khóa chặt chữ cái với nội dung, tránh lỗi tự sửa A thành B.
+6. Đối chiếu lại toàn bộ danh sách với đề gốc ít nhất 1 lần (đủ số lượng câu [M] và [T], không lệch số thứ tự).
+7. Ở CUỐI CÙNG câu trả lời, xuất ĐÚNG 1 khối mã riêng biệt, giữ nguyên cặp thẻ <<<SWG_KEY>>> và <<<END_SWG_KEY>>>.
+8. Định dạng BẮT BUỘC bên trong khối mã (KHÔNG in đậm, KHÔNG giải thích, CHỈ chữ in hoa A/B/C/D, Đ/S hoặc ?):
+<<<SWG_KEY>>>
+MCQ: 1=A, 2=B, 3=C, 4=?, ...
+TF: 1=aĐ/bS/cĐ/dS, 2=aS/bĐ/cĐ/dĐ, ...
+<<<END_SWG_KEY>>>`;
 
     let uploadedImages = []; // { name, mimeType, base64, dataUrl }
     let parsedAnswers = [];  // { num, key, flagged }
@@ -5668,10 +5674,62 @@ Yêu cầu trả lời (8 bước bắt buộc):
               throw new Error("Thư viện đọc Word (.docx) chưa tải xong. Kiểm tra mạng hoặc dán trực tiếp.");
             }
             const arrayBuffer = await file.arrayBuffer();
-            const result = await window.mammoth.extractRawText({ arrayBuffer });
-            const text = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(result.value || "") : cleanExamBoilerplate(result.value || "");
+            if (!window._swgDocxImgMap) window._swgDocxImgMap = {};
+            let docxImgCount = 0;
+            const compressDataUrl = (dataUrl) => new Promise((resolve) => {
+              const im = new Image();
+              im.onload = () => {
+                try {
+                  const maxDim = 900;
+                  let w = im.width, h = im.height;
+                  if (w > maxDim || h > maxDim) {
+                    const r = Math.min(maxDim / w, maxDim / h);
+                    w = Math.max(1, Math.round(w * r));
+                    h = Math.max(1, Math.round(h * r));
+                  }
+                  const c = document.createElement("canvas");
+                  c.width = w; c.height = h;
+                  const ctx = c.getContext("2d");
+                  ctx.fillStyle = "#ffffff";
+                  ctx.fillRect(0, 0, w, h);
+                  ctx.drawImage(im, 0, 0, w, h);
+                  resolve(c.toDataURL("image/jpeg", 0.78));
+                } catch (e) { resolve(dataUrl); }
+              };
+              im.onerror = () => resolve(dataUrl);
+              im.src = dataUrl;
+            });
+
+            const result = await window.mammoth.convertToHtml(
+              { arrayBuffer },
+              {
+                convertImage: window.mammoth.images.imgElement(async (image) => {
+                  const b64 = await image.read("base64");
+                  const mime = image.contentType || "image/png";
+                  const rawUrl = `data:${mime};base64,${b64}`;
+                  const compressed = await compressDataUrl(rawUrl);
+                  const id = `swgimg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${docxImgCount++}`;
+                  window._swgDocxImgMap[id] = compressed;
+                  return { src: "", alt: `[[SWG_IMG:${id}]]` };
+                })
+              }
+            );
+            // Convert HTML back to clean line-preserving text while KEEPING [[SWG_IMG:id]] markers!
+            const tmpDiv = document.createElement("div");
+            tmpDiv.innerHTML = result.value || "";
+            tmpDiv.querySelectorAll("img").forEach((imgEl) => {
+              const alt = imgEl.getAttribute("alt") || "";
+              const marker = alt.startsWith("[[SWG_IMG:") ? `\n${alt}\n` : "";
+              imgEl.replaceWith(document.createTextNode(marker));
+            });
+            tmpDiv.querySelectorAll("p, br, div, li, tr, h1, h2, h3, h4").forEach((el) => {
+              if (el.tagName === "BR") el.replaceWith(document.createTextNode("\n"));
+              else el.appendChild(document.createTextNode("\n"));
+            });
+            const rawDocxText = (tmpDiv.textContent || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+            const text = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(rawDocxText) : cleanExamBoilerplate(rawDocxText);
             extractedChunks.push(text);
-            statusMessages.push(`✓ ${name} (Word · ${text.length} ký tự)`);
+            statusMessages.push(`✓ ${name} (Word · ${text.length} ký tự${docxImgCount > 0 ? ` · 🖼 ${docxImgCount} ảnh tự tách` : ""})`);
           } else if (lower.endsWith(".pdf")) {
             if (!window.pdfjsLib) {
               throw new Error("Thư viện đọc PDF chưa tải xong. Kiểm tra mạng hoặc dán trực tiếp.");
@@ -5794,17 +5852,57 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       showToast("Đã nạp đề mẫu & gán đáp án! Bấm Bắt đầu học để làm bài ngay.");
     });
 
+    // Encode parsed or raw exam into unambiguous <<<SWG_EXAM>>> block ([M1].. / [T1]..)
+    function encodeExamToSwgBlock(rawText) {
+      const src = String(rawText || "").trim();
+      if (!src) return "";
+      if (src.includes("<<<SWG_EXAM>>>") && src.includes("<<<END_SWG_EXAM>>>")) {
+        return src;
+      }
+      const parsed = (typeof parseExamTextToQuestions === "function")
+        ? parseExamTextToQuestions(src)
+        : { mcqs: [], tfs: [] };
+      const mcqs = parsed.mcqs || [];
+      const tfs = parsed.tfs || [];
+      if (mcqs.length === 0 && tfs.length === 0) return src;
+
+      const keys = ["A", "B", "C", "D"];
+      const out = ["<<<SWG_EXAM>>>"];
+      if (mcqs.length > 0) {
+        out.push(`[MCQ · ${mcqs.length} câu]`);
+        mcqs.forEach((q, i) => {
+          const cleanStem = String(q.question || "").replace(/^Câu\s*\d+\s*[:.)]?\s*/i, "").replace(/\[\[SWG_IMG:[^\]]+\]\]/g, "[Có hình ảnh]").trim();
+          out.push(`[M${i + 1}] ${cleanStem}`);
+          (q.options || []).forEach((opt, oi) => {
+            out.push(`${keys[oi] || (oi + 1)}. ${String(opt || "").trim()}`);
+          });
+          out.push("");
+        });
+      }
+      if (tfs.length > 0) {
+        out.push(`[TF · ${tfs.length} câu]`);
+        tfs.forEach((g, i) => {
+          const cleanStem = String(g.stem || "").replace(/^Câu\s*\d+\s*[:.)]?\s*/i, "").trim();
+          out.push(`[T${i + 1}] ${cleanStem}`);
+          (g.items || []).forEach((it) => {
+            out.push(`${it.id}) ${String(it.statement || "").trim()}`);
+          });
+          out.push("");
+        });
+      }
+      out.push("<<<END_SWG_EXAM>>>");
+      return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+
     document.getElementById("copyPromptExamBtn").addEventListener("click", () => {
       const examText = document.getElementById("examEditor").value.trim();
       if (!examText) {
         showToast("Hãy tải đề hoặc nhập nội dung câu hỏi trước khi copy.");
         return;
       }
-      const combined = `${STRICT_SOLVE_PROMPT}
-
-===== ĐỀ THI =====
-${examText}`;
-      copyTextSafe(combined, "Đã sao chép đề + Prompt 8 bước! Dán vào Gemini/ChatGPT để lấy dòng đáp án.");
+      const encoded = encodeExamToSwgBlock(examText);
+      const combined = `${STRICT_SOLVE_PROMPT}\n\n===== ĐỀ THI ĐÃ MÃ HÓA =====\n${encoded}`;
+      copyTextSafe(combined, "Đã sao chép Prompt 8 bước + Đề mã hóa [M]/[T]! Dán vào Gemini/ChatGPT nhé.");
     });
 
     document.getElementById("copyAnswerLineBtn").addEventListener("click", () => {
@@ -5902,6 +6000,10 @@ ${examText}`;
           inQuestion = false;
           continue;
         }
+        if (/^\[\[SWG_IMG:[^\]]+\]\]$/.test(line)) {
+          if (inQuestion) kept.push(line);
+          continue;
+        }
         if (/^(\*?\s*[A-D]\s*[.)\]]\s+|[a-d]\s*[.)]\s+)/i.test(line)) {
           if (inQuestion) kept.push(line);
           continue;
@@ -5917,6 +6019,60 @@ ${examText}`;
     // Parse Vietnamese exam text into MCQ (4 options A-D) & True/False (a-d)
     // Handles inline "Câu 13 Sự kiện..." (no colon/newline required) and strips boilerplate
     function parseExamTextToQuestions(rawText) {
+      // Native fast-path for encoded <<<SWG_EXAM>>> blocks ([M1].. / [T1]..)
+      const rawStr = String(rawText || "");
+      const encMatch = rawStr.match(/<<<SWG_EXAM>>>([\s\S]*?)<<<END_SWG_EXAM>>>/);
+      const encBody = encMatch ? encMatch[1] : rawStr;
+      if (/\[M\d+\]|\[T\d+\]/.test(encBody)) {
+        const mcqs = [];
+        const tfs = [];
+        const tagRe = /(?:^|\n)\s*\[(M|T)(\d+)\]\s*/g;
+        const hits = [...encBody.matchAll(tagRe)];
+        if (hits.length > 0) {
+          for (let i = 0; i < hits.length; i++) {
+            const kind = hits[i][1];
+            const num = hits[i][2];
+            const start = hits[i].index + hits[i][0].length;
+            const end = i + 1 < hits.length ? hits[i + 1].index : encBody.length;
+            const blk = encBody.slice(start, end).replace(/\[(?:MCQ|TF)[^\]]*\]/gi, "").trim();
+            if (kind === "M") {
+              const optRe = /(?:^|\n)\s*([ABCD])\s*[.)]\s*/g;
+              const om = [...blk.matchAll(optRe)];
+              if (om.length >= 4) {
+                const picked = [];
+                for (const l of ["A", "B", "C", "D"]) {
+                  const minI = picked.length ? picked[picked.length - 1].index + picked[picked.length - 1][0].length : -1;
+                  const f = om.find((x) => x[1] === l && x.index >= minI);
+                  if (f) picked.push(f);
+                }
+                if (picked.length === 4) {
+                  const stem = blk.slice(0, picked[0].index).replace(/\n+/g, " ").trim();
+                  const options = picked.map((mk, oi) => {
+                    const os = mk.index + mk[0].length;
+                    const oe = oi + 1 < 4 ? picked[oi + 1].index : blk.length;
+                    return blk.slice(os, oe).replace(/\n+/g, " ").trim();
+                  });
+                  const _im = window._swgDocxImgMap || {};
+                  let _qi = "";
+                  const _cs = stem.replace(/\[\[SWG_IMG:([^\]]+)\]\]/g, (_, id) => { if (!_qi && _im[id]) _qi = _im[id]; return ""; }).trim();
+                  const _co = options.map((o) => o.replace(/\[\[SWG_IMG:([^\]]+)\]\]/g, (_, id) => { if (!_qi && _im[id]) _qi = _im[id]; return ""; }).trim());
+                  mcqs.push({ num, label: `Câu ${num}`, subject: "ĐỀ TẢI LÊN · TRẮC NGHIỆM", question: _cs, options: _co, image: _qi || undefined, answer: -1, explanation: "" });
+                }
+              }
+            } else {
+              const tfRe = /(?:^|\n)\s*([a-d])\s*[).]\s+([\s\S]*?)(?=(?:\n\s*[a-d]\s*[).]\s+)|$)/g;
+              const tm = [...blk.matchAll(tfRe)];
+              if (tm.length >= 2) {
+                const stem = blk.slice(0, tm[0].index).replace(/\n+/g, " ").trim() || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+                const items = tm.map((x) => ({ id: x[1].toLowerCase(), statement: x[2].replace(/\n+/g, " ").trim(), answer: null, explain: "" }));
+                tfs.push({ num, label: `Câu ${num}`, subject: "ĐỀ TẢI LÊN · ĐÚNG / SAI", stem, items });
+              }
+            }
+          }
+          if (mcqs.length > 0 || tfs.length > 0) return { mcqs, tfs };
+        }
+      }
+
       let text = cleanExamBoilerplate(rawText);
       if (!text) return { mcqs: [], tfs: [] };
 
@@ -6011,30 +6167,48 @@ ${examText}`;
             const oEnd = idx + 1 < seq.length ? seq[idx + 1].idx : body.length;
             return cleanExamBoilerplate(body.slice(oStart, oEnd).replace(/\n+/g, " "));
           });
+          const _imgMap = window._swgDocxImgMap || {};
+          const _imgRe = /\[\[SWG_IMG:([^\]]+)\]\]/g;
+          let _qImg = "";
+          const _cleanStemNoImg = stem.replace(_imgRe, (_, id) => { if (!_qImg && _imgMap[id]) _qImg = _imgMap[id]; return ""; }).replace(/\s{2,}/g, " ").trim();
+          const _cleanOptsNoImg = options.map((o) => String(o || "").replace(_imgRe, (_, id) => { if (!_qImg && _imgMap[id]) _qImg = _imgMap[id]; return ""; }).replace(/\s{2,}/g, " ").trim());
           mcqs.push({
             num: blk.num,
             label: blk.label,
             subject: "ĐỀ TẢI LÊN · TRẮC NGHIỆM",
-            question: stem,
-            options,
+            question: _cleanStemNoImg,
+            options: _cleanOptsNoImg,
             answer: -1,
+            image: _qImg || undefined,
             explanation: ""
           });
         } else if (tfMatches.length >= 2 && optMarkers.length < 2) {
           // Only classify as True/False when markers are genuinely lowercase a/b/c/d and NOT uppercase MCQ A/B/C/D!
           const firstTfIdx = tfMatches[0].index;
           const stem = cleanExamBoilerplate(tfNormBody.slice(0, firstTfIdx).replace(/\n+/g, " ")) || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
-          const items = tfMatches.map((tm) => ({
-            id: tm[1].toLowerCase(),
-            statement: cleanExamBoilerplate(tm[2].replace(/\n+/g, " ")),
-            answer: null,
-            explain: ""
-          }));
+          const _tfImgMap = window._swgDocxImgMap || {};
+          const _tfImgRe = /\[\[SWG_IMG:([^\]]+)\]\]/g;
+          let _gImg = "";
+          const _cleanTfStem = stem.replace(_tfImgRe, (_, id) => { if (!_gImg && _tfImgMap[id]) _gImg = _tfImgMap[id]; return ""; }).replace(/\s{2,}/g, " ").trim();
+          const items = tfMatches.map((tm) => {
+            let _itImg = "";
+            const _cleanStmt = cleanExamBoilerplate(tm[2].replace(/\n+/g, " "))
+              .replace(_tfImgRe, (_, id) => { if (!_itImg && _tfImgMap[id]) _itImg = _tfImgMap[id]; return ""; })
+              .replace(/\s{2,}/g, " ").trim();
+            return {
+              id: tm[1].toLowerCase(),
+              statement: _cleanStmt,
+              image: _itImg || undefined,
+              answer: null,
+              explain: ""
+            };
+          });
           tfs.push({
             num: blk.num,
             label: blk.label,
             subject: "ĐỀ TẢI LÊN · ĐÚNG / SAI",
-            stem: `${blk.label}: ${stem}`,
+            stem: _cleanTfStem,
+            image: _gImg || undefined,
             items
           });
         }
@@ -6125,7 +6299,8 @@ ${examText}`;
         const keyStr = String(item.key || "").normalize("NFC").trim();
         const normNum = normalizeQNum(item.num);
         if (!normNum) return;
-        if (isTfAnswerToken(keyStr)) {
+        const sec = item.section || (isTfAnswerToken(keyStr) ? "tf" : "mcq");
+        if (sec === "tf") {
           tfMap[normNum] = keyStr;
           tfOrdered.push({ num: normNum, key: keyStr });
         } else {
@@ -6373,7 +6548,7 @@ ${examText}`;
       showToast(
         parsedAnswers.length > 0
           ? `Đã tách & gán đáp án: ${bound.mcBound}/${mcqs.length} câu TN · ${bound.tfBound}/${tfs.length} câu Đúng/Sai!`
-          : `Đã tách ${mcqs.length} câu Trắc nghiệm và ${tfs.length} câu Đúng/Sai!`
+          : `Đã tách ${mcqs.length} câu Trắc nghiệm và ${tfs.length} câu Đúng/Sai${(() => { const n = mcqs.filter(q=>q.image).length + tfs.reduce((a,g)=>a+(g.image?1:0)+(g.items||[]).filter(it=>it.image).length,0); return n>0 ? ` · 🖼 đã tự gán ${n} ảnh!` : ""; })()}`
       );
       if (jumpToQuiz) {
         if (mcqs.length > 0) switchTab("quiz", true);
@@ -6403,36 +6578,68 @@ ${examText}`;
       showToast("Đã xóa nhanh ô đáp án 1 dòng.");
     });
 
-    function parseAndRenderAnswers() {
-      const raw = normalizeSingleLine(document.getElementById("answerLineInput").value);
-      const statusEl = document.getElementById("answerBindStatus");
-      document.getElementById("answerLineInput").value = raw;
+    function decodeAnswerPayload(rawInput) {
+      const original = String(rawInput || "").replace(/```[\s\S]*?```/g, (m) => m.replace(/```/g, "")).replace(/\*\*/g, "").replace(/`/g, "");
+      const keyBlockMatch = original.match(/<<<SWG_KEY>>>([\s\S]*?)<<<END_SWG_KEY>>>/i);
+      const target = keyBlockMatch ? keyBlockMatch[1].trim() : original.trim();
+      const entries = [];
+      let usedBlockFormat = !!keyBlockMatch;
 
-      if (!raw) {
+      // Check structured MCQ: / TF: format (immune to duplicate "Câu 1"!)
+      const mcqLineMatch = target.match(/(?:^|\n|\s)MCQ\s*[:=]\s*([^\n|]+?)(?=(?:\n|\s+TF\s*[:=]|\||$))/i);
+      const tfLineMatch = target.match(/(?:^|\n|\s)TF\s*[:=]\s*([^\n|]+?)(?=(?:\n|\s+MCQ\s*[:=]|\||$))/i);
+
+      const parsePairs = (chunk, forcedSection) => {
+        const cleanChunk = String(chunk || "")
+          .replace(/\r?\n+/g, " ")
+          .replace(/\s+(?=(?:[MT]?\d+)\s*[-–:=.]\s*)/gi, ", ");
+        cleanChunk.split(/\s*[,;]\s*/).filter(Boolean).forEach((part) => {
+          const m = part.match(/^([MT])?(\d+)\s*[-–:=.]\s*(.+)$/i);
+          if (!m) return;
+          const prefix = m[1] ? m[1].toUpperCase() : "";
+          const num = normalizeQNum(m[2]);
+          const key = m[3].normalize("NFC").trim();
+          if (!num) return;
+          const section = forcedSection || (prefix === "T" ? "tf" : (prefix === "M" ? "mcq" : (isTfAnswerToken(key) ? "tf" : "mcq")));
+          entries.push({ num, key, section, flagged: isFlaggedUnknownAnswer(key) });
+        });
+      };
+
+      if (mcqLineMatch || tfLineMatch) {
+        usedBlockFormat = true;
+        if (mcqLineMatch) parsePairs(mcqLineMatch[1], "mcq");
+        if (tfLineMatch) parsePairs(tfLineMatch[1], "tf");
+      } else {
+        parsePairs(target, null);
+      }
+
+      // Build clean compact preview line for input box
+      const mcqPreview = entries.filter((e) => e.section === "mcq").map((e) => `${e.num}=${e.key}`).join(", ");
+      const tfPreview = entries.filter((e) => e.section === "tf").map((e) => `${e.num}=${e.key}`).join(", ");
+      const compact = usedBlockFormat
+        ? [mcqPreview ? `MCQ: ${mcqPreview}` : "", tfPreview ? `TF: ${tfPreview}` : ""].filter(Boolean).join(" | ")
+        : normalizeSingleLine(rawInput);
+
+      return { entries, compact, usedBlockFormat };
+    }
+
+    function parseAndRenderAnswers() {
+      const inpEl = document.getElementById("answerLineInput");
+      const statusEl = document.getElementById("answerBindStatus");
+      const rawVal = inpEl.value;
+
+      if (!String(rawVal || "").trim()) {
         parsedAnswers = [];
         if (statusEl) {
-          statusEl.textContent = "Chưa có dòng đáp án. Hãy dán đáp án dạng: 1-A, 2-B, ..., 152-aĐ/bS/cĐ/dĐ";
+          statusEl.textContent = "Chưa có đáp án. Dán cả đoạn trả lời của AI (có <<<SWG_KEY>>>) hoặc dạng cũ 1-A, 2-B...";
         }
         updateStatusBadge();
         return;
       }
 
-      // Clean markdown bold/backticks/bullets that AI sometimes injects
-      const cleanedRaw = raw
-        .replace(/\*\*/g, "")
-        .replace(/`/g, "")
-        .replace(/\s+(?=\d+\s*[-–:.]\s*)/g, ", ");
-      const parts = cleanedRaw.split(/\s*[,;]\s*/).filter(Boolean);
-      const nextParsed = [];
-      parts.forEach((part) => {
-        const match = part.match(/^(\d+)\s*[-–:.]\s*(.+)$/);
-        if (match) {
-          const num = normalizeQNum(match[1]);
-          const key = match[2].normalize("NFC").trim();
-          const flagged = isFlaggedUnknownAnswer(key);
-          if (num) nextParsed.push({ num, key, flagged });
-        }
-      });
+      const decoded = decodeAnswerPayload(rawVal);
+      const nextParsed = decoded.entries;
+      if (decoded.compact) inpEl.value = decoded.compact;
 
       parsedAnswers = nextParsed;
       if (parsedAnswers.length === 0) {
@@ -6451,7 +6658,7 @@ ${examText}`;
         renderEditableParsedQuestions();
         renderQuiz();
         renderTrueFalse();
-        boundMsg = `✓ Đã gán chính xác: ${bound.mcBound}/${(customQuizData || []).length} câu TN · ${bound.tfBound}/${(customTfGroups || []).length} câu Đúng/Sai`;
+        boundMsg = `✓ ${decoded.usedBlockFormat ? "[Mã SWG_KEY] " : ""}Đã gán chính xác: ${bound.mcBound}/${(customQuizData || []).length} câu TN · ${bound.tfBound}/${(customTfGroups || []).length} câu Đúng/Sai`;
         if (bound.flaggedCount > 0) boundMsg += ` · ⚠ ${bound.flaggedCount} câu chưa rõ (?)`;
         if (bound.shiftedBlocked) boundMsg += ` · ⚠ Số câu không khớp, đã chặn tự lệch đáp án!`;
       } else {
