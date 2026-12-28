@@ -1,0 +1,67 @@
+/* Shared visual formula styles for STUDY WITH GIAHUNG (index.html + admin.html) */
+.swg-formula {
+  font-family: "Times New Roman", "Playfair Display", Georgia, serif;
+  font-size: 1.18rem;
+  line-height: 1.9;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink, #111111);
+}
+.swg-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  line-height: 1.15;
+  font-size: 0.94em;
+}
+.swg-frac .swg-num {
+  border-bottom: 1.6px solid currentColor;
+  padding: 0 4px 2px;
+  min-width: 14px;
+  text-align: center;
+}
+.swg-frac .swg-den {
+  padding: 2px 4px 0;
+  min-width: 14px;
+  text-align: center;
+}
+.swg-sqrt-wrap {
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+.swg-sqrt-rad { font-size: 1.15em; line-height: 1; padding-right: 1px; }
+.swg-sqrt-body {
+  border-top: 1.6px solid currentColor;
+  padding: 0 4px;
+  line-height: 1.25;
+}
+.swg-f-card {
+  border: 1.8px solid var(--ink, #111111);
+  border-radius: 14px;
+  background: var(--paper-pure, #ffffff);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 3px 3px 0 #111111;
+}
+.swg-f-formula-box {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #f5f3ec;
+  border: 1.5px dashed rgba(17,17,17,0.35);
+  overflow-x: auto;
+}
+.swg-f-img {
+  max-width: 100%;
+  max-height: 300px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(17,17,17,0.2);
+  margin-top: 8px;
+  display: block;
+}

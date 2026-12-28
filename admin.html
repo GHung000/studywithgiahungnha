@@ -498,6 +498,8 @@
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛠️</text></svg>" />
+  <link rel="stylesheet" href="./swg-formula.css" />
+  <script src="./swg-formula.js"></script>
 </head>
 <body>
   <!-- LOGIN GATE -->
@@ -920,6 +922,7 @@
           </label>
           <span id="admFormulaImgStatus" style="font-size:0.8rem; color:#555;"></span>
           <button type="button" class="btn btn-sm btn-primary" id="admFormulaSaveBtn">⬆ Đăng Lý thuyết / Công thức</button>
+          <button type="button" class="btn btn-sm" id="admFormulaCancelEditBtn" style="display:none;">Hủy sửa</button>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; margin-bottom:6px;">
           <span id="admFormulaListSummary" style="font-size:0.84rem; font-weight:700; color:#333;">Danh sách công thức đã đăng</span>
@@ -3780,6 +3783,26 @@
         : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
 
       let _pendingImgDataUrl = "";
+      let _editingFormulaId = null;
+      const cancelEditBtn = document.getElementById("admFormulaCancelEditBtn");
+      function resetFormulaForm(keepSubjAndGroup) {
+        _editingFormulaId = null;
+        document.getElementById("admFormulaTitle").value = "";
+        if (!keepSubjAndGroup) {
+          document.getElementById("admFormulaSubject").value = "";
+          document.getElementById("admFormulaGroup").value = "";
+        }
+        if (exprInp) exprInp.value = "";
+        if (previewEl) previewEl.style.display = "none";
+        document.getElementById("admFormulaText").value = "";
+        document.getElementById("admFormulaBlanks").value = "";
+        if (imgInp) imgInp.value = "";
+        if (imgStat) imgStat.textContent = "";
+        _pendingImgDataUrl = "";
+        if (saveBtn) saveBtn.textContent = "⬆ Đăng Lý thuyết / Công thức";
+        if (cancelEditBtn) cancelEditBtn.style.display = "none";
+      }
+      cancelEditBtn?.addEventListener("click", () => resetFormulaForm(true));
       const exprInp = document.getElementById("admFormulaExpr");
       const previewEl = document.getElementById("admFormulaPreview");
       const imgInp = document.getElementById("admFormulaImgInput");
@@ -3828,7 +3851,7 @@
                 <strong>${swgEscHtml(it.title || "Công thức")}</strong>
                 ${it.subject ? `<span style="font-size:0.76rem; color:#555; margin-left:6px;">[${swgEscHtml(it.subject)}]</span>` : ""}${it.group ? `<span style="font-size:0.74rem; background:#fef3c7; border:1px solid #d97706; color:#92400e; padding:1px 6px; border-radius:6px; margin-left:6px; font-weight:700;">📁 ${swgEscHtml(it.group)}</span>` : ""}
               </div>
-              <button type="button" class="btn btn-sm" data-del-formula="${swgEscHtml(it.id)}">Xóa</button>
+              <div style="display:flex; gap:6px; flex-shrink:0;"><button type="button" class="btn btn-sm" data-edit-formula="${swgEscHtml(it.id)}">✏ Sửa</button><button type="button" class="btn btn-sm" data-del-formula="${swgEscHtml(it.id)}">Xóa</button></div>
             </div>
             ${it.formula ? `<div class="swg-f-formula-box">${swgRenderFormulaHtml(it.formula)}</div>` : ""}
             ${it.text ? `<div style="font-size:0.86rem; white-space:pre-line;">${swgEscHtml(it.text)}</div>` : ""}
@@ -3836,6 +3859,29 @@
             ${it.image ? `<img src="${it.image}" alt="Hình minh họa" class="swg-f-img" style="max-height:180px;" />` : ""}
           </div>
         `).join("");
+        listEl.querySelectorAll("[data-edit-formula]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const fid = btn.getAttribute("data-edit-formula");
+            const found = _admFormulasCache.find((x) => x.id === fid);
+            if (!found) return;
+            _editingFormulaId = fid;
+            document.getElementById("admFormulaTitle").value = found.title || "";
+            document.getElementById("admFormulaSubject").value = found.subject || "";
+            _lastSubjVal = found.subject || "";
+            document.getElementById("admFormulaGroup").value = found.group || "";
+            if (exprInp) {
+              exprInp.value = found.formula || "";
+              exprInp.dispatchEvent(new Event("input"));
+            }
+            document.getElementById("admFormulaText").value = found.text || "";
+            document.getElementById("admFormulaBlanks").value = found.blanks || "";
+            _pendingImgDataUrl = found.image || "";
+            if (imgStat) imgStat.textContent = found.image ? "✓ Đang giữ ảnh cũ (chọn file mới để thay)" : "";
+            if (saveBtn) saveBtn.textContent = "💾 Lưu chỉnh sửa";
+            if (cancelEditBtn) cancelEditBtn.style.display = "inline-flex";
+            document.getElementById("admFormulaSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        });
         listEl.querySelectorAll("[data-del-formula]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const fid = btn.getAttribute("data-del-formula");
@@ -3958,7 +4004,7 @@
           alert("Hãy nhập ít nhất tiêu đề, công thức, lý thuyết hoặc ảnh.");
           return;
         }
-        const fid = "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        const fid = _editingFormulaId || ("f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
         const payload = { title, subject, group, formula, text, blanks, image: _pendingImgDataUrl || "", createdAt: Date.now() };
         saveBtn.disabled = true;
         saveBtn.textContent = "Đang đăng…";
@@ -3969,14 +4015,7 @@
             body: JSON.stringify(payload)
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
-          document.getElementById("admFormulaTitle").value = "";
-          if (exprInp) exprInp.value = "";
-          if (previewEl) previewEl.style.display = "none";
-          document.getElementById("admFormulaText").value = "";
-          document.getElementById("admFormulaBlanks").value = "";
-          if (imgInp) imgInp.value = "";
-          if (imgStat) imgStat.textContent = "";
-          _pendingImgDataUrl = "";
+          resetFormulaForm(true);
           await loadAdmFormulas();
         } catch (e) {
           alert("Lỗi lưu công thức lên Firebase: " + e.message);

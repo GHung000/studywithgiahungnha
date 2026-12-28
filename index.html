@@ -3641,6 +3641,8 @@
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
+  <link rel="stylesheet" href="./swg-formula.css" />
+  <script src="./swg-formula.js"></script>
 </head>
 <body>
   <div class="scroll-progress" id="scrollProgress"></div>
@@ -3670,8 +3672,6 @@
           <a href="#luyen-tap">Tải đề</a>
           <a href="#xep-hang">Xếp hạng</a>
           <a href="#lich-hoc">Lịch học</a>
-          <a href="#faq">FAQ</a>
-          <a href="#loi-ich">Lợi ích</a>
         </nav>
 
         <div class="nav-actions">
@@ -3692,10 +3692,7 @@
             <span>Hộp thư</span>
             <span id="inboxUnreadDot" style="display:none; position:absolute; top:-4px; right:-4px; min-width:17px; height:17px; padding:0 4px; border-radius:999px; background:#b91c1c; color:#fff; font-size:0.65rem; font-weight:800; line-height:17px; text-align:center; border:1.5px solid var(--paper);">0</span>
           </button>
-          <button type="button" class="auth-btn" id="navTempleBtn" title="Góc tĩnh tâm — Đi chùa online cầu điểm cao">
-            <span>🪷</span>
-            <span>Đi chùa</span>
-          </button>
+          <button type="button" class="auth-btn" id="navTempleBtn" title="Đi chùa online cầu đỗ đạt &amp; gõ mõ tĩnh tâm"><span>🪷</span><span>Đi chùa</span></button>
           <button type="button" class="auth-btn" id="navSoundBtn" title="Bật/Tắt nhạc nền & âm thanh">
             <span id="navSoundIcon">♪</span>
             <span id="navSoundLabel">Tắt tiếng</span>
@@ -3704,7 +3701,8 @@
             <span class="auth-dot" id="authDot"></span>
             <span id="authBtnLabel">Đăng nhập</span>
           </button>
-<button class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-expanded="false">
+          <button type="button" class="btn btn-primary glass-sweep" id="navStartStudyBtn" style="padding: 9px 16px; font-size: 0.86rem;">Bắt đầu học</button>
+          <button class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-expanded="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
               <line x1="4" y1="12" x2="20" y2="12" />
@@ -3715,11 +3713,10 @@
       </div>
 
       <div class="mobile-menu" id="mobileMenu">
-        <a href="#loi-ich">Lợi ích</a>
         <a href="#tinh-nang">Tính năng</a>
         <a href="#luyen-tap">Luyện tập</a>
         <a href="#xep-hang">Bảng xếp hạng</a>
-        <a href="#faq">FAQ</a>
+        <a href="#cta">Nhận lộ trình</a>
         <button type="button" class="auth-btn" id="mobileTempleBtn" style="justify-content:center; margin-top:4px;">🪷 Đi chùa online</button>
         <button type="button" class="auth-btn" id="mobileAuthBtn" style="justify-content:center; margin-top:4px;">Đăng nhập / ID máy</button>
         <button type="button" class="btn btn-primary" id="mobileStartStudyBtn" style="width:100%;">Bắt đầu học ngay</button>
@@ -3727,12 +3724,12 @@
     </div>
   </header>
 
-  <div id="adminAnnouncementBar" role="status" aria-live="polite">
+  <div id="adminAnnouncementBar" style="display:none;" role="status" aria-live="polite">
     <div class="swg-ann-head">
-      <span id="adminAnnouncementTitle">🔔 Thông báo</span>
+      <div id="adminAnnouncementTitle" style="font-weight:800; font-size:0.9rem; line-height:1.3;">🔔 Thông báo</div>
       <button type="button" class="swg-ann-close" id="adminAnnouncementCloseBtn" aria-label="Đóng thông báo">×</button>
     </div>
-    <div id="adminAnnouncementBody"></div>
+    <div id="adminAnnouncementBody" style="font-size:0.84rem; line-height:1.5; margin-top:4px; white-space:pre-line;"></div>
   </div>
 
   <main id="top">
@@ -3759,10 +3756,13 @@
             </p>
             <div class="hero-cta-row">
               <a href="#luyen-tap" class="btn btn-primary glass-sweep">
-                Bắt Đầu
+                Thử đề ngay
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M5 12h14M13 5l7 7-7 7" />
                 </svg>
+              </a>
+              <a href="#luyen-tap" class="btn btn-secondary glass-sweep delay-1">
+                Tải đề lên ngay
               </a>
             </div>
             <div class="hero-stamps">
@@ -4106,16 +4106,13 @@
                   <span class="note-subject">MIỄN PHÍ</span>
                 </div>
                 <p style="margin: 0; font-size: 0.86rem; color: var(--ink-soft); line-height: 1.55;">
-                  <strong>Bước 1:</strong> Tải file Word/PDF hoặc dán đề vào ô bên dưới.<br />
-                  <strong>Bước 2:</strong> Bấm <strong>Tải JSON + Prompt 8 bước</strong> rồi dán sang Gemini / ChatGPT để lấy 1 dòng đáp án.<br />
-                  <strong>Bước 3:</strong> Dán lại dòng <code>1-A, 2-B, 3-aĐ/bS/cĐ/dS...</code> xuống ô đáp án và bấm <strong>Áp dụng &amp; Tạo bảng chấm</strong>.
+                  <strong>Bước 1:</strong> Tải file <strong>Word / PDF</strong> hoặc dán đề vào ô bên dưới (web tự lọc rác, bỏ phần Trả lời ngắn và giữ nguyên ký hiệu đặc biệt).<br />
+                  <strong>Bước 2:</strong> Bấm nút bên dưới — đề ngắn (<strong>≤ 20.000 ký tự</strong>) web tự <strong>Copy đề + Prompt 8 bước</strong>, đề dài (<strong>&gt; 20.000 ký tự</strong>) web tự <strong>Tải file JSON</strong> để bạn gửi sang Gemini / ChatGPT lấy đáp án.<br />
+                  <strong>Bước 3:</strong> Dán đáp án (<code>&lt;&lt;&lt;SWG_KEY&gt;&gt;&gt;...</code> hoặc <code>1-A, 2-B, 3-aĐ/bS/cĐ/dS...</code>) vào ô đáp án rồi bấm <strong>✦ Tách câu hỏi &amp; Gán đáp án</strong>. Câu nào còn thiếu đáp án sẽ tự đẩy lên đầu để bạn rà nhanh.
                 </p>
                 <div class="mini-btn-row" style="margin-top: 2px;">
                   <button type="button" class="btn btn-primary" id="copyPromptQuickBtn" style="padding: 9px 16px; font-size: 0.85rem; flex: 1;">
-                    Tải JSON + Prompt 8 bước
-                  </button>
-                  <button type="button" class="btn btn-secondary" id="viewPromptQuickBtn" style="padding: 9px 14px; font-size: 0.85rem;">
-                    Xem Prompt
+                    📋 Copy đề + Prompt 8 bước
                   </button>
                 </div>
                 <div style="font-size: 0.76rem; color: var(--ink-muted);">
@@ -4129,7 +4126,6 @@
               <div class="field-label-row" style="margin-top: 0;">
                 <span class="field-label">Đáp án chuẩn (một dòng duy nhất · chỉnh sửa được)</span>
                 <div class="mini-btn-row">
-                  <button type="button" class="mini-btn" id="copyAnswerLineBtn">Sao chép 1 dòng</button>
                   <button type="button" class="mini-btn" id="clearAnswerLineBtn">Xóa nhanh</button>
                 </div>
               </div>
@@ -4148,16 +4144,8 @@
             <div class="field-label-row">
               <span class="field-label">Nội dung đề thi (có thể chỉnh sửa trực tiếp)</span>
               <div class="mini-btn-row">
-                <input type="file" id="ocrImageInput" accept="image/*" multiple style="display:none;" />
-                <button type="button" class="mini-btn" id="ocrImageBtn" title="Chọn 1 hoặc nhiều ảnh để chuyển thành văn bản">📷 Đọc chữ từ ảnh</button>
-                <button type="button" class="mini-btn" id="cleanNoiseBtn" title="Xóa PHẦN I, II, III, tiêu đề trường/sở, số trang, hướng dẫn thừa">🧹 Lọc rác đề</button>
-                <button type="button" class="mini-btn" id="togglePromptBtn">Xem Prompt 8 bước</button>
                 <button type="button" class="mini-btn" id="clearExamBtn">Xóa nội dung</button>
               </div>
-            </div>
-            <div class="ocr-status-box" id="ocrStatusBox">
-              <div id="ocrStatusText">Sẵn sàng nhận diện văn bản từ ảnh (tiếng Việt + tiếng Anh, không cần API key).</div>
-              <div class="ocr-progress-track"><div class="ocr-progress-fill" id="ocrProgressFill"></div></div>
             </div>
             <textarea
               class="studio-textarea"
@@ -4179,7 +4167,6 @@
                 style="flex:1; min-width:220px;"
                 placeholder="Ví dụ: Đề ôn giữa kỳ Toán 12 - Chương 1"
               />
-              <button type="button" class="btn btn-secondary" id="newStudySetBtn" onclick="window._swgStartNewStudySet && window._swgStartNewStudySet()" style="padding: 10px 14px; font-size: 0.86rem;">+ Phần học mới</button>
               <button type="button" class="btn btn-primary" id="saveStudySetBtn" style="padding: 10px 18px; font-size: 0.88rem;">
                 Lưu phần học
               </button>
@@ -4191,10 +4178,7 @@
                 ✦ Tách câu hỏi &amp; Gán đáp án
               </button>
               <button type="button" class="btn btn-secondary" id="copyPromptExamBtn" style="padding: 11px 18px; font-size: 0.9rem;">
-                Tải JSON + Prompt 8 bước
-              </button>
-              <button type="button" class="btn btn-secondary" id="pollinationsSolveBtn" style="padding: 11px 18px; font-size: 0.9rem;" title="AI miễn phí không cần API key (có thể chậm hoặc giới hạn tốc độ)">
-                🤖 AI Free gợi ý đáp án
+                Copy đề + Prompt 8 bước
               </button>
             </div>
 
@@ -4235,13 +4219,13 @@
                 <div class="saved-sets-grid" id="onlineSharedSetsGrid"></div>
               </div>
               <div id="swgFormulaHomeWrap" style="margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
-                <div class="field-label" style="margin-bottom:8px;">📐 Lý thuyết &amp; Công thức theo môn</div>
-                <div id="swgFormulaHomeCard" class="swg-f-card" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:0;">
+                <div class="field-label" style="margin-bottom:8px;">📐 Kho Lý thuyết &amp; Công thức (theo môn)</div>
+                <div id="swgFormulaHomeCard" class="glass-card" style="padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; cursor:pointer; background:var(--paper-alt, #fffdf8); border:1.5px solid var(--ink);">
                   <div>
-                    <div style="font-weight:800; font-size:0.98rem;">Xem Lý thuyết &amp; Công thức</div>
-                    <div style="font-size:0.82rem; color:var(--ink-muted);">Bấm để mở danh sách môn học, xem công thức xếp tầng &amp; luyện điền chỗ trống</div>
+                    <div style="font-weight:800; font-size:0.95rem;">Xem công thức &amp; Luyện điền chỗ trống</div>
+                    <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:2px;">Chọn môn học → chọn mục (VD: CT cuối kì 1) → xem công thức đẹp &amp; luyện trắc nghiệm nhanh.</div>
                   </div>
-                  <button type="button" class="btn btn-primary" id="openFormulaHomeBtn" style="padding:9px 16px; font-size:0.85rem; white-space:nowrap;">Mở danh sách môn →</button>
+                  <button type="button" class="btn btn-primary" id="openFormulaHomeBtn" style="padding:9px 16px; font-size:0.86rem; white-space:nowrap;">📐 Mở kho công thức</button>
                 </div>
               </div>
             </div>
@@ -4282,10 +4266,6 @@
           <div class="rival-card" id="rivalCardWrap" style="display:none;">
             <span id="rivalCardText">Đang tính toán khoảng cách tới người xếp trên bạn...</span>
           </div>
-        <div id="seasonTimerWrap" class="season-timer-bar" style="display:none;">
-          <div><strong id="seasonTimerTitle">🏆 Mùa giải đang diễn ra</strong> <span id="seasonTimerRange" class="font-mono" style="font-size:0.72rem; color:var(--ink-muted);"></span></div>
-          <span class="font-mono" id="seasonTimerCountdown" style="font-weight:800;">--:--:--</span>
-        </div>
         <div id="hallOfFameWrap" style="display:none; margin-top:14px; border:1.5px solid var(--ink); border-radius:12px; padding:12px 14px; background:var(--paper);">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
             <strong class="font-serif" style="font-size:1.05rem;">🏆 Hall of Fame (Vinh danh mùa trước)</strong>
@@ -4315,7 +4295,14 @@
             </div>
           </div>
 
-          <div id="lbPodiumWrap" class="lb-podium-wrap" style="display:none;" aria-label="Bục vinh danh Nhì Nhất Ba"></div>
+          <div id="seasonTimerWrap" class="season-timer-bar" style="display:none; margin-bottom:12px;">
+            <div>
+              <strong id="seasonTimerTitle">Mùa giải</strong>
+              <span id="seasonTimerRange" style="font-size:0.82rem; opacity:0.85; margin-left:6px;"></span>
+            </div>
+            <div id="seasonTimerCountdown" style="font-family:'JetBrains Mono', monospace; font-weight:800;"></div>
+          </div>
+          <div id="lbPodiumWrap" class="lb-podium-wrap" style="display:none;"></div>
           <div class="lb-table-wrap">
             <table class="lb-table">
               <thead>
@@ -4439,150 +4426,48 @@
     <!-- ============================================================
          CTA SECTION
          ============================================================ -->
-
-
-    <!-- ============================================================
-         FAQ SECTION
-         ============================================================ -->
-    <section id="faq">
+    <section id="cta">
       <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">04 · Câu hỏi thường gặp</span>
-          <h2>Một vài điều học sinh hay thắc mắc.</h2>
-          <p>Nhấn vào từng câu hỏi để mở nội dung giải đáp.</p>
-        </div>
-
-        <div class="faq-list reveal" id="faqList">
-          <div class="glass-card glass-sweep faq-item">
-            <button class="faq-trigger" aria-expanded="false">
-              <span>STUDY WITH GIAHUNG phù hợp với học sinh khối lớp nào?</span>
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-content">
-              <div class="faq-content-inner">
-                Trang học tập được thiết kế tối ưu cho học sinh THCS và THPT, đặc biệt hữu ích khi ôn luyện
-                dạng câu hỏi trắc nghiệm 4 lựa chọn, câu hỏi Đúng/Sai nhiều ý và hệ thống hóa lý thuyết trước kỳ thi.
-              </div>
-            </div>
+        <div class="glass-card glass-dark glass-sweep cta-box reveal">
+          <div>
+            <span class="eyebrow" style="border-color: rgba(255,255,255,0.5); color: #faf9f5; background: rgba(255,255,255,0.08); box-shadow: 2px 2px 0 rgba(255,255,255,0.22);">
+              03 · Bắt đầu hành trình
+            </span>
+            <h2>Sẵn sàng biến mỗi buổi tối ôn bài thành một quỹ đạo rõ ràng?</h2>
+            <p>
+              Để lại email hoặc tên lớp của bạn để lưu lộ trình ôn tập mẫu của <strong>STUDY WITH GIAHUNG</strong>
+              (bộ đề trắc nghiệm, câu hỏi đúng/sai và flashcard tự tạo).
+            </p>
+            <form class="cta-form" id="ctaForm">
+              <input
+                type="email"
+                class="cta-input"
+                id="ctaEmail"
+                placeholder="Nhập email học sinh (ví dụ: ten@gmail.com)"
+                required
+              />
+              <button type="submit" class="btn btn-light">Nhận sổ tay miễn phí</button>
+            </form>
+            <div class="cta-note">✦ Không spam · Bạn có thể hủy nhận bất kỳ lúc nào.</div>
           </div>
 
-          <div class="glass-card glass-sweep delay-1 faq-item">
-            <button class="faq-trigger" aria-expanded="false">
-              <span>Tôi có thể tự thêm bộ câu hỏi và lý thuyết riêng của mình không?</span>
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-content">
-              <div class="faq-content-inner">
-                Có! Toàn bộ mã nguồn nằm gói gọn trong một file <code>index.html</code> duy nhất. Bạn chỉ cần mở file
-                bằng trình soạn thảo văn bản và chỉnh mảng dữ liệu <code>quizData</code>, <code>tfData</code> và
-                <code>theoryData</code> trong thẻ <code>&lt;script&gt;</code> là có thể cập nhật đề mới ngay.
-              </div>
-            </div>
+          <div class="cta-bg-drum" aria-hidden="true">
+            <svg width="230" height="230" viewBox="0 0 220 220" fill="none">
+              <g class="spin-dial" style="transform-origin: 110px 110px;">
+                <circle cx="110" cy="110" r="96" stroke="#faf9f5" stroke-width="1.2" stroke-dasharray="5 5" opacity="0.7" />
+                <circle cx="110" cy="110" r="78" stroke="#faf9f5" stroke-width="1.5" opacity="0.9" />
+                <circle cx="110" cy="110" r="56" stroke="#faf9f5" stroke-width="1" opacity="0.6" />
+                <line x1="110" y1="14" x2="110" y2="34" stroke="#faf9f5" stroke-width="1.5" />
+                <line x1="110" y1="186" x2="110" y2="206" stroke="#faf9f5" stroke-width="1.5" />
+                <line x1="14" y1="110" x2="34" y2="110" stroke="#faf9f5" stroke-width="1.5" />
+                <line x1="186" y1="110" x2="206" y2="110" stroke="#faf9f5" stroke-width="1.5" />
+                <circle cx="110" cy="14" r="3" fill="#faf9f5" />
+                <circle cx="206" cy="110" r="3" fill="#faf9f5" />
+              </g>
+              <path d="M110 74 L118 98 L142 104 L122 118 L128 142 L110 128 L92 142 L98 118 L78 104 L102 98 Z" fill="#faf9f5" />
+              <circle cx="110" cy="110" r="6" fill="#0f0f0f" />
+            </svg>
           </div>
-
-          <div class="glass-card glass-sweep delay-2 faq-item">
-            <button class="faq-trigger" aria-expanded="false">
-              <span>Vì sao giao diện lại chọn phong cách trắng đen kiểu notebook?</span>
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-content">
-              <div class="faq-content-inner">
-                Tông màu trắng đen giúp giảm nhiễu màu sắc khi đọc chữ và công thức lâu. Kết hợp họa tiết vũ trụ 2D
-                cùng đường nét Việt Nam truyền thống (trống đồng, hoa sen, mây cổ) mang lại cảm giác vừa hiện đại,
-                vừa gần gũi và giữ trọn sự tập trung.
-              </div>
-            </div>
-          </div>
-
-          <div class="glass-card glass-sweep delay-3 faq-item">
-            <button class="faq-trigger" aria-expanded="false">
-              <span>Tiến độ đánh dấu “Đã thuộc” trong phần lý thuyết có được lưu lại không?</span>
-              <span class="faq-icon">+</span>
-            </button>
-            <div class="faq-content">
-              <div class="faq-content-inner">
-                Trình duyệt của bạn sẽ tự động lưu trạng thái các thẻ lý thuyết đã thuộc bằng <code>localStorage</code>
-                ngay trên thiết bị cá nhân, không cần đăng nhập phức tạp.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <!-- ============================================================
-         BENEFITS SECTION (LỢI ÍCH)
-         ============================================================ -->
-    <section id="loi-ich">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">01 · Lợi ích cốt lõi</span>
-          <h2>Vì sao học sinh chọn góc tự học này mỗi ngày?</h2>
-          <p>
-            Không màu mè gây mỏi mắt, không nhồi nhét rườm rà. Mọi chi tiết đều được sắp xếp
-            mạch lạc như một cuốn vở ghi chép chuẩn mực giữa bầu trời sao tĩnh lặng.
-          </p>
-        </div>
-
-        <div class="benefits-grid">
-          <article class="glass-card glass-sweep benefit-card reveal">
-            <div class="benefit-num">
-              <span>MỤC 01</span>
-              <span>✦</span>
-            </div>
-            <div class="icon-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                <line x1="9" y1="8" x2="16" y2="8" />
-                <line x1="9" y1="12" x2="14" y2="12" />
-              </svg>
-            </div>
-            <h3>Tập trung tuyệt đối kiểu trắng đen</h3>
-            <p>Giao diện sổ tay đơn sắc giảm xao nhãng thị giác, giúp bạn đọc lâu hơn khi ôn thi học kỳ và tốt nghiệp.</p>
-          </article>
-
-          <article class="glass-card glass-sweep delay-1 benefit-card reveal">
-            <div class="benefit-num">
-              <span>MỤC 02</span>
-              <span>◈</span>
-            </div>
-            <div class="icon-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
-            </div>
-            <h3>Chấm điểm & giải thích tức thì</h3>
-            <p>Mỗi câu trắc nghiệm hay đúng/sai đều phản hồi ngay lập tức kèm lý do ngắn gọn để hiểu bản chất thay vì học vẹt.</p>
-          </article>
-
-          <article class="glass-card glass-sweep delay-2 benefit-card reveal">
-            <div class="benefit-num">
-              <span>MỤC 03</span>
-              <span>❋</span>
-            </div>
-            <div class="icon-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 15 8 22 9 17 14 18 21 12 17.5 6 21 7 14 2 9 9 8 12 2" />
-              </svg>
-            </div>
-            <h3>Đúng trọng tâm, nhớ lâu hơn</h3>
-            <p>Lý thuyết cô đọng theo từng thẻ công thức & ý chính, có nút đánh dấu “Đã thuộc” giúp bạn tự kiểm soát tiến độ.</p>
-          </article>
-
-          <article class="glass-card glass-sweep delay-3 benefit-card reveal">
-            <div class="benefit-num">
-              <span>MỤC 04</span>
-              <span>☾</span>
-            </div>
-            <div class="icon-box">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
-            </div>
-            <h3>Học nhẹ nhàng như ngắm sao</h3>
-            <p>Bố cục thoáng, kết hợp nét văn hóa Việt và vũ trụ 2D giúp việc ôn bài bớt áp lực và tạo cảm hứng mỗi tối.</p>
-          </article>
         </div>
       </div>
     </section>
@@ -4608,11 +4493,9 @@
         </div>
         <div class="footer-links">
           <a href="#top">Đầu trang</a>
-          <a href="#loi-ich">Lợi ích</a>
           <a href="#tinh-nang">Tính năng</a>
           <a href="#luyen-tap">Luyện tập</a>
           <a href="#lich-hoc">Lịch học</a>
-          <a href="#faq">FAQ</a>
           <a href="admin.html">Quản trị</a>
         </div>
       </div>
@@ -5563,6 +5446,7 @@
 
     document.getElementById("quizUseSampleBtn").addEventListener("click", () => {
       customQuizData = null;
+      if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
       quizIndex = 0;
       quizScore = 0;
       quizAnsweredMap = {};
@@ -5848,7 +5732,7 @@ TF: 1=aĐ/bS/cĐ/dS, 2=aS/bĐ/cĐ/dĐ, ...
     const promptPreviewEl = document.getElementById("promptPreview");
     promptPreviewEl.textContent = STRICT_SOLVE_PROMPT;
 
-    document.getElementById("viewPromptQuickBtn").addEventListener("click", () => {
+    document.getElementById("viewPromptQuickBtn")?.addEventListener("click", () => {
       promptPreviewEl.classList.toggle("show");
       promptPreviewEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
@@ -5996,6 +5880,7 @@ TF: 1=aĐ/bS/cĐ/dS, 2=aS/bĐ/cĐ/dĐ, ...
             const rawDocxText = (tmpDiv.textContent || "").replace(/\r/g, "").replace(/\t+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
             const text = (typeof extractOnlyQuestionsAndOptions === "function") ? extractOnlyQuestionsAndOptions(rawDocxText) : cleanExamBoilerplate(rawDocxText);
             extractedChunks.push(text);
+            setTimeout(() => { if (typeof syncCopyDownloadBtnMode === "function") syncCopyDownloadBtnMode(); }, 80);
             statusMessages.push(`✓ ${name} (Word · ${text.length} ký tự${docxImgCount > 0 ? ` · 🖼 ${docxImgCount} ảnh tự tách` : ""})`);
           } else if (lower.endsWith(".pdf")) {
             if (!window.pdfjsLib) {
@@ -6082,7 +5967,7 @@ TF: 1=aĐ/bS/cĐ/dS, 2=aS/bĐ/cĐ/dĐ, ...
       }
     });
 
-    document.getElementById("togglePromptBtn").addEventListener("click", () => {
+    document.getElementById("togglePromptBtn")?.addEventListener("click", () => {
       promptPreviewEl.classList.toggle("show");
     });
 
@@ -6161,6 +6046,32 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
     }
 
+    const SWG_COPY_DOWNLOAD_LIMIT = 20000;
+    function syncCopyDownloadBtnMode() {
+      const btn = document.getElementById("copyPromptExamBtn");
+      const qBtn = document.getElementById("copyPromptQuickBtn");
+      const ed = document.getElementById("examEditor");
+      if (!btn || !ed) return;
+      const len = (ed.value || "").trim().length;
+      const isLong = len > SWG_COPY_DOWNLOAD_LIMIT;
+      const lbl = isLong
+        ? `⬇ Tải JSON + Prompt 8 bước (${len.toLocaleString("vi-VN")} ký tự)`
+        : (len > 0 ? `📋 Copy đề + Prompt 8 bước (${len.toLocaleString("vi-VN")} ký tự)` : "📋 Copy đề + Prompt 8 bước");
+      const ttl = isLong
+        ? "Đề dài (> 20.000 ký tự) — tự chuyển sang tải file JSON để gửi Gemini"
+        : "Đề ngắn (≤ 20.000 ký tự) — tự chuyển sang sao chép trực tiếp";
+      btn.textContent = lbl;
+      btn.dataset.exportMode = isLong ? "download" : "copy";
+      btn.title = ttl;
+      if (qBtn) {
+        qBtn.textContent = lbl;
+        qBtn.title = ttl;
+      }
+    }
+    document.getElementById("examEditor")?.addEventListener("input", syncCopyDownloadBtnMode);
+    document.getElementById("examEditor")?.addEventListener("change", syncCopyDownloadBtnMode);
+    setTimeout(syncCopyDownloadBtnMode, 120);
+
     document.getElementById("copyPromptExamBtn").addEventListener("click", () => {
       const examText = document.getElementById("examEditor").value.trim();
       if (!examText) {
@@ -6212,8 +6123,15 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         })
       };
 
-      // Download compact JSON file (minified to save tokens when uploading to Gemini!)
+      // Auto-switch: short exam (<= 20,000 chars) -> COPY directly; long exam (> 20,000 chars) -> DOWNLOAD JSON
       const jsonStr = JSON.stringify(payload);
+      if (examText.length <= SWG_COPY_DOWNLOAD_LIMIT) {
+        copyTextSafe(
+          `${STRICT_SOLVE_PROMPT}\n\nDỮ LIỆU ĐỀ THI (JSON SWG_EXAM_V1):\n${jsonStr}`,
+          `Đã copy đề + Prompt 8 bước (${examText.length.toLocaleString("vi-VN")} ký tự) — dán thẳng vào Gemini nhé!`
+        );
+        return;
+      }
       const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -6235,7 +6153,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       }
     });
 
-    document.getElementById("copyAnswerLineBtn").addEventListener("click", () => {
+    document.getElementById("copyAnswerLineBtn")?.addEventListener("click", () => {
       const line = document.getElementById("answerLineInput").value.trim();
       copyTextSafe(line, "Đã sao chép dòng đáp án chuẩn!");
     });
@@ -6965,6 +6883,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       }
 
       customQuizData = mcqs.length > 0 ? mcqs : null;
+      if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
       customTfGroups = tfs.length > 0 ? tfs : null;
 
       quizIndex = 0;
@@ -7478,6 +7397,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       document.getElementById("answerLineInput").value = setObj.answerLine || "";
 
       customQuizData = setObj.mcqs && setObj.mcqs.length > 0 ? JSON.parse(JSON.stringify(setObj.mcqs)) : null;
+      if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
       customTfGroups = setObj.tfs && setObj.tfs.length > 0 ? JSON.parse(JSON.stringify(setObj.tfs)) : null;
       customTheoryData = setObj.theory && setObj.theory.length > 0 ? JSON.parse(JSON.stringify(setObj.theory)) : null;
 
@@ -9687,128 +9607,12 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       });
     }
 
-    async function _callPollinationsText(promptText) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 35000);
-      try {
-        const res = await fetch("https://text.pollinations.ai/", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: ctrl.signal,
-          body: JSON.stringify({
-            messages: [
-              {
-                role: "system",
-                content: "Bạn là giáo viên THPT Việt Nam. Chỉ trả về DUY NHẤT đáp án trong khối <<<SWG_KEY>>> ... <<<END_SWG_KEY>>> theo đúng định dạng:\nMCQ: 1=A 2=C\nTF: 1=aĐ/bS/cĐ/dS\nKhông thêm giải thích."
-              },
-              { role: "user", content: promptText }
-            ],
-            model: "openai",
-            seed: 42
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return await res.text();
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
-    document.getElementById("pollinationsSolveBtn")?.addEventListener("click", async () => {
-      const btn = document.getElementById("pollinationsSolveBtn");
-      if (!btn || btn.disabled) return;
-
-      // Auto-parse examEditor first if nothing parsed yet
-      if ((!customQuizData || customQuizData.length === 0) && (!customTfGroups || customTfGroups.length === 0)) {
-        const raw = (document.getElementById("examEditor")?.value || "").trim();
-        if (!raw) {
-          showToast("Hãy tải file đề hoặc dán câu hỏi trước khi nhờ AI.");
-          return;
-        }
-        parseExamAndPush(false);
-      }
-
-      const mcqs = customQuizData || [];
-      const tfs = customTfGroups || [];
-      const targetMcqs = mcqs.map((q, i) => ({ q, i })).filter(({ q }) => !(q && q.answer >= 0 && q.answer < 4));
-      const targetTfs = tfs.map((g, i) => ({ g, i })).filter(({ g }) => !g || !Array.isArray(g.items) || g.items.some((it) => it.answer !== true && it.answer !== false));
-
-      if (targetMcqs.length === 0 && targetTfs.length === 0) {
-        showToast("Tất cả câu hỏi đều đã có đáp án rồi!");
-        return;
-      }
-
-      const origLabel = btn.textContent;
-      btn.disabled = true;
-      const chunks = [];
-      for (let k = 0; k < targetMcqs.length; k += 12) chunks.push({ kind: "mcq", items: targetMcqs.slice(k, k + 12) });
-      for (let k = 0; k < targetTfs.length; k += 5) chunks.push({ kind: "tf", items: targetTfs.slice(k, k + 5) });
-
-      let appliedKeys = [];
-      let failedChunks = 0;
-
-      for (let ci = 0; ci < chunks.length; ci++) {
-        btn.textContent = `⏳ AI đang giải (${ci + 1}/${chunks.length})...`;
-        const ch = chunks[ci];
-        let pLines = [];
-        if (ch.kind === "mcq") {
-          pLines.push("Giải trắc nghiệm sau. Ghi theo đúng số câu gốc (VD: MCQ: 1=A 2=B):");
-          ch.items.forEach(({ q, i }) => {
-            const num = i + 1;
-            const opts = (q.options || []).map((o, oi) => `${["A","B","C","D"][oi]}. ${o}`).join(" | ");
-            pLines.push(`Câu ${num}: ${q.question}\n  ${opts}`);
-          });
-        } else {
-          pLines.push("Giải Đúng/Sai sau. Ghi theo đúng số câu gốc (VD: TF: 1=aĐ/bS/cĐ/dS):");
-          ch.items.forEach(({ g, i }) => {
-            const num = i + 1;
-            const its = (g.items || []).map((it) => `${it.id}) ${it.statement}`).join(" | ");
-            pLines.push(`Câu ${num}: ${g.stem}\n  ${its}`);
-          });
-        }
-
-        try {
-          const reply = await _callPollinationsText(pLines.join("\n"));
-          if (reply) appliedKeys.push(reply.trim());
-        } catch (err) {
-          failedChunks++;
-        }
-      }
-
-      btn.disabled = false;
-      btn.textContent = origLabel;
-
-      if (appliedKeys.length === 0) {
-        showToast("AI miễn phí (Pollinations) đang bận hoặc giới hạn tốc độ. Bạn có thể thử lại hoặc dùng nút Tải JSON + Prompt 8 bước.");
-        return;
-      }
-
-      const combinedReply = appliedKeys.join("\n");
-      const ansEd = document.getElementById("answerEditor");
-      if (ansEd) {
-        ansEd.value = (ansEd.value.trim() ? ansEd.value.trim() + "\n" : "") + combinedReply;
-      }
-
-      try {
-        const parsed = parseAnswerKeyText(combinedReply);
-        const st = applyAnswerKeyToParsedQuestions(parsed);
-        renderEditableParsedQuestions();
-        renderQuiz();
-        renderTrueFalse();
-        const boxBody = document.getElementById("parsedQuestionsBody");
-        const toggleBtn = document.getElementById("toggleParsedCollapseBtn");
-        if (boxBody) boxBody.style.display = "block";
-        if (toggleBtn) toggleBtn.textContent = "▲ Thu gọn câu hỏi";
-        showToast(`🤖 AI đã gợi ý đáp án: +${st.mcBound || 0} TN, +${st.tfBound || 0} Đ/S${failedChunks > 0 ? ` (${failedChunks} đợt bị giới hạn)` : ""}. Hãy rà lại trước khi học!`);
-      } catch (e) {
-        showToast("AI đã trả kết quả vào ô đáp án nhưng chưa tự tách hết — bạn xem lại ô đáp án nhé.");
-      }
-    });
-
     // ============================================================
     // 21. SYNC ADMIN CONTROLS (THÔNG BÁO, KHÓA BẢNG ĐIỂM, KHO ĐỀ CHUNG)
     // ============================================================
     async function syncAdminControls() {
+      if (document.hidden && window._swgAdminSyncedOnce) return;
+      window._swgAdminSyncedOnce = true;
       try {
         const [annRes, setRes, sharedRes] = await Promise.all([
           fetch(`${FB_ROOT_URL}/announcement.json`).catch(() => null),
@@ -9851,6 +9655,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
 
         // Shared online study sets (ADMIN-ASSIGNED → +2 điểm mỗi câu đúng 1 lần)
         if (sharedRes && sharedRes.ok) {
+          if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
           const sharedData = await sharedRes.json();
           const wrap = document.getElementById("onlineSharedSetsWrap");
           const grid = document.getElementById("onlineSharedSetsGrid");
