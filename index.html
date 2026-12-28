@@ -3471,8 +3471,7 @@
             <span class="auth-dot" id="authDot"></span>
             <span id="authBtnLabel">Đăng nhập</span>
           </button>
-          <button type="button" class="btn btn-primary glass-sweep" id="navStartStudyBtn" style="padding: 9px 16px; font-size: 0.86rem;">Bắt đầu học</button>
-          <button class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-expanded="false">
+<button class="menu-toggle" id="menuToggle" aria-label="Mở menu" aria-expanded="false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <line x1="4" y1="7" x2="20" y2="7" />
               <line x1="4" y1="12" x2="20" y2="12" />
@@ -6027,6 +6026,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         // End marker, page number, exam code, decorative separator lines
         /(?:^|\n)\s*[-–—=*\s]*HẾT[-–—=*\s]*(?=\n|$)/gi,
         /(?:^|\n)\s*(?:Trang|Page)\s+\d+\s*(?:\/\s*\d+)?\s*(?=\n|$)/gi,
+        /Trong\s+mỗi\s+ý\s+a\)\s*,?\s*b\)\s*,?\s*[ce]\)\s*,?\s*d\)[^\n.]*(?:chọn\s+đúng\s+hoặc\s+sai|đúng\s+hay\s+sai)[^\n.]*\.?/gi,
         /(?:^|\n)\s*Mã\s+đề(?:\s+thi)?\s*[:.]?\s*\w+\s*(?=\n|$)/gi,
         /(?:^|\n)\s*[-–—=_*•·]{4,}\s*(?=\n|$)/g
       ];
@@ -6136,7 +6136,11 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
               }
             }
           }
-          if (mcqs.length > 0 || tfs.length > 0) return { mcqs, tfs };
+          if (mcqs.length > 0 || tfs.length > 0) {
+            mcqs.forEach((q, i) => { q.num = String(i + 1); q.swgId = `M${i + 1}`; q.label = `Câu ${i + 1} (M${i + 1})`; });
+            tfs.forEach((g, i) => { g.num = String(i + 1); g.swgId = `T${i + 1}`; g.label = `Câu ${i + 1} (T${i + 1})`; });
+            return { mcqs, tfs };
+          }
         }
       }
 
@@ -6279,6 +6283,21 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
             items
           });
         }
+      });
+
+      // Force strictly sequential numbering matching JSON export & <<<SWG_KEY>>> 1-to-1!
+      // Prevents duplicate "Câu 1" across sections from ever colliding or flipping answers.
+      mcqs.forEach((q, i) => {
+        q.origNum = q.num;
+        q.num = String(i + 1);
+        q.swgId = `M${i + 1}`;
+        q.label = `Câu ${i + 1} (M${i + 1})`;
+      });
+      tfs.forEach((g, i) => {
+        g.origNum = g.num;
+        g.num = String(i + 1);
+        g.swgId = `T${i + 1}`;
+        g.label = `Câu ${i + 1} (T${i + 1})`;
       });
 
       return { mcqs, tfs };
@@ -7190,7 +7209,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       document.body.classList.remove("focus-mode-open");
     }
 
-    document.getElementById("navStartStudyBtn").addEventListener("click", openFocusMode);
+    document.getElementById("navStartStudyBtn")?.addEventListener("click", openFocusMode);
     document.getElementById("mobileStartStudyBtn").addEventListener("click", () => {
       mobileMenu.classList.remove("open");
       openFocusMode();
@@ -13144,6 +13163,74 @@ Yêu cầu:
     });
     document.getElementById("swgRepSendBtn")?.addEventListener("click", () => _saveReportToFirebase(false));
     document.getElementById("swgRepEmailBtn")?.addEventListener("click", () => _saveReportToFirebase(true));
+  })();
+  </script>
+
+
+  <!-- Unclosable Maintenance Mode Overlay (controlled by Admin /settings.json -> maintenanceMode) -->
+  <div id="swgMaintenanceOverlay" role="alertdialog" aria-modal="true" aria-labelledby="swgMaintTitle" style="display:none; position:fixed; inset:0; z-index:999999; background:rgba(24,20,18,0.82); backdrop-filter:blur(8px); align-items:center; justify-content:center; padding:18px;">
+    <div style="background:#fffdf7; border:3px solid #1c1917; border-radius:22px; box-shadow:8px 8px 0 #1c1917; max-width:430px; width:100%; padding:28px 24px; text-align:center; color:#1c1917;">
+      <div style="font-size:2.6rem; line-height:1; margin-bottom:10px;">🛠️</div>
+      <h2 id="swgMaintTitle" style="margin:0 0 8px; font-size:1.38rem; font-weight:900; letter-spacing:-0.01em;">Đang bảo trì web</h2>
+      <p id="swgMaintMsg" style="margin:0 0 16px; font-size:0.93rem; color:#44403c; line-height:1.5;">Hệ thống đang được Admin bảo trì và cập nhật. Vui lòng quay lại sau nhé!</p>
+      <div style="display:inline-flex; align-items:center; gap:8px; background:#fef3c7; border:1.5px solid #d97706; color:#92400e; padding:6px 14px; border-radius:999px; font-size:0.78rem; font-weight:800;">
+        <span style="width:8px; height:8px; border-radius:50%; background:#d97706; display:inline-block; animation:swgMaintPulse 1.4s ease-in-out infinite;"></span>
+        <span>Tự mở lại ngay khi Admin tắt bảo trì</span>
+      </div>
+    </div>
+  </div>
+  <style>
+    @keyframes swgMaintPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+  </style>
+  <script id="swgV22MaintenanceScript">
+  (() => {
+    let _maintActive = false;
+    function _setMaintUI(isOn, msg) {
+      const ov = document.getElementById("swgMaintenanceOverlay");
+      const msgEl = document.getElementById("swgMaintMsg");
+      if (!ov) return;
+      _maintActive = !!isOn;
+      if (isOn) {
+        if (msgEl) {
+          msgEl.textContent = (typeof msg === "string" && msg.trim())
+            ? msg.trim()
+            : "Hệ thống đang được Admin bảo trì và cập nhật. Vui lòng quay lại sau nhé!";
+        }
+        ov.style.display = "flex";
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+      } else {
+        ov.style.display = "none";
+        document.documentElement.style.overflow = "";
+        document.body.style.overflow = "";
+      }
+    }
+
+    // Block Escape key while maintenance overlay is active (cannot be dismissed!)
+    document.addEventListener("keydown", (e) => {
+      if (_maintActive && e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+
+    async function _checkMaintenanceMode() {
+      try {
+        if (typeof FB_ROOT_URL === "undefined" || !FB_ROOT_URL) return;
+        const res = await fetch(`${FB_ROOT_URL}/settings.json?_t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const s = await res.json();
+        if (s && typeof s === "object") {
+          _setMaintUI(!!s.maintenanceMode, s.maintenanceMsg || "");
+        }
+      } catch (e) {}
+    }
+
+    _checkMaintenanceMode();
+    setInterval(_checkMaintenanceMode, 5000);
   })();
   </script>
 
