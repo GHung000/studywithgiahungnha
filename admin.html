@@ -930,6 +930,28 @@
         </div>
         <div id="admFormulaList" style="margin-top:6px;"></div>
       </div>
+      <div class="box-card" style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h3 style="margin:0;">🃏 Kho Flashcard Online (giao riêng cho học sinh)</h3>
+          <span class="badge" id="admFcCountBadge">0 bộ</span>
+        </div>
+        <div style="font-size:0.8rem; color:var(--ink-muted); margin-bottom:10px;">
+          Đăng các bộ Flashcard độc lập xuống trang học sinh (đồng bộ tại <code>/settings/flashcards</code>). Học sinh thấy riêng ở tab <strong>Flashcard tự tạo</strong> → <strong>Bộ Flashcard từ Admin</strong>.
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <input type="text" id="admFcNameInput" class="input" style="flex:1; min-width:220px;" placeholder="Tên bộ Flashcard (VD: Từ vựng Anh Unit 5)..." />
+          <label class="btn btn-sm" style="cursor:pointer;">
+            ↑ Tải file .txt/.md
+            <input type="file" id="admFcFileInput" accept=".txt,.md,text/plain" style="display:none;" />
+          </label>
+        </div>
+        <textarea id="admFcRawInput" class="input" style="width:100%; min-height:120px; font-family:monospace; font-size:0.82rem;" placeholder="Mặt trước: Đạo hàm của y = x² là gì?&#10;Mặt sau: y' = 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong SI?&#10;Mặt sau: Newton (N)"></textarea>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" class="btn btn-sm btn-primary" id="admFcSaveBtn">⬆ Đăng bộ Flashcard Online</button>
+          <button type="button" class="btn btn-sm" id="admFcCancelEditBtn" style="display:none;">Hủy sửa</button>
+        </div>
+        <div id="admFcList" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
     </section>
 
     <!-- TAB 4: SEASON RESET & HALL OF FAME (#8, #9) -->
@@ -4048,6 +4070,162 @@
       });
 
       loadAdmFormulas();
+    })();
+  </script>
+
+
+  <script>
+    (function() {
+      const DB_ROOT = (typeof FB_ROOT !== "undefined" && FB_ROOT)
+        ? FB_ROOT.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      let _admFcMap = {};
+      let _admFcEditId = null;
+
+      function escFc(s) {
+        return String(s || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      }
+
+      function parseAdmFc(rawText) {
+        const text = (rawText || "").replace(/\r\n/g, "\n").trim();
+        if (!text) return [];
+        const cards = [];
+        const labelRe = /(?:^|\n)\s*(?:\*\*)?(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu(?:\s*hỏi)?)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)\n\s*(?:\*\*)?(?:Mặt\s*sau|Mat\s*sau|Back|A|Đáp\s*án|Trả\s*lời)(?:\*\*)?\s*[:\-–]\s*([\s\S]*?)(?=(?:\n\s*(?:---+|\*\*(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu)|(?:Mặt\s*trước|Mat\s*truoc|Front|Q|Câu(?:\s*hỏi)?)\s*[:\-–]))|$)/gi;
+        let m;
+        while ((m = labelRe.exec(text)) !== null) {
+          const front = (m[1] || "").trim();
+          const back = (m[2] || "").replace(/\n\s*---+$/g, "").trim();
+          if (front && back) cards.push({ front, back });
+        }
+        if (cards.length) return cards;
+        text.split("\n").map((l) => l.trim()).filter((l) => l && l !== "---").forEach((line) => {
+          const sep = line.includes("::") ? "::" : (line.includes("|") ? "|" : null);
+          if (sep) {
+            const idx = line.indexOf(sep);
+            const front = line.slice(0, idx).trim();
+            const back = line.slice(idx + sep.length).trim();
+            if (front && back) cards.push({ front, back });
+          }
+        });
+        return cards;
+      }
+
+      function renderAdmFcList() {
+        const listEl = document.getElementById("admFcList");
+        const badgeEl = document.getElementById("admFcCountBadge");
+        if (!listEl) return;
+        const entries = Object.entries(_admFcMap || {})
+          .filter(([, v]) => v && typeof v === "object")
+          .sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+        if (badgeEl) badgeEl.textContent = `${entries.length} bộ`;
+        if (!entries.length) {
+          listEl.innerHTML = `<div style="font-size:0.82rem; color:#666;">Chưa có bộ Flashcard Online nào.</div>`;
+          return;
+        }
+        listEl.innerHTML = entries.map(([id, s]) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; border:1px solid #d6d3d1; border-radius:8px; background:#fff;">
+            <div>
+              <strong>${escFc(s.name || "Bộ Flashcard")}</strong>
+              <span style="font-size:0.78rem; color:#666; margin-left:6px;">${(s.cards || []).length} thẻ</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm" data-adm-fc-edit="${escFc(id)}">✏ Sửa</button>
+              <button type="button" class="btn btn-sm" style="color:#9b1c1c; border-color:#9b1c1c;" data-adm-fc-del="${escFc(id)}">Xóa</button>
+            </div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll("[data-adm-fc-edit]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.admFcEdit;
+            const item = _admFcMap[id];
+            if (!item) return;
+            _admFcEditId = id;
+            document.getElementById("admFcNameInput").value = item.name || "";
+            document.getElementById("admFcRawInput").value = (item.cards || []).map((c) => `Mặt trước: ${c.front || ""}\nMặt sau: ${c.back || ""}`).join("\n\n");
+            document.getElementById("admFcSaveBtn").textContent = "Cập nhật bộ Flashcard";
+            document.getElementById("admFcCancelEditBtn").style.display = "inline-flex";
+          });
+        });
+        listEl.querySelectorAll("[data-adm-fc-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const id = btn.dataset.admFcDel;
+            const item = _admFcMap[id];
+            if (!item || !confirm(`Xóa bộ Flashcard "${item.name}"?`)) return;
+            try {
+              await fetch(`${DB_ROOT}/settings/flashcards/${encodeURIComponent(id)}.json`, { method: "DELETE" });
+              delete _admFcMap[id];
+              renderAdmFcList();
+              if (typeof toast === "function") toast("Đã xóa bộ Flashcard.");
+            } catch (e) {
+              alert("Lỗi xóa Flashcard: " + e.message);
+            }
+          });
+        });
+      }
+
+      async function loadAdmFc() {
+        try {
+          const r = await fetch(`${DB_ROOT}/settings/flashcards.json?_t=${Date.now()}`, { cache: "no-store" });
+          if (r.ok) {
+            const d = await r.json();
+            _admFcMap = (d && typeof d === "object") ? d : {};
+            renderAdmFcList();
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById("admFcFileInput")?.addEventListener("change", (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          document.getElementById("admFcRawInput").value = String(rd.result || "");
+          if (!document.getElementById("admFcNameInput").value.trim()) {
+            document.getElementById("admFcNameInput").value = f.name.replace(/\.(txt|md)$/i, "");
+          }
+        };
+        rd.readAsText(f, "UTF-8");
+        e.target.value = "";
+      });
+
+      document.getElementById("admFcCancelEditBtn")?.addEventListener("click", () => {
+        _admFcEditId = null;
+        document.getElementById("admFcNameInput").value = "";
+        document.getElementById("admFcRawInput").value = "";
+        document.getElementById("admFcSaveBtn").textContent = "⬆ Đăng bộ Flashcard Online";
+        document.getElementById("admFcCancelEditBtn").style.display = "none";
+      });
+
+      document.getElementById("admFcSaveBtn")?.addEventListener("click", async () => {
+        const name = document.getElementById("admFcNameInput").value.trim();
+        const raw = document.getElementById("admFcRawInput").value;
+        const cards = parseAdmFc(raw);
+        if (!name) { alert("Vui lòng nhập tên bộ Flashcard!"); return; }
+        if (!cards.length) { alert("Chưa nhận dạng được thẻ nào. Dùng định dạng: Mặt trước: ... / Mặt sau: ..."); return; }
+        const id = _admFcEditId || `fc_${Date.now()}`;
+        const payload = { name, cards, updatedAt: Date.now() };
+        try {
+          const res = await fetch(`${DB_ROOT}/settings/flashcards/${encodeURIComponent(id)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          _admFcMap[id] = payload;
+          _admFcEditId = null;
+          document.getElementById("admFcNameInput").value = "";
+          document.getElementById("admFcRawInput").value = "";
+          document.getElementById("admFcSaveBtn").textContent = "⬆ Đăng bộ Flashcard Online";
+          document.getElementById("admFcCancelEditBtn").style.display = "none";
+          renderAdmFcList();
+          if (typeof toast === "function") toast(`Đã đăng bộ Flashcard "${name}" (${cards.length} thẻ)!`);
+        } catch (e) {
+          alert("Lỗi lưu Flashcard lên Firebase: " + e.message);
+        }
+      });
+
+      loadAdmFc();
     })();
   </script>
 

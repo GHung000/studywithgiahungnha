@@ -3638,6 +3638,71 @@
       background: #16a34a;
       transition: width 0.2s ease;
     }
+  
+    /* ===== V45: Flashcard Library & [TỆ] [TỐT] [TẠM] Rating Buttons ===== */
+    .fc-rate-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .fc-rate-btn {
+      padding: 13px 10px;
+      border-radius: 12px;
+      border: 2px solid #111;
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 3px 0 #111;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+    }
+    .fc-rate-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .fc-rate-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #111; }
+    .fc-rate-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .fc-rate-bad { background: #dc2626; border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d; }
+    .fc-rate-good { background: #16a34a; border-color: #14532d; box-shadow: 0 3px 0 #14532d; }
+    .fc-rate-ok { background: #eab308; border-color: #713f12; color: #1c1917; box-shadow: 0 3px 0 #713f12; }
+    .fc-prev-mini-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 10px;
+    }
+    .fc-prev-mini-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--ink-muted, #78716c);
+      background: transparent;
+      color: var(--ink-soft, #44403c);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .fc-prev-mini-btn:hover:not(:disabled) { background: rgba(17,17,17,0.06); color: var(--ink, #111); }
+    .fc-prev-mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    body[data-theme="dark"] .fc-prev-mini-btn { color: #d6d3d1; border-color: #57534e; }
+    .fc-set-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .fc-set-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--ink, #111);
+      background: var(--paper-alt, #fffdf8);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    body[data-theme="dark"] .fc-set-card { background: #1f1f1b; border-color: #57534e; }
+    .fc-set-card-title { font-weight: 800; font-size: 0.94rem; line-height: 1.35; word-break: break-word; }
+    .fc-set-card-meta { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--ink-muted, #78716c); }
+    .fc-set-card-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
+
   </style>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
@@ -3931,12 +3996,22 @@
                 </div>
                 <span class="score-badge" id="homeFcCountBadge">0 thẻ</span>
               </div>
+              <div style="margin-bottom:10px;">
+                <label class="field-label" for="homeFcSetNameInput" style="display:block; margin-bottom:4px;">Tên bộ Flashcard</label>
+                <input
+                  type="text"
+                  class="studio-input"
+                  id="homeFcSetNameInput"
+                  placeholder="VD: Từ vựng Anh Unit 5, Công thức Vật lí 12..."
+                  style="width:100%;"
+                />
+              </div>
               <div class="mini-btn-row" style="gap:8px; flex-wrap:wrap; margin-bottom:10px;">
                 <input type="file" id="homeFcFileInput" accept=".txt,.md,text/plain" style="display:none;" />
                 <button type="button" class="mini-btn" id="homeFcUploadBtn">↑ Tải file text (.txt / .md)</button>
                 <button type="button" class="mini-btn" id="homeFcCopyPromptBtn">⧉ Sao chép Prompt Flashcard</button>
                 <button type="button" class="mini-btn" id="homeFcTogglePromptBtn">Xem Prompt mẫu</button>
-                <button type="button" class="mini-btn" id="homeFcClearBtn" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa bộ thẻ</button>
+                <button type="button" class="mini-btn" id="homeFcClearBtn" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa ô nhập</button>
               </div>
               <div class="prompt-preview" id="homeFcPromptPreview" style="display:none; margin-bottom:10px; white-space:pre-wrap; font-size:0.78rem;"></div>
               <textarea
@@ -3946,8 +4021,17 @@
                 placeholder="Mặt trước: Đạo hàm của y = x² là gì?&#10;Mặt sau: y' = 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong hệ SI?&#10;Mặt sau: Newton (N)"
               ></textarea>
               <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:12px;">
+                <button type="button" class="btn btn-secondary" id="homeFcCancelEditBtn" style="display:none; padding:10px 16px; font-size:0.86rem;">Hủy sửa</button>
                 <button type="button" class="btn btn-secondary" id="homeFcSaveBtn" style="padding:10px 18px; font-size:0.88rem;">Tạo &amp; Lưu bộ Flashcard</button>
                 <button type="button" class="btn btn-primary" id="homeFcStartBtn" style="padding:10px 20px; font-size:0.88rem;">Bắt đầu lật Flashcard →</button>
+              </div>
+              <div id="homeFcSavedWrap" style="margin-top:18px; padding-top:14px; border-top:1.5px dashed var(--ink);">
+                <div class="field-label">Bộ Flashcard đã lưu trên thiết bị</div>
+                <div class="fc-set-grid" id="homeFcSavedGrid"></div>
+              </div>
+              <div id="homeFcAdminWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
+                <div class="field-label">✦ Bộ Flashcard từ Admin (Online)</div>
+                <div class="fc-set-grid" id="homeFcAdminGrid"></div>
               </div>
             </div>
           </div>
@@ -4937,28 +5021,37 @@
       <!-- Focus View: Custom Flashcard (#1) -->
       <div class="glass-card focus-card" id="focusViewFlashcard" style="display:none;">
         <div class="question-meta">
-          <span>FLASHCARD TỰ TẠO</span>
+          <span id="fcSetTitleLabel">FLASHCARD TỰ TẠO</span>
           <span id="fcCounter">Thẻ 0 / 0</span>
         </div>
-        <div class="flashcard-wrap">
+        <div class="flashcard-wrap" id="fcCardWrap">
           <div class="flashcard-inner" id="flashcardInner" title="Bấm hoặc nhấn Space để lật thẻ">
             <div class="flashcard-face">
               <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT TRƯỚC (bấm để lật)</div>
-              <h3 class="font-serif" id="fcFront" style="margin:0; font-size:1.35rem;">Chưa có thẻ Flashcard tự tạo</h3>
+              <h3 class="font-serif" id="fcFront" style="margin:0; font-size:1.35rem;">Chưa có thẻ Flashcard</h3>
             </div>
             <div class="flashcard-face flashcard-back">
               <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-bottom:8px;">MẶT SAU</div>
-              <p id="fcBack" style="margin:0; font-size:0.98rem; line-height:1.55; white-space:pre-wrap;">Hãy bấm nút bên dưới để tải file text hoặc dán nội dung theo mẫu Mặt trước / Mặt sau.</p>
+              <p id="fcBack" style="margin:0; font-size:0.98rem; line-height:1.55; white-space:pre-wrap;">Hãy chọn hoặc tạo một bộ Flashcard ở trang chủ để bắt đầu học.</p>
               <div id="fcFormula" class="font-mono" style="margin-top:10px; font-size:0.82rem; font-weight:700;"></div>
             </div>
           </div>
         </div>
-        <div class="quiz-actions">
-          <button type="button" class="btn btn-secondary" id="fcPrevBtn" style="padding:10px 16px; font-size:0.88rem;">← Thẻ trước</button>
-          <button type="button" class="btn btn-secondary" id="fcFlipBtn" style="padding:10px 18px; font-size:0.88rem;">Lật thẻ (Space)</button>
-          <button type="button" class="btn btn-primary" id="fcNextBtn" style="padding:10px 18px; font-size:0.88rem;">Thẻ tiếp →</button>
+        <div id="fcCompleteBox" style="display:none; text-align:center; padding:28px 18px; border:2px dashed var(--ink); border-radius:14px; margin-bottom:8px;">
+          <div style="font-size:2.4rem; margin-bottom:6px;">🎉</div>
+          <h3 class="font-serif" style="margin:0 0 6px;">Đã thuộc hết bộ Flashcard!</h3>
+          <p id="fcCompleteSummary" style="margin:0 0 14px; font-size:0.88rem; color:var(--ink-muted);">Bạn đã đánh dấu Tốt cho tất cả các thẻ.</p>
+          <button type="button" class="btn btn-primary" id="fcRestartDeckBtn" style="padding:10px 20px; font-size:0.88rem;">↻ Học lại từ đầu</button>
         </div>
-        <div class="font-mono" style="margin-top:12px; font-size:0.74rem; color:var(--ink-muted); text-align:center;">Tạo, tải file text hoặc sửa bộ thẻ tại tab <strong>Flashcard tự tạo</strong> ở trang chủ.</div>
+        <div class="fc-rate-row" id="fcRateRow">
+          <button type="button" class="fc-rate-btn fc-rate-bad" id="fcRateBadBtn" title="Xuất hiện lại sau 2–3 thẻ cho tới khi chọn Tốt">TỆ</button>
+          <button type="button" class="fc-rate-btn fc-rate-good" id="fcRateGoodBtn" title="Đã thuộc — không xuất hiện lại nữa">TỐT</button>
+          <button type="button" class="fc-rate-btn fc-rate-ok" id="fcRateOkBtn" title="Xuất hiện lại sau 5–6 thẻ cho tới khi chọn Tốt">TẠM</button>
+        </div>
+        <div class="fc-prev-mini-wrap">
+          <button type="button" class="fc-prev-mini-btn" id="fcPrevBtn">← Quay lại thẻ trước</button>
+        </div>
+        <div class="font-mono" style="margin-top:10px; font-size:0.73rem; color:var(--ink-muted); text-align:center;">Bấm trực tiếp vào thẻ hoặc nhấn <strong>Space</strong> để lật · <strong>Tệ</strong> lặp nhanh (2–3 thẻ) · <strong>Tạm</strong> lặp thưa (5–6 thẻ) · <strong>Tốt</strong> xong hẳn.</div>
       </div>
 
       <!-- Key Theory removed -->
@@ -10093,35 +10186,165 @@ Yêu cầu:
       return loadCustomFlashcards();
     }
 
+    const FC_SETS_KEY = "swg_flashcard_sets_v1";
+    let _fcAdminSets = [];
+    let _fcEditingSetId = null;
+    let _fcActiveDeckName = "";
+    let _fcSessionCards = [];
+    let _fcQueue = [];
+    let _fcMasteredSet = new Set();
+    let _fcHistory = [];
+
+    function loadFlashcardSets() {
+      let sets = [];
+      try {
+        const raw = localStorage.getItem(FC_SETS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) sets = parsed.filter((s) => s && s.name && Array.isArray(s.cards));
+      } catch (e) {}
+      // Migrate legacy single flashcard set once if library is empty
+      if (!sets.length) {
+        const legacy = loadCustomFlashcards();
+        if (legacy.length > 0) {
+          sets = [{ id: "fc_local_legacy", name: "Bộ Flashcard của tôi", cards: legacy, updatedAt: Date.now() }];
+          saveFlashcardSets(sets);
+        }
+      }
+      return sets;
+    }
+
+    function saveFlashcardSets(sets) {
+      try { localStorage.setItem(FC_SETS_KEY, JSON.stringify(sets || [])); } catch (e) {}
+    }
+
+    function cardsToRawText(cards) {
+      return (cards || []).map((c) => `Mặt trước: ${c.front || ""}\nMặt sau: ${c.back || ""}`).join("\n\n");
+    }
+
+    function startFlashcardDeck(name, cards, openModal = false) {
+      const valid = Array.isArray(cards) ? cards.filter((c) => c && (c.front || c.back)) : [];
+      _fcActiveDeckName = String(name || "Flashcard").trim() || "Flashcard";
+      _fcSessionCards = valid.map((c) => ({ front: String(c.front || ""), back: String(c.back || "") }));
+      // Always start fresh from the beginning every time a deck is opened
+      _fcQueue = _fcSessionCards.map((_, i) => i);
+      _fcMasteredSet = new Set();
+      _fcHistory = [];
+      fcIndex = 0;
+      fcFlipped = false;
+      if (openModal && typeof openFocusStudy === "function") {
+        openFocusStudy("flashcard");
+      }
+      renderFlashcard();
+    }
+
     function renderFlashcard() {
-      const list = getFlashcardItems();
+      const titleEl = document.getElementById("fcSetTitleLabel");
       const inner = document.getElementById("flashcardInner");
+      const cardWrap = document.getElementById("fcCardWrap");
+      const completeBox = document.getElementById("fcCompleteBox");
+      const completeSum = document.getElementById("fcCompleteSummary");
+      const rateRow = document.getElementById("fcRateRow");
       const counter = document.getElementById("fcCounter");
       const front = document.getElementById("fcFront");
       const back = document.getElementById("fcBack");
       const form = document.getElementById("fcFormula");
+      const badBtn = document.getElementById("fcRateBadBtn");
+      const goodBtn = document.getElementById("fcRateGoodBtn");
+      const okBtn = document.getElementById("fcRateOkBtn");
+      const prevBtn = document.getElementById("fcPrevBtn");
       if (!inner || !counter) return;
-      inner.classList.toggle("flipped", fcFlipped);
-      if (!list.length) {
-        counter.textContent = "Thẻ 0 / 0";
-        front.textContent = "Chưa có thẻ Flashcard tự tạo";
-        back.textContent = "Bấm \"↑ Tải file text (.txt)\" hoặc \"▼ Mở khung nhập\" bên dưới để thêm thẻ theo mẫu Mặt trước / Mặt sau.";
+
+      // Lazy-init session from active local set if opened directly via focus tab
+      if (!_fcSessionCards.length) {
+        const legacy = loadCustomFlashcards();
+        if (legacy.length > 0) {
+          _fcActiveDeckName = _fcActiveDeckName || "Flashcard tự tạo";
+          _fcSessionCards = legacy.map((c) => ({ front: String(c.front || ""), back: String(c.back || "") }));
+          _fcQueue = _fcSessionCards.map((_, i) => i);
+          _fcMasteredSet = new Set();
+          _fcHistory = [];
+        }
+      }
+
+      if (titleEl) titleEl.textContent = _fcActiveDeckName ? `FLASHCARD · ${_fcActiveDeckName}` : "FLASHCARD TỰ TẠO";
+      if (prevBtn) prevBtn.disabled = _fcHistory.length === 0;
+
+      const total = _fcSessionCards.length;
+      if (!total) {
+        if (cardWrap) cardWrap.style.display = "block";
+        if (completeBox) completeBox.style.display = "none";
+        if (rateRow) rateRow.style.display = "grid";
+        [badBtn, goodBtn, okBtn].forEach((b) => { if (b) b.disabled = true; });
+        inner.classList.toggle("flipped", fcFlipped);
+        counter.textContent = "0 thẻ";
+        front.textContent = "Chưa có bộ Flashcard nào";
+        back.textContent = "Hãy vào tab Flashcard tự tạo ở trang chủ để tạo bộ thẻ mới hoặc chọn bộ từ Admin.";
         if (form) form.textContent = "";
         return;
       }
-      if (fcIndex >= list.length) fcIndex = 0;
-      if (fcIndex < 0) fcIndex = list.length - 1;
-      const item = list[fcIndex];
-      counter.textContent = `Thẻ ${fcIndex + 1} / ${list.length}`;
-      front.textContent = item.front || `Thẻ ${fcIndex + 1}`;
+
+      if (_fcQueue.length === 0) {
+        if (cardWrap) cardWrap.style.display = "none";
+        if (completeBox) completeBox.style.display = "block";
+        if (rateRow) rateRow.style.display = "none";
+        counter.textContent = `Hoàn thành ${total}/${total}`;
+        if (completeSum) completeSum.textContent = `Bạn đã chọn "Tốt" cho toàn bộ ${total} thẻ trong bộ "${_fcActiveDeckName}".`;
+        return;
+      }
+
+      if (cardWrap) cardWrap.style.display = "block";
+      if (completeBox) completeBox.style.display = "none";
+      if (rateRow) rateRow.style.display = "grid";
+      [badBtn, goodBtn, okBtn].forEach((b) => { if (b) b.disabled = false; });
+
+      const curIdx = _fcQueue[0];
+      fcIndex = curIdx;
+      const item = _fcSessionCards[curIdx] || { front: "", back: "" };
+      inner.classList.toggle("flipped", fcFlipped);
+      counter.textContent = `Còn ${_fcQueue.length} thẻ · Đã thuộc ${_fcMasteredSet.size}/${total}`;
+      front.textContent = item.front || `Thẻ ${curIdx + 1}`;
       back.textContent = item.back || "";
       if (form) form.textContent = "";
     }
 
-    document.getElementById("flashcardInner").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
-    document.getElementById("fcFlipBtn").addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
-    document.getElementById("fcPrevBtn").addEventListener("click", () => { fcIndex--; fcFlipped = false; renderFlashcard(); });
-    document.getElementById("fcNextBtn").addEventListener("click", () => { fcIndex++; fcFlipped = false; renderFlashcard(); });
+    function rateCurrentFlashcard(rating) {
+      if (!_fcSessionCards.length || !_fcQueue.length) return;
+      const prevQueue = _fcQueue.slice();
+      const prevMastered = new Set(_fcMasteredSet);
+      const curIdx = _fcQueue.shift();
+      _fcHistory.push({ cardIdx: curIdx, rating, prevQueue, prevMastered });
+
+      if (rating === "good") {
+        _fcMasteredSet.add(curIdx);
+      } else if (rating === "bad") {
+        // Frequent repeat: re-insert after 2 cards (2–3 cards later)
+        const pos = Math.min(_fcQueue.length, 2);
+        _fcQueue.splice(pos, 0, curIdx);
+      } else if (rating === "ok") {
+        // Occasional repeat: re-insert after 5 cards (5–6 cards later)
+        const pos = Math.min(_fcQueue.length, 5);
+        _fcQueue.splice(pos, 0, curIdx);
+      }
+
+      fcFlipped = false;
+      renderFlashcard();
+    }
+
+    document.getElementById("flashcardInner")?.addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
+    document.getElementById("fcRateBadBtn")?.addEventListener("click", () => rateCurrentFlashcard("bad"));
+    document.getElementById("fcRateGoodBtn")?.addEventListener("click", () => rateCurrentFlashcard("good"));
+    document.getElementById("fcRateOkBtn")?.addEventListener("click", () => rateCurrentFlashcard("ok"));
+    document.getElementById("fcPrevBtn")?.addEventListener("click", () => {
+      if (!_fcHistory.length) return;
+      const last = _fcHistory.pop();
+      _fcQueue = last.prevQueue;
+      _fcMasteredSet = last.prevMastered;
+      fcFlipped = false;
+      renderFlashcard();
+    });
+    document.getElementById("fcRestartDeckBtn")?.addEventListener("click", () => {
+      startFlashcardDeck(_fcActiveDeckName, _fcSessionCards, false);
+    });
 
     // Space key to flip when Flashcard view is visible and not typing
     document.addEventListener("keydown", (e) => {
@@ -10679,7 +10902,7 @@ Yêu cầu:
       });
 
       document.getElementById("homeFcUploadBtn")?.addEventListener("click", () => {
-        document.getElementById("homeFcFileInput").click();
+        document.getElementById("homeFcFileInput")?.click();
       });
 
       document.getElementById("homeFcFileInput")?.addEventListener("change", (e) => {
@@ -10703,45 +10926,199 @@ Yêu cầu:
         e.target.value = "";
       });
 
+      const nameInputEl = document.getElementById("homeFcSetNameInput");
+      const cancelEditBtn = document.getElementById("homeFcCancelEditBtn");
+      const saveBtnEl = document.getElementById("homeFcSaveBtn");
+      const savedGridEl = document.getElementById("homeFcSavedGrid");
+      const adminWrapEl = document.getElementById("homeFcAdminWrap");
+      const adminGridEl = document.getElementById("homeFcAdminGrid");
+
+      function renderLocalFcSets() {
+        if (!savedGridEl) return;
+        const sets = loadFlashcardSets();
+        if (!sets.length) {
+          savedGridEl.innerHTML = `<div style="font-size:0.82rem; color:var(--ink-muted); grid-column:1/-1;">Chưa có bộ Flashcard nào. Đặt tên, nhập thẻ ở trên rồi bấm <strong>Tạo &amp; Lưu bộ Flashcard</strong>.</div>`;
+          return;
+        }
+        savedGridEl.innerHTML = sets.map((s) => `
+          <div class="fc-set-card">
+            <div class="fc-set-card-title">${escapeHtml(s.name)}</div>
+            <div class="fc-set-card-meta">${(s.cards || []).length} thẻ</div>
+            <div class="fc-set-card-actions">
+              <button type="button" class="btn btn-primary" data-fc-play-local="${escapeHtml(s.id)}" style="padding:6px 12px; font-size:0.8rem;">▶ Học</button>
+              <button type="button" class="mini-btn" data-fc-edit-local="${escapeHtml(s.id)}">Sửa</button>
+              <button type="button" class="mini-btn" data-fc-del-local="${escapeHtml(s.id)}" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa</button>
+            </div>
+          </div>
+        `).join("");
+
+        savedGridEl.querySelectorAll("[data-fc-play-local]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const set = loadFlashcardSets().find((x) => x.id === b.dataset.fcPlayLocal);
+            if (!set) return;
+            saveCustomFlashcards(set.cards || []);
+            refreshBadge();
+            startFlashcardDeck(set.name, set.cards || [], true);
+          });
+        });
+        savedGridEl.querySelectorAll("[data-fc-edit-local]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const set = loadFlashcardSets().find((x) => x.id === b.dataset.fcEditLocal);
+            if (!set) return;
+            _fcEditingSetId = set.id;
+            if (nameInputEl) nameInputEl.value = set.name || "";
+            if (rawEl) rawEl.value = cardsToRawText(set.cards || []);
+            if (saveBtnEl) saveBtnEl.textContent = "Cập nhật bộ Flashcard";
+            if (cancelEditBtn) cancelEditBtn.style.display = "inline-flex";
+            nameInputEl?.focus();
+            showToast(`Đang sửa bộ "${set.name}".`);
+          });
+        });
+        savedGridEl.querySelectorAll("[data-fc-del-local]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const setsNow = loadFlashcardSets();
+            const target = setsNow.find((x) => x.id === b.dataset.fcDelLocal);
+            if (!target) return;
+            if (!confirm(`Xóa bộ Flashcard "${target.name}"?`)) return;
+            const remain = setsNow.filter((x) => x.id !== target.id);
+            saveFlashcardSets(remain);
+            if (_fcEditingSetId === target.id) {
+              _fcEditingSetId = null;
+              if (saveBtnEl) saveBtnEl.textContent = "Tạo & Lưu bộ Flashcard";
+              if (cancelEditBtn) cancelEditBtn.style.display = "none";
+            }
+            renderLocalFcSets();
+            refreshBadge();
+            showToast(`Đã xóa bộ "${target.name}".`);
+          });
+        });
+      }
+
+      function renderAdminFcSets() {
+        if (!adminWrapEl || !adminGridEl) return;
+        if (!_fcAdminSets.length) {
+          adminWrapEl.style.display = "none";
+          return;
+        }
+        adminWrapEl.style.display = "block";
+        adminGridEl.innerHTML = _fcAdminSets.map((s) => `
+          <div class="fc-set-card">
+            <div class="fc-set-card-title">${escapeHtml(s.name || "Bộ Flashcard")}</div>
+            <div class="fc-set-card-meta">Admin giao · ${(s.cards || []).length} thẻ</div>
+            <div class="fc-set-card-actions">
+              <button type="button" class="btn btn-primary" data-fc-play-admin="${escapeHtml(s.id)}" style="padding:6px 12px; font-size:0.8rem;">▶ Học ngay</button>
+            </div>
+          </div>
+        `).join("");
+        adminGridEl.querySelectorAll("[data-fc-play-admin]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const set = _fcAdminSets.find((x) => x.id === b.dataset.fcPlayAdmin);
+            if (!set) return;
+            startFlashcardDeck(set.name, set.cards || [], true);
+          });
+        });
+      }
+
+      async function syncAdminFlashcardSets() {
+        if (document.hidden) return;
+        const dbBase = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+          ? FB_ROOT_URL.replace(/\/+$/, "")
+          : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+        try {
+          const res = await fetch(`${dbBase}/settings/flashcards.json?_t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof data === "object") {
+            _fcAdminSets = Object.entries(data)
+              .filter(([, v]) => v && typeof v === "object" && Array.isArray(v.cards) && v.cards.length > 0)
+              .map(([id, v]) => ({ id, name: v.name || "Bộ Flashcard", cards: v.cards, updatedAt: v.updatedAt || 0 }))
+              .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          } else {
+            _fcAdminSets = [];
+          }
+          renderAdminFcSets();
+        } catch (e) {}
+      }
+
+      cancelEditBtn?.addEventListener("click", () => {
+        _fcEditingSetId = null;
+        if (nameInputEl) nameInputEl.value = "";
+        if (rawEl) rawEl.value = "";
+        if (saveBtnEl) saveBtnEl.textContent = "Tạo & Lưu bộ Flashcard";
+        cancelEditBtn.style.display = "none";
+      });
+
       document.getElementById("homeFcSaveBtn")?.addEventListener("click", () => {
         const parsed = parseFlashcardsFromText(rawEl.value);
         if (!parsed.length) {
           showToast("Không tìm thấy thẻ nào. Hãy dùng định dạng: Mặt trước: ... / Mặt sau: ...");
           return;
         }
+        const rawName = (nameInputEl ? nameInputEl.value : "").trim();
+        const deckName = rawName || `Bộ Flashcard ${new Date().toLocaleDateString("vi-VN")}`;
+        const sets = loadFlashcardSets();
+        if (_fcEditingSetId) {
+          const idxEdit = sets.findIndex((s) => s.id === _fcEditingSetId);
+          if (idxEdit >= 0) {
+            sets[idxEdit] = { ...sets[idxEdit], name: deckName, cards: parsed, updatedAt: Date.now() };
+          } else {
+            sets.unshift({ id: `fc_${Date.now()}`, name: deckName, cards: parsed, updatedAt: Date.now() });
+          }
+          _fcEditingSetId = null;
+          if (saveBtnEl) saveBtnEl.textContent = "Tạo & Lưu bộ Flashcard";
+          if (cancelEditBtn) cancelEditBtn.style.display = "none";
+        } else {
+          // Strict 100% exact-name identity
+          const exactIdx = sets.findIndex((s) => String(s.name || "").trim() === deckName);
+          if (exactIdx >= 0) {
+            sets[exactIdx] = { ...sets[exactIdx], cards: parsed, updatedAt: Date.now() };
+          } else {
+            sets.unshift({ id: `fc_${Date.now()}`, name: deckName, cards: parsed, updatedAt: Date.now() });
+          }
+        }
+        saveFlashcardSets(sets);
         saveCustomFlashcards(parsed);
+        renderLocalFcSets();
         refreshBadge();
-        fcIndex = 0; fcFlipped = false;
-        showToast(`Đã lưu bộ ${parsed.length} thẻ Flashcard tự tạo!`);
+        showToast(`Đã lưu bộ "${deckName}" (${parsed.length} thẻ)!`);
       });
 
       document.getElementById("homeFcClearBtn")?.addEventListener("click", () => {
-        if (!confirm("Xóa toàn bộ bộ Flashcard tự tạo trên máy này?")) return;
-        saveCustomFlashcards([]);
-        rawEl.value = "";
-        refreshBadge();
-        fcIndex = 0; fcFlipped = false;
-        showToast("Đã xóa bộ Flashcard tự tạo.");
+        _fcEditingSetId = null;
+        if (nameInputEl) nameInputEl.value = "";
+        if (rawEl) rawEl.value = "";
+        if (saveBtnEl) saveBtnEl.textContent = "Tạo & Lưu bộ Flashcard";
+        if (cancelEditBtn) cancelEditBtn.style.display = "none";
+        showToast("Đã xóa nội dung ô nhập.");
       });
 
       document.getElementById("homeFcStartBtn")?.addEventListener("click", () => {
         const rawText = rawEl.value.trim();
-        if (rawText && loadCustomFlashcards().length === 0) {
+        const rawName = (nameInputEl ? nameInputEl.value : "").trim();
+        if (rawText) {
           const parsed = parseFlashcardsFromText(rawText);
           if (parsed.length) {
             saveCustomFlashcards(parsed);
             refreshBadge();
+            startFlashcardDeck(rawName || "Flashcard tự tạo", parsed, true);
+            return;
           }
         }
-        if (loadCustomFlashcards().length === 0) {
-          showToast("Hãy tạo hoặc tải lên ít nhất 1 thẻ Flashcard trước khi bắt đầu lật thẻ.");
+        const sets = loadFlashcardSets();
+        if (sets.length > 0) {
+          startFlashcardDeck(sets[0].name, sets[0].cards || [], true);
           return;
         }
-        openFocusMode();
-        if (isStudentLoggedIn()) {
-          switchFocusTab("flashcard");
+        if (_fcAdminSets.length > 0) {
+          startFlashcardDeck(_fcAdminSets[0].name, _fcAdminSets[0].cards || [], true);
+          return;
         }
+        showToast("Chưa có bộ Flashcard nào để học.");
       });
+
+      renderLocalFcSets();
+      syncAdminFlashcardSets();
+      setInterval(syncAdminFlashcardSets, 30000);
     })();
 
     // Random Exam Builder (Trang chủ)
