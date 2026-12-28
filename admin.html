@@ -879,10 +879,15 @@
     <section class="panel" id="tab-sets">
       <div class="panel-head">
         <h2>Kho đề Admin · Soạn/Xáo câu &amp; Deadline (#2, #3)</h2>
-        <label class="btn btn-sm btn-primary" style="margin:0; text-transform:none; cursor:pointer;">
-          + Tải lên file đề (.json)
-          <input type="file" id="uploadSetInput" accept=".json" style="display:none;" />
-        </label>
+        <div class="row-actions" style="gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="exportAllSetsJsonBtn">⬇ Xuất đề (.json)</button>
+          <label class="btn btn-sm btn-primary" style="margin:0; text-transform:none; cursor:pointer;">
+            + Tải lên file đề (.json)
+            <input type="file" id="uploadSetInput" accept=".json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm" id="admUploadSetToCommBtn">☁ Tải lên kho</button>
+          <button type="button" class="btn btn-sm" id="admOpenCommBtn" title="Mở Kho chung &amp; nhập trực tiếp">📤</button>
+        </div>
       </div>
       <div class="set-grid" id="setsGrid"></div>
     
@@ -948,6 +953,11 @@
         <textarea id="admFcRawInput" class="input" style="width:100%; min-height:120px; font-family:monospace; font-size:0.82rem;" placeholder="Mặt trước: Đạo hàm của y = x² là gì?&#10;Mặt sau: y' = 2x&#10;&#10;Mặt trước: Đơn vị đo lực trong SI?&#10;Mặt sau: Newton (N)"></textarea>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
           <button type="button" class="btn btn-sm btn-primary" id="admFcSaveBtn">⬆ Đăng bộ Flashcard Online</button>
+          <button type="button" class="btn btn-sm" id="admFcExportJsonBtn">⬇ Xuất JSON Flashcard</button>
+          <label class="btn btn-sm" style="margin:0; text-transform:none; cursor:pointer;">
+            ⬆ Nhập JSON Flashcard
+            <input type="file" id="admFcImportJsonInput" accept=".json" style="display:none;" />
+          </label>
           <button type="button" class="btn btn-sm" id="admFcCancelEditBtn" style="display:none;">Hủy sửa</button>
         </div>
         <div id="admFcList" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
@@ -1293,6 +1303,11 @@
           <button type="button" class="btn btn-sm" id="addTfToSetBtn">+ Thêm Đ/S</button>
           <button type="button" class="btn btn-sm" id="addFcToSetBtn">+ Thêm Flashcard</button>
           <button type="button" class="btn btn-sm" id="bulkPasteFcToSetBtn">📋 Dán nhanh Flashcard</button>
+          <label class="btn btn-sm btn-primary" style="margin:0; text-transform:none; cursor:pointer;" title="Cộng gộp câu TN / Đ-S / Flashcard từ file .json (không thay thế toàn bộ, lọc trùng thông minh)">
+            ⬆ Nhập JSON (gộp)
+            <input type="file" id="importMergeToSetInput" accept=".json" style="display:none;" />
+          </label>
+          <button type="button" class="btn btn-sm" id="admSeOpenCommBtn" title="Gộp trực tiếp từ Kho chung">📤</button>
           <button type="button" class="btn btn-sm" id="closeSetEditorBtn">Đóng</button>
         </div>
       </div>
@@ -4263,6 +4278,357 @@
       if (typeof renderSetEditorFc === "function") renderSetEditorFc();
       if (typeof toast === "function") toast(`Đã thêm ${cards.length} Flashcard vào bộ đề!`);
     });
+  </script>
+
+
+  <script>
+
+    function _swgNormDup(s) {
+      return String(s || "").normalize("NFC").toLowerCase().replace(/[.,?!\s]+/g, "");
+    }
+    function _swgMcqSig(q) {
+      const qTxt = _swgNormDup(q && (q.question || q.q || q.stem || ""));
+      const opts = Array.isArray(q && q.options)
+        ? q.options.map((o) => _swgNormDup(typeof o === "string" ? o : (o && o.text) || ""))
+        : [q && q.a, q && q.b, q && q.c, q && q.d].filter((x) => x !== undefined).map(_swgNormDup);
+      return qTxt + "||" + opts.join("|");
+    }
+    function _swgTfSig(t) {
+      const stem = _swgNormDup(t && (t.stem || t.question || t.q || ""));
+      const rawItems = Array.isArray(t && t.items) ? t.items : (Array.isArray(t && t.statements) ? t.statements : []);
+      const its = rawItems.map((it) => _swgNormDup(typeof it === "string" ? it : (it && (it.text || it.statement || it.label)) || ""));
+      return stem + "||" + its.join("|");
+    }
+    function _swgFcSig(c) {
+      return _swgNormDup(c && c.front) + "||" + _swgNormDup(c && c.back);
+    }
+    function _swgMergeArraysUnique(baseArr, addArr, sigFn) {
+      const out = Array.isArray(baseArr) ? baseArr.slice() : [];
+      const seen = new Set(out.map(sigFn));
+      let added = 0, skipped = 0;
+      (Array.isArray(addArr) ? addArr : []).forEach((item) => {
+        if (!item || typeof item !== "object") return;
+        const sig = sigFn(item);
+        if (!sig || sig === "||" || seen.has(sig)) {
+          skipped++;
+          return;
+        }
+        seen.add(sig);
+        out.push(item);
+        added++;
+      });
+      return { merged: out, added, skipped };
+    }
+
+    (function() {
+      const DB_ROOT = (typeof FB_ROOT !== "undefined" && FB_ROOT)
+        ? FB_ROOT.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+      // 1. Export all Admin shared sets to .json
+      document.getElementById("exportAllSetsJsonBtn")?.addEventListener("click", () => {
+        const setsObj = (typeof sharedSets !== "undefined" && sharedSets && typeof sharedSets === "object") ? sharedSets : {};
+        const arr = Object.entries(setsObj).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
+        if (!arr.length) {
+          if (typeof toast === "function") toast("Chưa có bộ đề nào để xuất file .json.");
+          return;
+        }
+        const payload = { app: "STUDY_WITH_GIAHUNG", type: "study_sets", exportedAt: new Date().toISOString(), sets: arr };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `admin-sets-swg-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (typeof toast === "function") toast(`Đã xuất ${arr.length} bộ đề ra file .json!`);
+      });
+
+      // 2. Import & MERGE into currently editing set (#setEditorModal) — never replace whole set!
+      document.getElementById("importMergeToSetInput")?.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof editingSetDraft === "undefined" || !editingSetDraft) {
+          alert("Hãy mở 1 bộ đề trong mục Sửa đề trước khi nhập file JSON.");
+          e.target.value = "";
+          return;
+        }
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          let incMcqs = [], incTfs = [], incFcs = [];
+          const collectFromObj = (obj) => {
+            if (!obj || typeof obj !== "object") return;
+            if (Array.isArray(obj.mcqs)) incMcqs.push(...obj.mcqs);
+            if (Array.isArray(obj.tfs)) incTfs.push(...obj.tfs);
+            if (Array.isArray(obj.trueFalse)) incTfs.push(...obj.trueFalse);
+            if (Array.isArray(obj.flashcards)) incFcs.push(...obj.flashcards);
+            if (Array.isArray(obj.cards)) incFcs.push(...obj.cards);
+          };
+          if (Array.isArray(data)) {
+            if (data.length && (data[0].options || data[0].question)) incMcqs = data;
+            else if (data.length && (data[0].items || data[0].statements)) incTfs = data;
+            else if (data.length && (data[0].front !== undefined || data[0].back !== undefined)) incFcs = data;
+            else data.forEach(collectFromObj);
+          } else if (data && typeof data === "object") {
+            collectFromObj(data);
+            if (Array.isArray(data.sets)) data.sets.forEach(collectFromObj);
+            if (Array.isArray(data.flashcardSets)) data.flashcardSets.forEach(collectFromObj);
+          }
+
+          if (!incMcqs.length && !incTfs.length && !incFcs.length) {
+            alert("Không tìm thấy câu trắc nghiệm, đúng/sai hoặc flashcard hợp lệ trong file JSON.");
+            e.target.value = "";
+            return;
+          }
+
+          const rMcq = _swgMergeArraysUnique(editingSetDraft.mcqs || [], incMcqs, _swgMcqSig);
+          const rTf = _swgMergeArraysUnique(editingSetDraft.tfs || [], incTfs, _swgTfSig);
+          const rFc = _swgMergeArraysUnique(editingSetDraft.flashcards || [], incFcs, _swgFcSig);
+          editingSetDraft.mcqs = rMcq.merged;
+          editingSetDraft.tfs = rTf.merged;
+          editingSetDraft.flashcards = rFc.merged;
+
+          if (typeof renderSetEditorMcqs === "function") renderSetEditorMcqs();
+          if (typeof renderSetEditorTfs === "function") renderSetEditorTfs();
+          if (typeof renderSetEditorFc === "function") renderSetEditorFc();
+
+          const skippedTotal = rMcq.skipped + rTf.skipped + rFc.skipped;
+          const msg = `Đã cộng gộp: +${rMcq.added} TN, +${rTf.added} Đ/S, +${rFc.added} Flashcard (bỏ qua ${skippedTotal} mục trùng hoàn toàn)!`;
+          if (typeof toast === "function") toast(msg);
+          else alert(msg);
+        } catch (err) {
+          alert("Lỗi nhập file JSON: " + (err.message || err));
+        }
+        e.target.value = "";
+      });
+
+      // 3. Export Admin Flashcards (/settings/flashcards.json)
+      document.getElementById("admFcExportJsonBtn")?.addEventListener("click", async () => {
+        try {
+          const r = await fetch(`${DB_ROOT}/settings/flashcards.json?_t=${Date.now()}`, { cache: "no-store" });
+          const d = r.ok ? await r.json() : {};
+          const arr = d && typeof d === "object"
+            ? Object.entries(d).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }))
+            : [];
+          if (!arr.length) {
+            if (typeof toast === "function") toast("Chưa có bộ Flashcard Online nào để xuất.");
+            return;
+          }
+          const payload = { app: "STUDY_WITH_GIAHUNG", type: "flashcard_sets", exportedAt: new Date().toISOString(), flashcardSets: arr };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `admin-flashcards-swg-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          if (typeof toast === "function") toast(`Đã xuất ${arr.length} bộ Flashcard Online!`);
+        } catch (err) {
+          alert("Lỗi xuất Flashcard JSON: " + (err.message || err));
+        }
+      });
+
+      // 4. Import & MERGE Admin Flashcards (/settings/flashcards.json)
+      document.getElementById("admFcImportJsonInput")?.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          let incSets = [];
+          if (Array.isArray(data)) {
+            if (data.length && (data[0].front !== undefined || data[0].back !== undefined)) {
+              incSets = [{ name: file.name.replace(/\.json$/i, ""), cards: data }];
+            } else {
+              incSets = data.filter((s) => s && Array.isArray(s.cards || s.flashcards));
+            }
+          } else if (data && typeof data === "object") {
+            if (Array.isArray(data.flashcardSets)) incSets = data.flashcardSets;
+            else if (Array.isArray(data.cards)) incSets = [{ name: data.name || file.name.replace(/\.json$/i, ""), cards: data.cards }];
+            else if (Array.isArray(data.flashcards)) incSets = [{ name: data.name || file.name.replace(/\.json$/i, ""), cards: data.flashcards }];
+          }
+          if (!incSets.length) { alert("Không tìm thấy bộ Flashcard hợp lệ."); e.target.value = ""; return; }
+
+          const rCur = await fetch(`${DB_ROOT}/settings/flashcards.json?_t=${Date.now()}`, { cache: "no-store" });
+          const curMap = (rCur.ok ? await rCur.json() : {}) || {};
+          let totalAdded = 0, totalSkipped = 0;
+
+          for (const inc of incSets) {
+            const name = String(inc.name || "Bộ Flashcard").trim();
+            const cards = Array.isArray(inc.cards) ? inc.cards : (Array.isArray(inc.flashcards) ? inc.flashcards : []);
+            const foundEntry = Object.entries(curMap).find(([, v]) => v && String(v.name || "").trim() === name);
+            const id = foundEntry ? foundEntry[0] : `fc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const baseCards = foundEntry && Array.isArray(foundEntry[1].cards) ? foundEntry[1].cards : [];
+            const res = _swgMergeArraysUnique(baseCards, cards, _swgFcSig);
+            totalAdded += res.added;
+            totalSkipped += res.skipped;
+            const payload = { name, cards: res.merged, updatedAt: Date.now() };
+            await fetch(`${DB_ROOT}/settings/flashcards/${encodeURIComponent(id)}.json`, {
+              method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+            });
+            curMap[id] = payload;
+          }
+          alert(`Đã gộp Flashcard Online: +${totalAdded} thẻ (bỏ qua ${totalSkipped} thẻ trùng). Hãy tải lại trang để thấy danh sách mới nhất!`);
+        } catch (err) {
+          alert("Lỗi nhập Flashcard JSON: " + (err.message || err));
+        }
+        e.target.value = "";
+      });
+    })();
+  </script>
+
+
+  <div class="modal-backdrop" id="admCommModal" style="z-index:9996;">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="panel-head" style="margin-bottom:8px;">
+        <h3 style="margin:0;">📤 Kho chung Online (Dùng chung HS &amp; Admin)</h3>
+        <div class="row-actions">
+          <button type="button" class="btn btn-sm" id="admCommRefreshBtn">↻ Làm mới</button>
+          <button type="button" class="btn btn-sm" id="admCommCloseBtn">Đóng</button>
+        </div>
+      </div>
+      <div id="admCommNote" style="font-size:0.82rem; color:#555; margin-bottom:10px;">
+        Admin có thể nhập trực tiếp vào Kho đề / cộng gộp vào bộ đề đang sửa, và có quyền xóa bất kỳ mục nào.
+      </div>
+      <div id="admCommList" style="max-height:400px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const DB_ROOT = (typeof FB_ROOT !== "undefined" && FB_ROOT)
+        ? FB_ROOT.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const modal = document.getElementById("admCommModal");
+      const listEl = document.getElementById("admCommList");
+      if (!modal || !listEl) return;
+      let _target = "global"; // "global" or "editor"
+      let _items = [];
+
+      function escC(s) {
+        return String(s || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      }
+
+      document.getElementById("admUploadSetToCommBtn")?.addEventListener("click", async () => {
+        const setsObj = (typeof sharedSets !== "undefined" && sharedSets && typeof sharedSets === "object") ? sharedSets : {};
+        const arr = Object.entries(setsObj).filter(([, v]) => v && typeof v === "object").map(([id, v]) => ({ id, ...v }));
+        if (!arr.length) { alert("Chưa có bộ đề nào trong Kho đề Admin để tải lên."); return; }
+        const pick = prompt("Nhập số thứ tự bộ đề muốn tải lên Kho chung:\n" + arr.map((s, i) => `${i + 1}. ${s.name || "Bộ đề"}`).join("\n"), "1");
+        if (!pick) return;
+        const chosen = arr[Number(pick) - 1];
+        if (!chosen) { alert("Số thứ tự không hợp lệ."); return; }
+        const customName = prompt("Tên hiển thị trên Kho chung (có thể sửa):", chosen.name || "Bộ đề Admin");
+        if (!customName || !customName.trim()) return;
+        const id = `comm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const record = {
+          id,
+          name: customName.trim(),
+          type: "study_set",
+          uploaderId: "ADMIN",
+          uploaderName: "Admin",
+          isAdmin: true,
+          countMcq: (chosen.mcqs || []).length,
+          countTf: (chosen.tfs || []).length,
+          countFc: (chosen.flashcards || []).length,
+          createdAt: Date.now(),
+          dateStr: new Date().toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          payload: { name: customName.trim(), mcqs: chosen.mcqs || [], tfs: chosen.tfs || [], flashcards: chosen.flashcards || [] }
+        };
+        const res = await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(id)}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record)
+        });
+        if (res.ok) { if (typeof toast === "function") toast(`Đã tải "${customName.trim()}" lên Kho chung!`); }
+        else alert("Lỗi tải lên Kho chung: HTTP " + res.status);
+      });
+
+      async function loadAdmComm() {
+        listEl.innerHTML = `<div style="text-align:center; color:#666; padding:16px;">Đang tải...</div>`;
+        const r = await fetch(`${DB_ROOT}/settings/community_library.json?_t=${Date.now()}`, { cache: "no-store" });
+        const d = r.ok ? await r.json() : {};
+        _items = d && typeof d === "object"
+          ? Object.entries(d).filter(([, v]) => v && typeof v === "object").map(([k, v]) => ({ id: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+          : [];
+        if (!_items.length) {
+          listEl.innerHTML = `<div style="text-align:center; color:#666; padding:16px;">Kho chung hiện đang trống.</div>`;
+          return;
+        }
+        listEl.innerHTML = _items.map((it) => {
+          const typeLbl = it.type === "flashcard_set" ? "🃏 Flashcard" : "📘 Bộ đề";
+          return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:9px 12px; border:1px solid #d6d3d1; border-radius:8px; background:#fff;">
+            <div>
+              <strong>${escC(it.name || "Không tên")}</strong>
+              <div style="font-size:0.78rem; color:#555;">${typeLbl} · ${it.countMcq || 0} TN / ${it.countTf || 0} Đ-S / ${it.countFc || 0} thẻ · Bởi <b>${escC(it.uploaderName || "HS")}</b> (${escC(it.dateStr || "")})</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-sm btn-primary" data-adm-comm-imp="${escC(it.id)}">📤 ${_target === "editor" ? "Gộp vào đề đang sửa" : "Nhập vào Kho Admin"}</button>
+              <button type="button" class="btn btn-sm btn-danger" data-adm-comm-del="${escC(it.id)}">Xóa</button>
+            </div>
+          </div>`;
+        }).join("");
+
+        listEl.querySelectorAll("[data-adm-comm-imp]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const it = _items.find((x) => x.id === btn.dataset.admCommImp);
+            if (!it || !it.payload) return;
+            if (_target === "editor" && typeof editingSetDraft !== "undefined" && editingSetDraft) {
+              const incMcq = it.type === "study_set" ? (it.payload.mcqs || []) : (it.type === "study_set_bundle" ? (it.payload.sets || []).flatMap((s) => s.mcqs || []) : []);
+              const incTf = it.type === "study_set" ? (it.payload.tfs || []) : (it.type === "study_set_bundle" ? (it.payload.sets || []).flatMap((s) => s.tfs || []) : []);
+              const incFc = it.type === "flashcard_set" ? (it.payload.cards || []) : (it.type === "study_set" ? (it.payload.flashcards || []) : []);
+              const rm = _swgMergeArraysUnique(editingSetDraft.mcqs || [], incMcq, _swgMcqSig);
+              const rt = _swgMergeArraysUnique(editingSetDraft.tfs || [], incTf, _swgTfSig);
+              const rf = _swgMergeArraysUnique(editingSetDraft.flashcards || [], incFc, _swgFcSig);
+              editingSetDraft.mcqs = rm.merged; editingSetDraft.tfs = rt.merged; editingSetDraft.flashcards = rf.merged;
+              if (typeof renderSetEditorMcqs === "function") renderSetEditorMcqs();
+              if (typeof renderSetEditorTfs === "function") renderSetEditorTfs();
+              if (typeof renderSetEditorFc === "function") renderSetEditorFc();
+              const msg = `Đã gộp "${it.name}": +${rm.added} TN, +${rt.added} Đ/S, +${rf.added} Flashcard (bỏ qua ${rm.skipped + rt.skipped + rf.skipped} trùng)!`;
+              if (typeof toast === "function") toast(msg); else alert(msg);
+              modal.classList.remove("open");
+            } else {
+              if (it.type === "flashcard_set") {
+                const fcId = `fc_${Date.now()}`;
+                await fetch(`${DB_ROOT}/settings/flashcards/${encodeURIComponent(fcId)}.json`, {
+                  method: "PUT", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name: it.name, cards: it.payload.cards || [], updatedAt: Date.now() })
+                });
+                if (typeof toast === "function") toast(`Đã nhập Flashcard "${it.name}" vào Kho Flashcard Online!`);
+              } else {
+                const setId = `set_${Date.now()}`;
+                const incMcq = it.type === "study_set" ? (it.payload.mcqs || []) : (it.payload.sets || []).flatMap((s) => s.mcqs || []);
+                const incTf = it.type === "study_set" ? (it.payload.tfs || []) : (it.payload.sets || []).flatMap((s) => s.tfs || []);
+                const incFc = it.type === "study_set" ? (it.payload.flashcards || []) : (it.payload.sets || []).flatMap((s) => s.flashcards || []);
+                await fetch(`${DB_ROOT}/shared_sets/${encodeURIComponent(setId)}.json`, {
+                  method: "PUT", headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name: it.name, mcqs: incMcq, tfs: incTf, flashcards: incFc, updatedAt: Date.now() })
+                });
+                if (typeof syncAll === "function") syncAll();
+                if (typeof toast === "function") toast(`Đã nhập "${it.name}" vào Kho đề Admin!`);
+              }
+            }
+          });
+        });
+
+        listEl.querySelectorAll("[data-adm-comm-del]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const it = _items.find((x) => x.id === btn.dataset.admCommDel);
+            if (!it || !confirm(`Xóa "${it.name}" khỏi Kho chung?`)) return;
+            await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(it.id)}.json`, { method: "DELETE" });
+            loadAdmComm();
+            if (typeof toast === "function") toast("Đã xóa khỏi Kho chung.");
+          });
+        });
+      }
+
+      document.getElementById("admOpenCommBtn")?.addEventListener("click", () => { _target = "global"; modal.classList.add("open"); loadAdmComm(); });
+      document.getElementById("admSeOpenCommBtn")?.addEventListener("click", () => { _target = "editor"; modal.classList.add("open"); loadAdmComm(); });
+      document.getElementById("admCommRefreshBtn")?.addEventListener("click", loadAdmComm);
+      document.getElementById("admCommCloseBtn")?.addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    })();
   </script>
 
 </body>

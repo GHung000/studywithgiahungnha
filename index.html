@@ -4026,7 +4026,18 @@
                 <button type="button" class="btn btn-primary" id="homeFcStartBtn" style="padding:10px 20px; font-size:0.88rem;">Bắt đầu lật Flashcard →</button>
               </div>
               <div id="homeFcSavedWrap" style="margin-top:18px; padding-top:14px; border-top:1.5px dashed var(--ink);">
-                <div class="field-label">Bộ Flashcard đã lưu trên thiết bị</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                  <div class="field-label" style="margin:0;">Bộ Flashcard đã lưu trên thiết bị</div>
+                  <div class="mini-btn-row" style="gap:6px;">
+                    <button type="button" class="mini-btn" id="homeFcExportJsonBtn">⬇ Xuất .json</button>
+                    <label class="mini-btn" style="cursor:pointer; margin:0;">
+                      ⬆ Nhập .json
+                      <input type="file" id="homeFcImportJsonInput" accept=".json" style="display:none;" />
+                    </label>
+                    <button type="button" class="mini-btn" id="uploadFcToCommBtn" title="Tải bộ Flashcard lên Kho chung để mọi người nhập trực tiếp">☁ Tải lên kho</button>
+                    <button type="button" class="mini-btn" id="openCommFromFcBtn" title="Mở Kho chung &amp; nhập trực tiếp">📤</button>
+                  </div>
+                </div>
                 <div class="fc-set-grid" id="homeFcSavedGrid"></div>
               </div>
               <div id="homeFcAdminWrap" style="display:none; margin-top:16px; padding-top:14px; border-top:1.5px dashed var(--ink);">
@@ -4289,11 +4300,13 @@
               <div class="field-label-row" style="margin-top: 0;">
                 <span class="field-label" id="savedSetsTitle">Phần học đã lưu trên thiết bị</span>
                 <div class="mini-btn-row" style="align-items:center;">
-                  <button type="button" class="mini-btn" id="exportSetsJsonBtn">Xuất file .json</button>
+                  <button type="button" class="mini-btn" id="exportSetsJsonBtn">⬇ Xuất .json</button>
                   <label class="mini-btn" style="cursor:pointer; margin:0;">
-                    Nhập file .json
+                    ⬆ Nhập .json
                     <input type="file" id="importSetsJsonInput" accept=".json" style="display:none;" />
                   </label>
+                  <button type="button" class="mini-btn" id="uploadSetsToCommBtn" title="Tải bộ đề lên Kho chung để mọi người nhập trực tiếp">☁ Tải lên kho</button>
+                  <button type="button" class="mini-btn" id="openCommFromSetsBtn" title="Mở Kho chung &amp; nhập trực tiếp">📤</button>
                   <span class="font-mono" style="font-size:0.72rem; color:var(--ink-muted);" id="savedSetsOwnerLabel">ID máy: ...</span>
                 </div>
               </div>
@@ -10277,8 +10290,11 @@ Yêu cầu:
       _fcHistory = [];
       fcIndex = 0;
       fcFlipped = false;
-      if (openModal && typeof openFocusStudy === "function") {
-        openFocusStudy("flashcard");
+      if (openModal) {
+        if (typeof openFocusMode === "function") openFocusMode();
+        if (typeof switchFocusTab === "function") switchFocusTab("flashcard");
+        const titleBar = document.getElementById("focusSetTitle");
+        if (titleBar && _fcActiveDeckName) titleBar.textContent = _fcActiveDeckName;
       }
       renderFlashcard();
     }
@@ -15224,6 +15240,416 @@ Yêu cầu:
         close();
         if (typeof showToast === "function") showToast(`Đã gắn ${cards.length} Flashcard vào "${setTitle}"! Chuyển sang tab Flashcard để học.`);
       });
+    })();
+  </script>
+
+
+  <script>
+
+    function _swgNormDup(s) {
+      return String(s || "").normalize("NFC").toLowerCase().replace(/[.,?!\s]+/g, "");
+    }
+    function _swgMcqSig(q) {
+      const qTxt = _swgNormDup(q && (q.question || q.q || q.stem || ""));
+      const opts = Array.isArray(q && q.options)
+        ? q.options.map((o) => _swgNormDup(typeof o === "string" ? o : (o && o.text) || ""))
+        : [q && q.a, q && q.b, q && q.c, q && q.d].filter((x) => x !== undefined).map(_swgNormDup);
+      return qTxt + "||" + opts.join("|");
+    }
+    function _swgTfSig(t) {
+      const stem = _swgNormDup(t && (t.stem || t.question || t.q || ""));
+      const rawItems = Array.isArray(t && t.items) ? t.items : (Array.isArray(t && t.statements) ? t.statements : []);
+      const its = rawItems.map((it) => _swgNormDup(typeof it === "string" ? it : (it && (it.text || it.statement || it.label)) || ""));
+      return stem + "||" + its.join("|");
+    }
+    function _swgFcSig(c) {
+      return _swgNormDup(c && c.front) + "||" + _swgNormDup(c && c.back);
+    }
+    function _swgMergeArraysUnique(baseArr, addArr, sigFn) {
+      const out = Array.isArray(baseArr) ? baseArr.slice() : [];
+      const seen = new Set(out.map(sigFn));
+      let added = 0, skipped = 0;
+      (Array.isArray(addArr) ? addArr : []).forEach((item) => {
+        if (!item || typeof item !== "object") return;
+        const sig = sigFn(item);
+        if (!sig || sig === "||" || seen.has(sig)) {
+          skipped++;
+          return;
+        }
+        seen.add(sig);
+        out.push(item);
+        added++;
+      });
+      return { merged: out, added, skipped };
+    }
+
+    (function() {
+      // Export local Flashcard sets to .json
+      document.getElementById("homeFcExportJsonBtn")?.addEventListener("click", () => {
+        const sets = (typeof loadFlashcardSets === "function") ? loadFlashcardSets() : [];
+        if (!sets.length) {
+          if (typeof showToast === "function") showToast("Chưa có bộ Flashcard nào để xuất file .json.");
+          return;
+        }
+        const payload = { app: "STUDY_WITH_GIAHUNG", type: "flashcard_sets", exportedAt: new Date().toISOString(), flashcardSets: sets };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `flashcards-swg-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        if (typeof showToast === "function") showToast(`Đã xuất ${sets.length} bộ Flashcard ra file .json!`);
+      });
+
+      // Import & merge Flashcard sets from .json (dedup ignoring . , ? ! and spaces)
+      document.getElementById("homeFcImportJsonInput")?.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          let incomingSets = [];
+          if (Array.isArray(data)) {
+            if (data.length && (data[0].front !== undefined || data[0].back !== undefined)) {
+              incomingSets = [{ name: file.name.replace(/\.json$/i, ""), cards: data }];
+            } else {
+              incomingSets = data.filter((s) => s && Array.isArray(s.cards || s.flashcards));
+            }
+          } else if (data && typeof data === "object") {
+            if (Array.isArray(data.flashcardSets)) incomingSets = data.flashcardSets;
+            else if (Array.isArray(data.cards)) incomingSets = [{ name: data.name || file.name.replace(/\.json$/i, ""), cards: data.cards }];
+            else if (Array.isArray(data.flashcards)) incomingSets = [{ name: data.name || file.name.replace(/\.json$/i, ""), cards: data.flashcards }];
+            else if (Array.isArray(data.sets)) {
+              data.sets.forEach((s) => {
+                if (s && Array.isArray(s.flashcards) && s.flashcards.length) incomingSets.push({ name: s.name || "Flashcard", cards: s.flashcards });
+              });
+            }
+          }
+          if (!incomingSets.length) {
+            if (typeof showToast === "function") showToast("Không tìm thấy bộ Flashcard hợp lệ trong file JSON.");
+            e.target.value = "";
+            return;
+          }
+          const existing = (typeof loadFlashcardSets === "function") ? loadFlashcardSets() : [];
+          let totalAdded = 0, totalSkipped = 0, newDecks = 0;
+          incomingSets.forEach((inc) => {
+            const name = String(inc.name || "Bộ Flashcard nhập").trim();
+            const cards = Array.isArray(inc.cards) ? inc.cards : (Array.isArray(inc.flashcards) ? inc.flashcards : []);
+            const hit = existing.find((x) => String(x.name || "").trim() === name);
+            if (hit) {
+              const res = _swgMergeArraysUnique(hit.cards || [], cards, _swgFcSig);
+              hit.cards = res.merged;
+              hit.updatedAt = Date.now();
+              totalAdded += res.added;
+              totalSkipped += res.skipped;
+            } else {
+              const res = _swgMergeArraysUnique([], cards, _swgFcSig);
+              if (res.merged.length) {
+                existing.unshift({ id: `fc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, cards: res.merged, updatedAt: Date.now() });
+                newDecks++;
+                totalAdded += res.added;
+                totalSkipped += res.skipped;
+              }
+            }
+          });
+          if (typeof saveFlashcardSets === "function") saveFlashcardSets(existing);
+          if (typeof showToast === "function") {
+            showToast(`Đã gộp Flashcard: +${totalAdded} thẻ (${newDecks} bộ mới, bỏ qua ${totalSkipped} thẻ trùng)!`);
+          }
+          // Refresh list by dispatching a harmless input/render via reloading the studio UI
+          document.getElementById("homeFcCancelEditBtn")?.click();
+          const savedGrid = document.getElementById("homeFcSavedGrid");
+          if (savedGrid && typeof escapeHtml === "function") {
+            savedGrid.innerHTML = existing.map((s) => `
+              <div class="fc-set-card">
+                <div class="fc-set-card-title">${escapeHtml(s.name)}</div>
+                <div class="fc-set-card-meta">${(s.cards || []).length} thẻ</div>
+                <div class="fc-set-card-actions">
+                  <button type="button" class="btn btn-primary" data-fc-play-local="${escapeHtml(s.id)}" style="padding:6px 12px; font-size:0.8rem;">▶ Học</button>
+                  <button type="button" class="mini-btn" data-fc-edit-local="${escapeHtml(s.id)}">Sửa</button>
+                  <button type="button" class="mini-btn" data-fc-del-local="${escapeHtml(s.id)}" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa</button>
+                </div>
+              </div>
+            `).join("");
+          }
+        } catch (err) {
+          if (typeof showToast === "function") showToast("Lỗi đọc file JSON Flashcard: " + (err.message || err));
+        }
+        e.target.value = "";
+      });
+    })();
+  </script>
+
+
+  <!-- Community Library Upload Modal -->
+  <div class="modal-backdrop" id="swgCommUploadModal" role="dialog" aria-modal="true" style="z-index: 9996;">
+    <div class="modal-card" style="max-width: 480px;">
+      <button type="button" class="modal-close" id="closeCommUploadBtn" aria-label="Đóng">×</button>
+      <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">☁ Kho chung Online</span>
+      <h3 class="font-serif" style="margin:8px 0 6px; font-size:1.3rem;">Tải lên Kho chung</h3>
+      <div style="font-size:0.83rem; color:var(--ink-muted); margin-bottom:12px;">
+        Mọi học sinh và Admin đều có thể nhập trực tiếp mà không cần tải file về. Chỉ bạn và Admin mới có quyền xóa mục này.
+      </div>
+      <div style="margin-bottom:10px;">
+        <label class="field-label" for="commUploadPickSelect" style="display:block; margin-bottom:4px;">Chọn bộ muốn tải lên</label>
+        <select id="commUploadPickSelect" class="studio-input" style="width:100%;"></select>
+      </div>
+      <div style="margin-bottom:12px;">
+        <label class="field-label" for="commUploadNameInput" style="display:block; margin-bottom:4px;">Tên hiển thị trên Kho chung (có thể sửa)</label>
+        <input type="text" id="commUploadNameInput" class="studio-input" style="width:100%;" placeholder="Nhập tên file / bộ đề..." />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="cancelCommUploadBtn" style="padding:9px 16px; font-size:0.85rem;">Hủy</button>
+        <button type="button" class="btn btn-primary" id="confirmCommUploadBtn" style="padding:9px 18px; font-size:0.85rem;">☁ Đăng lên ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Community Library Browse / Import Modal -->
+  <div class="modal-backdrop" id="swgCommBrowseModal" role="dialog" aria-modal="true" style="z-index: 9996;">
+    <div class="modal-card" style="max-width: 600px;">
+      <button type="button" class="modal-close" id="closeCommBrowseBtn" aria-label="Đóng">×</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding-right:28px;">
+        <span class="eyebrow" style="font-size:0.7rem; padding:4px 10px;">📤 Kho chung Online</span>
+        <button type="button" class="mini-btn" id="refreshCommBrowseBtn">↻ Làm mới</button>
+      </div>
+      <h3 class="font-serif" style="margin:8px 0 8px; font-size:1.35rem;">Chọn bộ đề / Flashcard để nhập trực tiếp</h3>
+      <div id="swgCommList" style="max-height:380px; overflow-y:auto; display:flex; flex-direction:column; gap:10px;">
+        <div style="text-align:center; color:var(--ink-muted); padding:18px;">Đang tải kho chung...</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      const DB_ROOT = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL)
+        ? FB_ROOT_URL.replace(/\/+$/, "")
+        : "https://study-with-giahung-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const upModal = document.getElementById("swgCommUploadModal");
+      const brModal = document.getElementById("swgCommBrowseModal");
+      const pickSel = document.getElementById("commUploadPickSelect");
+      const nameInp = document.getElementById("commUploadNameInput");
+      const listEl = document.getElementById("swgCommList");
+      if (!upModal || !brModal) return;
+
+      let _uploadMode = "sets";
+      let _commItems = [];
+
+      function getMyUploaderInfo() {
+        const myEmail = (typeof currentGoogleUser !== "undefined" && currentGoogleUser && currentGoogleUser.email) ? String(currentGoogleUser.email).toLowerCase().trim() : "";
+        const myDev = (typeof deviceId !== "undefined" && deviceId) ? String(deviceId).trim() : "";
+        const myName = (typeof getDisplayName === "function" ? getDisplayName() : "").trim() || (myEmail ? myEmail.split("@")[0] : "Học sinh");
+        return { id: myEmail || myDev || "guest", dev: myDev, name: myName };
+      }
+
+      function canDeleteItem(it) {
+        const me = getMyUploaderInfo();
+        if (!it || !it.uploaderId) return false;
+        return (me.id && it.uploaderId === me.id) || (me.dev && it.uploaderDev && it.uploaderDev === me.dev);
+      }
+
+      function openUploadModal(mode) {
+        _uploadMode = mode;
+        const opts = [];
+        if (mode === "sets") {
+          const sets = (typeof loadSavedSets === "function") ? loadSavedSets() : [];
+          sets.forEach((s) => {
+            opts.push({
+              key: s.id || s.name,
+              name: s.name || "Bộ đề",
+              type: "study_set",
+              payload: { name: s.name || "Bộ đề", mcqs: s.mcqs || [], tfs: s.tfs || [], flashcards: s.flashcards || [] }
+            });
+          });
+          if (opts.length > 1) {
+            opts.unshift({
+              key: "__ALL__",
+              name: `Tổng hợp ${opts.length} bộ đề`,
+              type: "study_set_bundle",
+              payload: { sets: sets.map((s) => ({ name: s.name || "Bộ đề", mcqs: s.mcqs || [], tfs: s.tfs || [], flashcards: s.flashcards || [] })) }
+            });
+          }
+        } else {
+          const fcs = (typeof loadFlashcardSets === "function") ? loadFlashcardSets() : [];
+          fcs.forEach((s) => {
+            opts.push({
+              key: s.id || s.name,
+              name: s.name || "Bộ Flashcard",
+              type: "flashcard_set",
+              payload: { name: s.name || "Bộ Flashcard", cards: s.cards || [] }
+            });
+          });
+        }
+        if (!opts.length) {
+          if (typeof showToast === "function") showToast(mode === "sets" ? "Chưa có bộ đề đã lưu nào để tải lên." : "Chưa có bộ Flashcard nào để tải lên.");
+          return;
+        }
+        pickSel.innerHTML = opts.map((o, i) => `<option value="${i}">${escapeHtml(o.name)}</option>`).join("");
+        pickSel._opts = opts;
+        nameInp.value = opts[0].name;
+        upModal.classList.add("open");
+      }
+
+      pickSel?.addEventListener("change", () => {
+        const o = (pickSel._opts || [])[Number(pickSel.value)];
+        if (o && nameInp) nameInp.value = o.name;
+      });
+
+      document.getElementById("uploadSetsToCommBtn")?.addEventListener("click", () => openUploadModal("sets"));
+      document.getElementById("uploadFcToCommBtn")?.addEventListener("click", () => openUploadModal("flashcard"));
+      document.getElementById("closeCommUploadBtn")?.addEventListener("click", () => upModal.classList.remove("open"));
+      document.getElementById("cancelCommUploadBtn")?.addEventListener("click", () => upModal.classList.remove("open"));
+      upModal.addEventListener("click", (e) => { if (e.target === upModal) upModal.classList.remove("open"); });
+
+      document.getElementById("confirmCommUploadBtn")?.addEventListener("click", async () => {
+        const o = (pickSel._opts || [])[Number(pickSel.value)];
+        if (!o) return;
+        const customName = (nameInp.value || "").trim() || o.name;
+        const me = getMyUploaderInfo();
+        const id = `comm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        const countMcq = o.type === "study_set" ? (o.payload.mcqs || []).length
+          : (o.type === "study_set_bundle" ? (o.payload.sets || []).reduce((a, s) => a + (s.mcqs || []).length, 0) : 0);
+        const countTf = o.type === "study_set" ? (o.payload.tfs || []).length
+          : (o.type === "study_set_bundle" ? (o.payload.sets || []).reduce((a, s) => a + (s.tfs || []).length, 0) : 0);
+        const countFc = o.type === "flashcard_set" ? (o.payload.cards || []).length
+          : (o.type === "study_set" ? (o.payload.flashcards || []).length : 0);
+        const record = {
+          id,
+          name: customName,
+          type: o.type,
+          uploaderId: me.id,
+          uploaderDev: me.dev,
+          uploaderName: me.name,
+          isAdmin: false,
+          countMcq,
+          countTf,
+          countFc,
+          createdAt: Date.now(),
+          dateStr: new Date().toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+          payload: o.payload
+        };
+        try {
+          const res = await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(id)}.json`, {
+            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(record)
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          upModal.classList.remove("open");
+          if (typeof showToast === "function") showToast(`Đã tải "${customName}" lên Kho chung!`);
+        } catch (err) {
+          alert("Lỗi tải lên Kho chung: " + (err.message || err));
+        }
+      });
+
+      async function loadCommList() {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); padding:18px;">Đang tải kho chung...</div>`;
+        try {
+          const r = await fetch(`${DB_ROOT}/settings/community_library.json?_t=${Date.now()}`, { cache: "no-store" });
+          const d = r.ok ? await r.json() : {};
+          _commItems = d && typeof d === "object"
+            ? Object.entries(d).filter(([, v]) => v && typeof v === "object").map(([k, v]) => ({ id: k, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+            : [];
+          if (!_commItems.length) {
+            listEl.innerHTML = `<div style="text-align:center; color:var(--ink-muted); padding:18px;">Kho chung hiện chưa có file nào. Hãy bấm <strong>☁ Tải lên kho</strong> để chia sẻ!</div>`;
+            return;
+          }
+          listEl.innerHTML = _commItems.map((it) => {
+            const typeLbl = it.type === "flashcard_set" ? "🃏 Flashcard" : "📘 Bộ đề";
+            const statParts = [];
+            if (it.countMcq) statParts.push(`${it.countMcq} TN`);
+            if (it.countTf) statParts.push(`${it.countTf} Đ/S`);
+            if (it.countFc) statParts.push(`${it.countFc} thẻ`);
+            return `<div style="border:1.5px solid var(--ink); border-radius:10px; padding:11px 12px; background:var(--paper-alt,#fffdf8); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div>
+                <div style="font-weight:800; font-size:0.93rem;">${escapeHtml(it.name || "Không tên")}</div>
+                <div class="font-mono" style="font-size:0.72rem; color:var(--ink-muted); margin-top:2px;">
+                  ${typeLbl}${statParts.length ? " · " + statParts.join(" / ") : ""} · Bởi <strong>${escapeHtml(it.uploaderName || (it.isAdmin ? "Admin" : "Học sinh"))}</strong> · ${escapeHtml(it.dateStr || "")}
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary" data-comm-import="${escapeHtml(it.id)}" style="padding:6px 12px; font-size:0.8rem;">📤 Nhập ngay</button>
+                ${canDeleteItem(it) ? `<button type="button" class="mini-btn" style="color:#9b1c1c; border-color:#9b1c1c;" data-comm-del="${escapeHtml(it.id)}">Xóa</button>` : ""}
+              </div>
+            </div>`;
+          }).join("");
+
+          listEl.querySelectorAll("[data-comm-import]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const it = _commItems.find((x) => x.id === btn.dataset.commImport);
+              if (!it || !it.payload) return;
+              if (it.type === "flashcard_set") {
+                const sets = (typeof loadFlashcardSets === "function") ? loadFlashcardSets() : [];
+                const hit = sets.find((s) => String(s.name || "").trim() === String(it.name || "").trim());
+                if (hit) {
+                  const res = _swgMergeArraysUnique(hit.cards || [], it.payload.cards || [], _swgFcSig);
+                  hit.cards = res.merged; hit.updatedAt = Date.now();
+                  if (typeof saveFlashcardSets === "function") saveFlashcardSets(sets);
+                  if (typeof showToast === "function") showToast(`Đã gộp "${it.name}": +${res.added} thẻ (bỏ qua ${res.skipped} trùng)!`);
+                } else {
+                  const res = _swgMergeArraysUnique([], it.payload.cards || [], _swgFcSig);
+                  sets.unshift({ id: `fc_${Date.now()}`, name: it.name, cards: res.merged, updatedAt: Date.now() });
+                  if (typeof saveFlashcardSets === "function") saveFlashcardSets(sets);
+                  if (typeof showToast === "function") showToast(`Đã nhập bộ Flashcard "${it.name}" (${res.merged.length} thẻ)!`);
+                }
+                const savedGrid = document.getElementById("homeFcSavedGrid");
+                if (savedGrid && typeof escapeHtml === "function") {
+                  savedGrid.innerHTML = sets.map((s) => `<div class="fc-set-card"><div class="fc-set-card-title">${escapeHtml(s.name)}</div><div class="fc-set-card-meta">${(s.cards || []).length} thẻ</div><div class="fc-set-card-actions"><button type="button" class="btn btn-primary" data-fc-play-local="${escapeHtml(s.id)}" style="padding:6px 12px; font-size:0.8rem;">▶ Học</button><button type="button" class="mini-btn" data-fc-edit-local="${escapeHtml(s.id)}">Sửa</button><button type="button" class="mini-btn" data-fc-del-local="${escapeHtml(s.id)}" style="color:#9b1c1c; border-color:#9b1c1c;">Xóa</button></div></div>`).join("");
+                }
+              } else {
+                const incList = it.type === "study_set_bundle" ? (it.payload.sets || []) : [{ ...it.payload, name: it.name }];
+                const allSaved = (typeof loadSavedSets === "function") ? loadSavedSets() : [];
+                let addM = 0, addT = 0, addF = 0, skipAll = 0;
+                incList.forEach((inc) => {
+                  const nm = String(inc.name || it.name || "Bộ đề").trim();
+                  const hit = allSaved.find((s) => String(s.name || "").trim() === nm);
+                  if (hit) {
+                    const rm = _swgMergeArraysUnique(hit.mcqs || [], inc.mcqs || [], _swgMcqSig);
+                    const rt = _swgMergeArraysUnique(hit.tfs || [], inc.tfs || [], _swgTfSig);
+                    const rf = _swgMergeArraysUnique(hit.flashcards || [], inc.flashcards || [], _swgFcSig);
+                    hit.mcqs = rm.merged; hit.tfs = rt.merged; hit.flashcards = rf.merged;
+                    addM += rm.added; addT += rt.added; addF += rf.added;
+                    skipAll += rm.skipped + rt.skipped + rf.skipped;
+                  } else {
+                    const rm = _swgMergeArraysUnique([], inc.mcqs || [], _swgMcqSig);
+                    const rt = _swgMergeArraysUnique([], inc.tfs || [], _swgTfSig);
+                    const rf = _swgMergeArraysUnique([], inc.flashcards || [], _swgFcSig);
+                    allSaved.unshift({
+                      id: `set_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                      name: nm,
+                      mcqs: rm.merged, tfs: rt.merged, flashcards: rf.merged,
+                      createdAt: new Date().toLocaleDateString("vi-VN")
+                    });
+                    addM += rm.added; addT += rt.added; addF += rf.added;
+                    skipAll += rm.skipped + rt.skipped + rf.skipped;
+                  }
+                });
+                if (typeof saveSavedSets === "function") saveSavedSets(allSaved);
+                if (typeof renderSavedSets === "function") renderSavedSets();
+                if (typeof showToast === "function") showToast(`Đã nhập "${it.name}": +${addM} TN, +${addT} Đ/S, +${addF} thẻ (bỏ qua ${skipAll} trùng)!`);
+              }
+            });
+          });
+
+          listEl.querySelectorAll("[data-comm-del]").forEach((btn) => {
+            btn.addEventListener("click", async () => {
+              const it = _commItems.find((x) => x.id === btn.dataset.commDel);
+              if (!it || !confirm(`Xóa "${it.name}" khỏi Kho chung?`)) return;
+              await fetch(`${DB_ROOT}/settings/community_library/${encodeURIComponent(it.id)}.json`, { method: "DELETE" }).catch(() => {});
+              loadCommList();
+              if (typeof showToast === "function") showToast("Đã xóa khỏi Kho chung.");
+            });
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div style="text-align:center; color:#9b1c1c; padding:18px;">Lỗi tải Kho chung: ${escapeHtml(err.message || String(err))}</div>`;
+        }
+      }
+
+      document.getElementById("openCommFromSetsBtn")?.addEventListener("click", () => { brModal.classList.add("open"); loadCommList(); });
+      document.getElementById("openCommFromFcBtn")?.addEventListener("click", () => { brModal.classList.add("open"); loadCommList(); });
+      document.getElementById("refreshCommBrowseBtn")?.addEventListener("click", loadCommList);
+      document.getElementById("closeCommBrowseBtn")?.addEventListener("click", () => brModal.classList.remove("open"));
+      brModal.addEventListener("click", (e) => { if (e.target === brModal) brModal.classList.remove("open"); });
     })();
   </script>
 
