@@ -7018,14 +7018,9 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
           <input type="text" class="studio-input" data-mcq-stem="${qIdx}" value="${escapeHtml(q.question)}" placeholder="Nội dung câu hỏi..." />
           ${_swgBuildQImgEditor(`mcq:${qIdx}`, q.image, "Link ảnh câu hỏi (tùy chọn)...")}
           ${q.options.map((opt, oIdx) => `
-            <div class="pq-opt-row" style="flex-direction:column; align-items:stretch; gap:2px;">
-              <div style="display:flex; align-items:center; gap:8px; width:100%;">
-                <span class="pq-opt-badge">${keys[oIdx]}</span>
-                <input type="text" class="studio-input" data-mcq-opt="${qIdx}:${oIdx}" value="${escapeHtml(opt)}" />
-              </div>
-              <div style="padding-left:34px;">
-                ${_swgBuildQImgEditor(`mcqo:${qIdx}:${oIdx}`, (Array.isArray(q.optImages) ? q.optImages[oIdx] : ""), `Ảnh đáp án ${keys[oIdx]} (tùy chọn)...`)}
-              </div>
+            <div class="pq-opt-row">
+              <span class="pq-opt-badge">${keys[oIdx]}</span>
+              <input type="text" class="studio-input" data-mcq-opt="${qIdx}:${oIdx}" value="${escapeHtml(opt)}" />
             </div>
           `).join("")}
         `;
@@ -7069,19 +7064,14 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
           <input type="text" class="studio-input" data-tf-stem="${gIdx}" value="${escapeHtml(grp.stem)}" placeholder="Câu dẫn..." />
           ${_swgBuildQImgEditor(`tfg:${gIdx}`, grp.image, "Link ảnh câu dẫn (tùy chọn)...")}
           ${grp.items.map((it, iIdx) => `
-            <div class="pq-tf-row" style="flex-direction:column; align-items:stretch; gap:2px;">
-              <div style="display:flex; align-items:center; gap:8px; width:100%;">
-                <span class="pq-opt-badge">${it.id})</span>
-                <input type="text" class="studio-input" data-tf-stmt="${gIdx}:${iIdx}" value="${escapeHtml(it.statement)}" />
-                <select class="studio-select" data-tf-ans="${gIdx}:${iIdx}" style="width:auto; padding:6px 10px; font-size:0.78rem;">
-                  <option value="" ${it.answer === null ? "selected" : ""}>Chưa gán</option>
-                  <option value="true" ${it.answer === true ? "selected" : ""}>ĐÚNG</option>
-                  <option value="false" ${it.answer === false ? "selected" : ""}>SAI</option>
-                </select>
-              </div>
-              <div style="padding-left:34px;">
-                ${_swgBuildQImgEditor(`tfi:${gIdx}:${iIdx}`, it.image, `Ảnh ý ${it.id}) (tùy chọn)...`)}
-              </div>
+            <div class="pq-tf-row">
+              <span class="pq-opt-badge">${it.id})</span>
+              <input type="text" class="studio-input" data-tf-stmt="${gIdx}:${iIdx}" value="${escapeHtml(it.statement)}" />
+              <select class="studio-select" data-tf-ans="${gIdx}:${iIdx}" style="width:auto; padding:6px 10px; font-size:0.78rem;">
+                <option value="" ${it.answer === null ? "selected" : ""}>Chưa gán</option>
+                <option value="true" ${it.answer === true ? "selected" : ""}>ĐÚNG</option>
+                <option value="false" ${it.answer === false ? "selected" : ""}>SAI</option>
+              </select>
             </div>
           `).join("")}
         `;
