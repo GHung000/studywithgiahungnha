@@ -13582,9 +13582,15 @@ Yêu cầu:
       _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
       _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, Number(cs.currentChunkIdx) || 0));
       _chunkMastered = new Set(Array.isArray(cs.chunkMastered) ? cs.chunkMastered.filter((i) => i >= 0 && i < total) : []);
-      _chunkQueue = Array.isArray(cs.chunkQueue) && cs.chunkQueue.length > 0
+      let _restoredQ = Array.isArray(cs.chunkQueue) && cs.chunkQueue.length > 0
         ? cs.chunkQueue.filter((q) => q && Number(q.idx) >= 0 && Number(q.idx) < total).map((q) => ({ idx: Number(q.idx), isRetry: !!q.isRetry }))
-        : _getChunkIndices(_currentChunkIdx).map((idx) => ({ idx, isRetry: false }));
+        : [];
+      if (_restoredQ.length === 0) {
+        const _cInd = _getChunkIndices(_currentChunkIdx);
+        const _unmast = _cInd.filter((i) => !_chunkMastered.has(i));
+        _restoredQ = (_unmast.length > 0 ? _unmast : _cInd).map((idx) => ({ idx, isRetry: _unmast.length > 0 && !!focusMcqAnswered[idx] }));
+      }
+      _chunkQueue = _restoredQ;
       _chunkCursor = Math.max(0, Math.min(Math.max(0, _chunkQueue.length - 1), Number(cs.chunkCursor) || 0));
       _chunkRetryBuffer = Array.isArray(cs.chunkRetryBuffer) ? cs.chunkRetryBuffer : [];
       _chunkRetryHits = Number(cs.chunkRetryHits) || 0;
@@ -13620,6 +13626,15 @@ Yêu cầu:
         const res = _origLaunchAdminChunk.apply(this, arguments);
         const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
         if (resumeProg && total > 0) {
+          // V51: If V50 already restored chunkState, DO NOT overwrite it!
+          if (resumeProg.chunkState && typeof resumeProg.chunkState === "object") {
+            if (typeof _updateChunkBarUI === "function") {
+              try { _updateChunkBarUI(); } catch (e) {}
+            }
+            if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+            return res;
+          }
+          // Legacy progress (no chunkState saved): rebuild safely without empty _chunkQueue
           _chunkMastered = new Set();
           focusMcqPool.forEach((q, i) => {
             if (focusMcqAnswered[i] && (q.answer < 0 || focusMcqChoices[i] === q.answer)) {
@@ -13627,9 +13642,38 @@ Yêu cầu:
             }
           });
           _chunkSize = total > 20 ? 20 : 0;
-          const firstUnmastered = focusMcqPool.findIndex((_, i) => !_chunkMastered.has(i));
-          const cIdx = (firstUnmastered >= 0 && _chunkSize > 0) ? Math.floor(firstUnmastered / _chunkSize) : 0;
+          const savedIdx = (typeof resumeProg.focusMcqIdx === "number" && !Number.isNaN(resumeProg.focusMcqIdx))
+            ? Math.max(0, Math.min(total - 1, resumeProg.focusMcqIdx))
+            : -1;
+          const firstUnans = focusMcqPool.findIndex((_, i) => !focusMcqAnswered[i]);
+          const anchorIdx = savedIdx >= 0 ? savedIdx : (firstUnans >= 0 ? firstUnans : 0);
+          const cIdx = (_chunkSize > 0) ? Math.floor(anchorIdx / _chunkSize) : 0;
           _startChunk(cIdx, true);
+          // Guarantee _chunkQueue is NEVER empty (prevents "Câu 1/0")
+          if (!Array.isArray(_chunkQueue) || _chunkQueue.length === 0) {
+            const indices = _getChunkIndices(cIdx);
+            const unmasteredWrong = indices.filter((i) => !_chunkMastered.has(i));
+            if (unmasteredWrong.length > 0) {
+              _chunkInRetryPhase = true;
+              _chunkQueue = unmasteredWrong.map((idx) => ({ idx, isRetry: !!focusMcqAnswered[idx] }));
+            } else {
+              _chunkInRetryPhase = false;
+              _chunkQueue = indices.map((idx) => ({ idx, isRetry: false }));
+            }
+            _chunkCursor = 0;
+          }
+          if (savedIdx >= 0) {
+            const posInQ = _chunkQueue.findIndex((item) => item && item.idx === savedIdx);
+            if (posInQ >= 0) {
+              _chunkCursor = posInQ;
+              focusMcqIdx = savedIdx;
+            } else if (_chunkQueue[_chunkCursor]) {
+              focusMcqIdx = _chunkQueue[_chunkCursor].idx;
+            }
+          } else if (_chunkQueue[_chunkCursor]) {
+            focusMcqIdx = _chunkQueue[_chunkCursor].idx;
+          }
+          _updateChunkBarUI();
           if (typeof renderFocusQuiz === "function") renderFocusQuiz();
         }
         return res;
@@ -13653,9 +13697,11 @@ Yêu cầu:
           const indices = _getChunkIndices(_currentChunkIdx);
           const doneInChunk = indices.filter((i) => _chunkMastered.has(i)).length;
           if (counterEl) {
+            const qTotal = _chunkQueue.length > 0 ? _chunkQueue.length : (indices.length || 1);
+            const qPos = Math.min(Math.max(1, _chunkCursor + 1), qTotal);
             const labelPass = _chunkInRetryPhase
-              ? `Làm lại ${(_chunkCursor + 1)}/${_chunkQueue.length}`
-              : `Câu ${(_chunkCursor + 1)}/${_chunkQueue.length}`;
+              ? `Làm lại ${qPos}/${qTotal}`
+              : `Câu ${qPos}/${qTotal}`;
             counterEl.textContent = `${labelPass} · Chặng ${_currentChunkIdx + 1}/${_totalChunks} (Đúng ${doneInChunk}/${indices.length})`;
           }
           if (progEl) {
