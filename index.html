@@ -12671,6 +12671,7 @@ Yêu cầu:
     }
 
     function saveCurrentAdminSetProgress(immediate = false) {
+      if (window._swgIsRestoringProg) return;
       if (!isCurrentSetFromAdmin || !_swgActiveAdminSetId) return;
       if (typeof examHideFeedback !== "undefined" && examHideFeedback) return;
       try {
@@ -12689,6 +12690,7 @@ Yêu cầu:
           focusTfChecked: tfChk,
           answeredCount,
           totalCount,
+          chunkState: (typeof window._swgExportChunkState === "function") ? window._swgExportChunkState() : null,
           updatedAt: Date.now()
         };
         _swgLastProgPayload = payload;
@@ -12714,28 +12716,44 @@ Yêu cầu:
       _swgActiveAdminSetId = String(setObj.id || setObj.name || "default");
       isCurrentSetFromAdmin = true;
       loadStudySetIntoMemory(Object.assign({}, setObj, { isAdminSet: true }));
-      openFocusMode();
-      if (resumeProg) {
-        if (resumeProg.focusMcqAnswered && typeof resumeProg.focusMcqAnswered === "object") {
-          focusMcqAnswered = Object.assign({}, resumeProg.focusMcqAnswered);
+      window._swgSuppressChunkAutoReset = !!resumeProg;
+      window._swgIsRestoringProg = !!resumeProg;
+      try {
+        openFocusMode();
+        if (resumeProg) {
+          if (resumeProg.focusMcqAnswered && typeof resumeProg.focusMcqAnswered === "object") {
+            focusMcqAnswered = Object.assign({}, resumeProg.focusMcqAnswered);
+          }
+          if (resumeProg.focusMcqChoices && typeof resumeProg.focusMcqChoices === "object") {
+            focusMcqChoices = Object.assign({}, resumeProg.focusMcqChoices);
+          }
+          if (resumeProg.focusTfSelections && typeof resumeProg.focusTfSelections === "object") {
+            focusTfSelections = Object.assign({}, resumeProg.focusTfSelections);
+          }
+          if (resumeProg.focusTfChecked && typeof resumeProg.focusTfChecked === "object") {
+            focusTfChecked = Object.assign({}, resumeProg.focusTfChecked);
+          }
+          const maxMcq = Math.max(0, (Array.isArray(focusMcqPool) ? focusMcqPool.length : 1) - 1);
+          const savedIdx = (typeof resumeProg.focusMcqIdx === "number" && !Number.isNaN(resumeProg.focusMcqIdx))
+            ? Math.max(0, Math.min(maxMcq, resumeProg.focusMcqIdx))
+            : 0;
+          const restoredChunk = (typeof window._swgRestoreChunkState === "function" && resumeProg.chunkState)
+            ? window._swgRestoreChunkState(resumeProg.chunkState, savedIdx)
+            : false;
+          // Strictly restore exact saved question index (never jump away to firstUnans!)
+          focusMcqIdx = savedIdx;
+          if (!restoredChunk && typeof _updateChunkBarUI === "function") {
+            try { _updateChunkBarUI(); } catch (e) {}
+          }
+          const maxTf = Math.max(0, (Array.isArray(focusTfPool) ? focusTfPool.length : 1) - 1);
+          focusTfIdx = Math.min(maxTf, Number(resumeProg.focusTfIdx) || 0);
+          if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+          if (typeof renderFocusTf === "function") renderFocusTf();
+          if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
         }
-        if (resumeProg.focusMcqChoices && typeof resumeProg.focusMcqChoices === "object") {
-          focusMcqChoices = Object.assign({}, resumeProg.focusMcqChoices);
-        }
-        if (resumeProg.focusTfSelections && typeof resumeProg.focusTfSelections === "object") {
-          focusTfSelections = Object.assign({}, resumeProg.focusTfSelections);
-        }
-        if (resumeProg.focusTfChecked && typeof resumeProg.focusTfChecked === "object") {
-          focusTfChecked = Object.assign({}, resumeProg.focusTfChecked);
-        }
-        const maxMcq = Math.max(0, (Array.isArray(focusMcqPool) ? focusMcqPool.length : 1) - 1);
-        const firstUnans = Array.isArray(focusMcqPool) ? focusMcqPool.findIndex((_, i) => !focusMcqAnswered[i]) : -1;
-        focusMcqIdx = Math.min(maxMcq, firstUnans >= 0 ? firstUnans : (Number(resumeProg.focusMcqIdx) || 0));
-        const maxTf = Math.max(0, (Array.isArray(focusTfPool) ? focusTfPool.length : 1) - 1);
-        focusTfIdx = Math.min(maxTf, Number(resumeProg.focusTfIdx) || 0);
-        if (typeof renderFocusQuiz === "function") renderFocusQuiz();
-        if (typeof renderFocusTf === "function") renderFocusTf();
-        if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
+      } finally {
+        window._swgSuppressChunkAutoReset = false;
+        window._swgIsRestoringProg = false;
       }
     }
 
@@ -12745,12 +12763,23 @@ Yêu cầu:
       }
       const prog = loadAdminSetProgress(setObj);
       const totalQ = ((setObj.mcqs || []).length) + ((setObj.tfs || []).length);
-      if (prog && prog.answeredCount > 0) {
+      const _hasChunkPos = !!(prog && prog.chunkState && (Number(prog.chunkState.currentChunkIdx) > 0 || Number(prog.chunkState.chunkCursor) > 0));
+      if (prog && (prog.answeredCount > 0 || Number(prog.focusMcqIdx) > 0 || _hasChunkPos)) {
         _swgPendingResumeSet = setObj;
         const modal = document.getElementById("adminSetResumeModal");
         const sub = document.getElementById("adminResumeSubtitle");
         if (sub) {
-          sub.textContent = `Bạn đã làm ${Math.min(prog.answeredCount, totalQ || prog.answeredCount)}/${totalQ || prog.totalCount || "?"} câu của bộ đề "${setObj.name || "Bộ đề chung"}". Bạn muốn học tiếp hay làm lại từ đầu?`;
+          let posNote = "";
+          if (prog.chunkState && prog.chunkState.chunkEnabled) {
+            const cNum = (Number(prog.chunkState.currentChunkIdx) || 0) + 1;
+            const cTot = Number(prog.chunkState.totalChunks) || 1;
+            const qInChunk = (Number(prog.chunkState.chunkCursor) || 0) + 1;
+            const qLen = (Array.isArray(prog.chunkState.chunkQueue) && prog.chunkState.chunkQueue.length) || Number(prog.chunkState.chunkSize) || 20;
+            posNote = ` (đang ở Chặng ${cNum}/${cTot} · câu ${Math.min(qInChunk, qLen)}/${qLen})`;
+          } else if (typeof prog.focusMcqIdx === "number") {
+            posNote = ` (đang ở câu ${prog.focusMcqIdx + 1})`;
+          }
+          sub.textContent = `Bạn đã làm ${Math.min(prog.answeredCount, totalQ || prog.answeredCount)}/${totalQ || prog.totalCount || "?"} câu của bộ đề "${setObj.name || "Bộ đề chung"}"${posNote}. Bạn muốn học tiếp hay làm lại từ đầu?`;
         }
         if (modal) { modal.style.display = "flex"; return; }
       }
@@ -13529,15 +13558,58 @@ Yêu cầu:
       if (modal) modal.style.display = "flex";
     }
 
+    window._swgExportChunkState = function() {
+      return {
+        chunkEnabled: !!_chunkEnabled,
+        chunkSize: Number(_chunkSize) || 20,
+        totalChunks: Number(_totalChunks) || 1,
+        currentChunkIdx: Number(_currentChunkIdx) || 0,
+        chunkQueue: Array.isArray(_chunkQueue) ? _chunkQueue.map((q) => ({ idx: Number(q.idx) || 0, isRetry: !!q.isRetry })) : [],
+        chunkCursor: Number(_chunkCursor) || 0,
+        chunkRetryBuffer: Array.isArray(_chunkRetryBuffer) ? _chunkRetryBuffer.map((q) => (typeof q === "object" && q !== null ? { ...q } : q)) : [],
+        chunkRetryHits: Number(_chunkRetryHits) || 0,
+        chunkInRetryPhase: !!_chunkInRetryPhase,
+        chunkActiveRetry: !!_chunkActiveRetry,
+        chunkMastered: (_chunkMastered instanceof Set) ? Array.from(_chunkMastered) : []
+      };
+    };
+
+    window._swgRestoreChunkState = function(cs, savedMcqIdx) {
+      const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+      if (!cs || typeof cs !== "object" || total === 0) return false;
+      _chunkSize = Number(cs.chunkSize) > 0 ? Number(cs.chunkSize) : (total > 20 ? 20 : 0);
+      _chunkEnabled = (total > 10 && _chunkSize > 0 && _chunkSize < total);
+      _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
+      _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, Number(cs.currentChunkIdx) || 0));
+      _chunkMastered = new Set(Array.isArray(cs.chunkMastered) ? cs.chunkMastered.filter((i) => i >= 0 && i < total) : []);
+      _chunkQueue = Array.isArray(cs.chunkQueue) && cs.chunkQueue.length > 0
+        ? cs.chunkQueue.filter((q) => q && Number(q.idx) >= 0 && Number(q.idx) < total).map((q) => ({ idx: Number(q.idx), isRetry: !!q.isRetry }))
+        : _getChunkIndices(_currentChunkIdx).map((idx) => ({ idx, isRetry: false }));
+      _chunkCursor = Math.max(0, Math.min(Math.max(0, _chunkQueue.length - 1), Number(cs.chunkCursor) || 0));
+      _chunkRetryBuffer = Array.isArray(cs.chunkRetryBuffer) ? cs.chunkRetryBuffer : [];
+      _chunkRetryHits = Number(cs.chunkRetryHits) || 0;
+      _chunkInRetryPhase = !!cs.chunkInRetryPhase;
+      _chunkActiveRetry = !!cs.chunkActiveRetry;
+      if (typeof savedMcqIdx === "number" && savedMcqIdx >= 0 && savedMcqIdx < total) {
+        focusMcqIdx = savedMcqIdx;
+      } else if (_chunkQueue[_chunkCursor]) {
+        focusMcqIdx = _chunkQueue[_chunkCursor].idx;
+      }
+      _updateChunkBarUI();
+      return true;
+    };
+
     if (typeof openFocusMode === "function") {
       const _origOpenFocusChunk = openFocusMode;
       openFocusMode = function() {
         const res = _origOpenFocusChunk.apply(this, arguments);
-        const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
-        _chunkMastered = new Set();
-        _chunkSize = total > 20 ? 20 : 0;
-        _startChunk(0, false);
-        if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        if (!window._swgSuppressChunkAutoReset) {
+          const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
+          _chunkMastered = new Set();
+          _chunkSize = total > 20 ? 20 : 0;
+          _startChunk(0, false);
+          if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+        }
         return res;
       };
     }
