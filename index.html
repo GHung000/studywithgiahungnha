@@ -3602,6 +3602,34 @@
       background: #fff;
       cursor: zoom-in;
     }
+    .swg-img-attach-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+    .swg-img-attach-thumb {
+      max-height: 76px;
+      max-width: 140px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink);
+      object-fit: contain;
+      background: #fff;
+      padding: 2px;
+    }
+    .swg-opt-img {
+      display: block;
+      max-width: 100%;
+      max-height: 160px;
+      margin-top: 6px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(15, 23, 42, 0.16);
+      object-fit: contain;
+      background: #fff;
+      cursor: zoom-in;
+    }
     .swg-tf-opt-img {
       display: block;
       max-width: 100%;
@@ -6837,6 +6865,107 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       return { mcBound, tfBound, mcqTotal: mcqOrdered.length, tfTotal: tfOrdered.length, flaggedCount, shiftedBlocked };
     }
 
+    function _swgCompressImgFile(file, maxW = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Không đọc được file ảnh"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("File ảnh không hợp lệ"));
+          img.onload = () => {
+            const scale = Math.min(1, maxW / (img.width || maxW));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function _swgSetStudentDraftImg(ref, url) {
+      const parts = String(ref || "").split(":");
+      const kind = parts[0];
+      if (kind === "mcq") {
+        const qi = Number(parts[1]);
+        if (customQuizData && customQuizData[qi]) {
+          customQuizData[qi].image = url;
+          if (typeof renderQuiz === "function") renderQuiz();
+        }
+      } else if (kind === "mcqo") {
+        const qi = Number(parts[1]), oi = Number(parts[2]);
+        if (customQuizData && customQuizData[qi]) {
+          if (!Array.isArray(customQuizData[qi].optImages)) customQuizData[qi].optImages = ["", "", "", ""];
+          customQuizData[qi].optImages[oi] = url;
+          if (typeof renderQuiz === "function") renderQuiz();
+        }
+      } else if (kind === "tfg") {
+        const gi = Number(parts[1]);
+        if (customTfGroups && customTfGroups[gi]) {
+          customTfGroups[gi].image = url;
+          if (typeof renderTrueFalse === "function") renderTrueFalse();
+        }
+      } else if (kind === "tfi") {
+        const gi = Number(parts[1]), ii = Number(parts[2]);
+        if (customTfGroups && customTfGroups[gi] && customTfGroups[gi].items && customTfGroups[gi].items[ii]) {
+          customTfGroups[gi].items[ii].image = url;
+          if (typeof renderTrueFalse === "function") renderTrueFalse();
+        }
+      }
+    }
+
+    function _swgBuildQImgEditor(ref, currentUrl, placeholder) {
+      const safeUrl = String(currentUrl || "").trim();
+      const preview = safeUrl
+        ? `<div style="display:flex; align-items:center; gap:8px; width:100%; margin-top:2px;">
+            <img src="${escapeHtml(safeUrl)}" class="swg-img-attach-thumb" alt="Ảnh đính kèm" />
+            <button type="button" class="mini-btn" data-swg-img-clear="${escapeHtml(ref)}" style="padding:3px 8px; font-size:0.74rem; color:#b91c1c; border-color:#fca5a5;">× Xóa ảnh</button>
+          </div>`
+        : "";
+      return `<div class="swg-img-attach-row">
+        <input type="file" accept="image/*" data-swg-img-file="${escapeHtml(ref)}" style="display:none;" />
+        <button type="button" class="mini-btn" data-swg-img-pick="${escapeHtml(ref)}" style="padding:4px 8px; font-size:0.76rem;">🖼 Chèn ảnh</button>
+        <input type="text" class="studio-input" data-swg-img-url="${escapeHtml(ref)}" value="${escapeHtml(safeUrl.startsWith("data:") ? "" : safeUrl)}" placeholder="${escapeHtml(placeholder || "Dán link ảnh...")}" style="flex:1; min-width:130px; padding:4px 8px; font-size:0.78rem;" />
+        ${preview}
+      </div>`;
+    }
+
+    function _swgBindQImgEditorEvents(box, rerender) {
+      if (!box) return;
+      box.querySelectorAll("[data-swg-img-pick]").forEach((btn) => btn.addEventListener("click", () => {
+        const ref = btn.dataset.swgImgPick;
+        const fi = box.querySelector(`[data-swg-img-file="${ref}"]`);
+        if (fi) fi.click();
+      }));
+      box.querySelectorAll("[data-swg-img-file]").forEach((fi) => fi.addEventListener("change", async () => {
+        const file = fi.files && fi.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await _swgCompressImgFile(file);
+          _swgSetStudentDraftImg(fi.dataset.swgImgFile, dataUrl);
+          if (typeof rerender === "function") rerender();
+          if (typeof showToast === "function") showToast("🖼 Đã chèn ảnh vào câu hỏi/ý đáp án!");
+        } catch (err) {
+          if (typeof showToast === "function") showToast("Không thể đọc ảnh: " + (err.message || err));
+        }
+        fi.value = "";
+      }));
+      box.querySelectorAll("[data-swg-img-url]").forEach((inp) => inp.addEventListener("change", () => {
+        const val = inp.value.trim();
+        if (val) {
+          _swgSetStudentDraftImg(inp.dataset.swgImgUrl, val);
+          if (typeof rerender === "function") rerender();
+        }
+      }));
+      box.querySelectorAll("[data-swg-img-clear]").forEach((btn) => btn.addEventListener("click", () => {
+        _swgSetStudentDraftImg(btn.dataset.swgImgClear, "");
+        if (typeof rerender === "function") rerender();
+      }));
+    }
+
     function renderEditableParsedQuestions() {
       const box = document.getElementById("parsedQuestionsBox");
       const editor = document.getElementById("parsedQuestionsEditor");
@@ -6887,10 +7016,16 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
             </div>
           </div>
           <input type="text" class="studio-input" data-mcq-stem="${qIdx}" value="${escapeHtml(q.question)}" placeholder="Nội dung câu hỏi..." />
+          ${_swgBuildQImgEditor(`mcq:${qIdx}`, q.image, "Link ảnh câu hỏi (tùy chọn)...")}
           ${q.options.map((opt, oIdx) => `
-            <div class="pq-opt-row">
-              <span class="pq-opt-badge">${keys[oIdx]}</span>
-              <input type="text" class="studio-input" data-mcq-opt="${qIdx}:${oIdx}" value="${escapeHtml(opt)}" />
+            <div class="pq-opt-row" style="flex-direction:column; align-items:stretch; gap:2px;">
+              <div style="display:flex; align-items:center; gap:8px; width:100%;">
+                <span class="pq-opt-badge">${keys[oIdx]}</span>
+                <input type="text" class="studio-input" data-mcq-opt="${qIdx}:${oIdx}" value="${escapeHtml(opt)}" />
+              </div>
+              <div style="padding-left:34px;">
+                ${_swgBuildQImgEditor(`mcqo:${qIdx}:${oIdx}`, (Array.isArray(q.optImages) ? q.optImages[oIdx] : ""), `Ảnh đáp án ${keys[oIdx]} (tùy chọn)...`)}
+              </div>
             </div>
           `).join("")}
         `;
@@ -6932,15 +7067,21 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
             <button type="button" class="mini-btn" data-del-tf="${gIdx}">Xóa</button>
           </div>
           <input type="text" class="studio-input" data-tf-stem="${gIdx}" value="${escapeHtml(grp.stem)}" placeholder="Câu dẫn..." />
+          ${_swgBuildQImgEditor(`tfg:${gIdx}`, grp.image, "Link ảnh câu dẫn (tùy chọn)...")}
           ${grp.items.map((it, iIdx) => `
-            <div class="pq-tf-row">
-              <span class="pq-opt-badge">${it.id})</span>
-              <input type="text" class="studio-input" data-tf-stmt="${gIdx}:${iIdx}" value="${escapeHtml(it.statement)}" />
-              <select class="studio-select" data-tf-ans="${gIdx}:${iIdx}" style="width:auto; padding:6px 10px; font-size:0.78rem;">
-                <option value="" ${it.answer === null ? "selected" : ""}>Chưa gán</option>
-                <option value="true" ${it.answer === true ? "selected" : ""}>ĐÚNG</option>
-                <option value="false" ${it.answer === false ? "selected" : ""}>SAI</option>
-              </select>
+            <div class="pq-tf-row" style="flex-direction:column; align-items:stretch; gap:2px;">
+              <div style="display:flex; align-items:center; gap:8px; width:100%;">
+                <span class="pq-opt-badge">${it.id})</span>
+                <input type="text" class="studio-input" data-tf-stmt="${gIdx}:${iIdx}" value="${escapeHtml(it.statement)}" />
+                <select class="studio-select" data-tf-ans="${gIdx}:${iIdx}" style="width:auto; padding:6px 10px; font-size:0.78rem;">
+                  <option value="" ${it.answer === null ? "selected" : ""}>Chưa gán</option>
+                  <option value="true" ${it.answer === true ? "selected" : ""}>ĐÚNG</option>
+                  <option value="false" ${it.answer === false ? "selected" : ""}>SAI</option>
+                </select>
+              </div>
+              <div style="padding-left:34px;">
+                ${_swgBuildQImgEditor(`tfi:${gIdx}:${iIdx}`, it.image, `Ảnh ý ${it.id}) (tùy chọn)...`)}
+              </div>
             </div>
           `).join("")}
         `;
@@ -6971,6 +7112,8 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         });
         editor.appendChild(card);
       });
+
+      _swgBindQImgEditorEvents(editor, renderEditableParsedQuestions);
 
       // Float ALL unassigned cards (both MCQ and TF) strictly to the very top
       const _allCards = Array.from(editor.children);
@@ -7861,7 +8004,8 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       (item.options || []).forEach((opt, i) => {
         const b = document.createElement("button");
         b.className = "option-btn";
-        b.innerHTML = `<span class="opt-key">${keys[i] || i + 1}</span><span>${_swgFmt(opt)}</span>`;
+        const _optImg = (Array.isArray(item.optImages) && item.optImages[i]) ? `<img src="${escapeHtml(item.optImages[i])}" alt="Ảnh đáp án ${keys[i] || i + 1}" class="swg-opt-img" />` : "";
+        b.innerHTML = `<span class="opt-key">${keys[i] || i + 1}</span><span style="flex:1; min-width:0;">${_swgFmt(opt)}${_optImg}</span>`;
         if (examHideFeedback) {
           if (done && i === chosen) {
             b.style.background = "var(--ink)";
@@ -7972,7 +8116,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
 
         row.innerHTML = `
           <div class="tf-statement">
-            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
+            <span class="tf-label">${item.id})</span>${_swgFmt(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
           </div>
           <div class="tf-controls">
             <button type="button" class="tf-choice ${tCls}" data-fid="${item.id}" data-fval="true">ĐÚNG</button>
@@ -12951,7 +13095,7 @@ Yêu cầu:
 
 
     document.addEventListener("click", (e) => {
-      const img = e.target.closest && e.target.closest(".swg-q-img, .swg-tf-opt-img");
+      const img = e.target.closest && e.target.closest(".swg-q-img, .swg-tf-opt-img, .swg-opt-img");
       if (!img) return;
       const ov = document.createElement("div");
       ov.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,0.82);display:flex;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;";
