@@ -325,6 +325,38 @@
       );
     }
 
+
+    // Auto-detect plain chemical formulas without LaTeX/underscores:
+    // e.g. (C17H33COO)3C3H5 -> (C<sub>17</sub>H<sub>33</sub>COO)<sub>3</sub>C<sub>3</sub>H<sub>5</sub>
+    //      H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Ca(OH)2 -> Ca(OH)<sub>2</sub>, O2 -> O<sub>2</sub>
+    const _chemElemRe = /^(?:(?:[A-Z][a-z]?\d*)|\((?:[A-Z][a-z]?\d*)+\)\d*)+$/;
+    const _diatomicSet = new Set(["O2", "O3", "H2", "N2", "F2", "Cl2", "Br2", "I2", "P4", "S8"]);
+    const _validElems = new Set([
+      "H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar",
+      "K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr",
+      "Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe",
+      "Cs","Ba","La","Ce","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn","Fr","Ra","Ac","Th","U"
+    ]);
+    function _isValidChemToken(tok) {
+      if (!tok || !/\d/.test(tok)) return false;
+      if (_diatomicSet.has(tok)) return true;
+      if (!_chemElemRe.test(tok)) return false;
+      // Extract all element symbols and verify they're real periodic table elements
+      const elems = tok.match(/[A-Z][a-z]?/g) || [];
+      if (elems.length < 2) return false;
+      // Avoid matching common code/class tokens with digits before letters like "12A1" (already rejected by regex)
+      // Also avoid single uppercase + digit + single uppercase? e.g. "C1H"? real chem is fine;
+      // Reject if every element is missing from table
+      for (const el of elems) {
+        if (!_validElems.has(el)) return false;
+      }
+      return true;
+    }
+    s = s.replace(/(?<![\p{L}@>])(\d*)((?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+)(?![\p{L}\d@<])/gu, (full, coef, formula) => {
+      if (!_isValidChemToken(formula)) return full;
+      return coef + put(formula.replace(/([A-Za-z\)])(\d+)/g, "$1<sub>$2</sub>"));
+    });
+
     // Unstash nested tags in reverse order
     for (let i = stash.length - 1; i >= 0; i--) {
       s = s.replace(new RegExp(`@@SWGFRT${i}@@`, "g"), stash[i]);
@@ -337,7 +369,7 @@
     const str = String(raw);
     if (!str) return "";
     // Fast path: skip only if no LaTeX, no math delimiters, no ASCII arrows/cmp, and no Greek keywords
-    if (!/[\\$^_<>!=~+\-]|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
+    if (!/[\\$^_<>!=~+\-]|[A-Z][a-z]?\d|\)\d|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
       return swgEscHtml(str);
     }
     let s = swgEscHtml(str);
