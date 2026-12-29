@@ -131,6 +131,240 @@
 
       return `<span class="swg-formula">${s}</span>`;
     }
+
+  function _swgConvertLatexExpr(expr) {
+    let s = String(expr || "");
+    const stash = [];
+    const put = (html) => {
+      const id = stash.length;
+      stash.push(html);
+      return `@@SWGFRT${id}@@`;
+    };
+
+    // Unwrap text/chemical wrappers (repeat for simple nesting)
+    for (let p = 0; p < 3; p++) {
+      s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|ce|textbf|textit)\{([^{}]*)\}/g, "$1");
+    }
+
+    // Remove common LaTeX sizing/spacing commands
+    s = s
+      .replace(/\\left\b|\\right\b/g, "")
+      .replace(/\\[,;:!]/g, " ")
+      .replace(/\\quad\b|\\qquad\b/g, "  ");
+
+    // Handle degree superscripts ^\circ, ^{\circ}
+    s = s.replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ\b/g, "°");
+
+    // Symbols, arrows, logic, operators, Greek letters (longest first)
+    const symMap = [
+      ["\\rightleftharpoons", "⇌"],
+      ["\\Longleftrightarrow", "⇔"],
+      ["\\Leftrightarrow", "⇔"],
+      ["\\longrightarrow", "→"],
+      ["\\longleftarrow", "←"],
+      ["\\Longrightarrow", "⇒"],
+      ["\\Longleftarrow", "⇐"],
+      ["\\leftrightarrow", "↔"],
+      ["\\rightarrow", "→"],
+      ["\\leftarrow", "←"],
+      ["\\Rightarrow", "⇒"],
+      ["\\Leftarrow", "⇐"],
+      ["\\uparrow", "↑"],
+      ["\\downarrow", "↓"],
+      ["\\therefore", "∴"],
+      ["\\because", "∵"],
+      ["\\varepsilon", "ε"],
+      ["\\varphi", "φ"],
+      ["\\triangle", "△"],
+      ["\\parallel", "∥"],
+      ["\\approx", "≈"],
+      ["\\equiv", "≡"],
+      ["\\infty", "∞"],
+      ["\\degree", "°"],
+      ["\\notin", "∉"],
+      ["\\subset", "⊂"],
+      ["\\subseteq", "⊆"],
+      ["\\supset", "⊃"],
+      ["\\supseteq", "⊇"],
+      ["\\forall", "∀"],
+      ["\\exists", "∃"],
+      ["\\cdots", "…"],
+      ["\\ldots", "…"],
+      ["\\dots", "…"],
+      ["\\times", "×"],
+      ["\\cdot", "·"],
+      ["\\div", "÷"],
+      ["\\neq", "≠"],
+      ["\\leq", "≤"],
+      ["\\geq", "≥"],
+      ["\\perp", "⊥"],
+      ["\\angle", "∠"],
+      ["\\Delta", "Δ"],
+      ["\\Sigma", "Σ"],
+      ["\\Omega", "Ω"],
+      ["\\Theta", "Θ"],
+      ["\\Lambda", "Λ"],
+      ["\\Gamma", "Γ"],
+      ["\\alpha", "α"],
+      ["\\beta", "β"],
+      ["\\gamma", "γ"],
+      ["\\delta", "δ"],
+      ["\\theta", "θ"],
+      ["\\lambda", "λ"],
+      ["\\sigma", "σ"],
+      ["\\omega", "ω"],
+      ["\\zeta", "ζ"],
+      ["\\epsilon", "ε"],
+      ["\\circ", "°"],
+      ["\\deg", "°"],
+      ["\\sum", "∑"],
+      ["\\int", "∫"],
+      ["\\cup", "∪"],
+      ["\\cap", "∩"],
+      ["\\phi", "φ"],
+      ["\\Phi", "Φ"],
+      ["\\Psi", "Ψ"],
+      ["\\psi", "ψ"],
+      ["\\chi", "χ"],
+      ["\\rho", "ρ"],
+      ["\\tau", "τ"],
+      ["\\eta", "η"],
+      ["\\mu", "μ"],
+      ["\\nu", "ν"],
+      ["\\xi", "ξ"],
+      ["\\pi", "π"],
+      ["\\Pi", "Π"],
+      ["\\pm", "±"],
+      ["\\mp", "∓"],
+      ["\\ne", "≠"],
+      ["\\le", "≤"],
+      ["\\ge", "≥"],
+      ["\\in", "∈"],
+      ["\\to", "→"]
+    ];
+    for (const [k, v] of symMap) {
+      s = s.split(k).join(v);
+    }
+
+    // ASCII arrows & comparisons (safe outside HTML tags)
+    s = s
+      .replace(/&lt;=&gt;/g, "⇔")
+      .replace(/&lt;-&gt;/g, "↔")
+      .replace(/=&gt;/g, "⇒")
+      .replace(/-&gt;/g, "→")
+      .replace(/&lt;=/g, "≤")
+      .replace(/&gt;=/g, "≥")
+      .replace(/!=/g, "≠")
+      .replace(/~=/g, "≈")
+      .replace(/\+-/g, "±");
+
+    // Plain Greek & math words WITHOUT backslash (Unicode-safe boundaries so Vietnamese words stay intact)
+    const plainGreek = [
+      ["varepsilon", "ε"],
+      ["varphi", "φ"],
+      ["epsilon", "ε"],
+      ["lambda", "λ"],
+      ["Lambda", "Λ"],
+      ["alpha", "α"],
+      ["gamma", "γ"],
+      ["delta", "δ"],
+      ["Delta", "Δ"],
+      ["theta", "θ"],
+      ["Theta", "Θ"],
+      ["sigma", "σ"],
+      ["Sigma", "Σ"],
+      ["omega", "ω"],
+      ["Omega", "Ω"],
+      ["beta", "β"],
+      ["zeta", "ζ"],
+      ["rho", "ρ"],
+      ["tau", "τ"],
+      ["Phi", "Φ"],
+      ["Psi", "Ψ"],
+      ["psi", "ψ"],
+      ["approx", "≈"],
+      ["infty", "∞"]
+    ];
+    for (const [word, sym] of plainGreek) {
+      const re = new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "gu");
+      s = s.replace(re, sym);
+    }
+    // Plain "pi" (including 2pi, 3pi, pi/2) without breaking words like "pin", "pisa", "copy"
+    s = s.replace(/(?<!\p{L})pi(?!\p{L})/gu, "π");
+    // Avoid colliding with common Vietnamese words ("phi kim", "mu bàn tay", "xi măng"):
+    // only convert phi/mu/nu/eta when clearly used in math (with =, _, ^, or inside trig/parens)
+    s = s.replace(/(?<!\p{L})(phi|mu|nu|eta)(?=\s*[_^=+\-*/)]|\d)/gu, (_, w) => {
+      return ({ phi: "φ", mu: "μ", nu: "ν", eta: "η" })[w] || w;
+    });
+    s = s.replace(/(\b(?:sin|cos|tan|cot)\s*\(\s*)phi(\s*\))/gi, "$1φ$2");
+    // Also convert "2pi", "3pi" etc. where digit precedes "pi"
+    s = s.replace(/(\d)\s*pi(?!\p{L})/gu, "$1π");
+
+
+    // Superscripts & Subscripts FIRST (so x^2 inside \sqrt{x^2+1} or \frac{x^2}{y_1} renders cleanly!)
+    s = s.replace(/\^\{([^{}]+)\}/g, (_, e) => put(`<sup>${e}</sup>`));
+    s = s.replace(/_\{([^{}]+)\}/g, (_, b) => put(`<sub>${b}</sub>`));
+    s = s.replace(/([\p{L}0-9)\]}@])\^(\d+[+\-]?|[+\-]|[A-Za-z])/gu, (_, pre, e) => `${pre}${put(`<sup>${e}</sup>`)}`);
+    s = s.replace(/([\p{L}0-9)\]}@])_(\d+)(?![a-z])/gu, (_, pre, b) => `${pre}${put(`<sub>${b}</sub>`)}`);
+    s = s.replace(/([\p{L}0-9)\]}@])_([A-Za-z])(?![A-Za-z])/gu, (_, pre, b) => `${pre}${put(`<sub>${b}</sub>`)}`);
+
+    // Roots: \sqrt[n]{x} and \sqrt{x}
+    for (let p = 0; p < 3; p++) {
+      s = s.replace(/\\sqrt\[([^\[\]]+)\]\{([^{}]+)\}/g, (_, n, inner) =>
+        put(`<span class="swg-sqrt-wrap"><sup class="swg-sqrt-deg" style="font-size:0.7em;">${n.trim()}</sup><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">${inner.trim()}</span></span>`)
+      );
+      s = s.replace(/\\sqrt\{([^{}]+)\}/g, (_, inner) =>
+        put(`<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">${inner.trim()}</span></span>`)
+      );
+    }
+
+    // Fractions: \frac, \dfrac, \tfrac (3 passes for nested fractions)
+    for (let p = 0; p < 3; p++) {
+      s = s.replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, num, den) =>
+        put(`<span class="swg-frac"><span class="swg-num">${num.trim()}</span><span class="swg-den">${den.trim()}</span></span>`)
+      );
+    }
+
+    // Unstash nested tags in reverse order
+    for (let i = stash.length - 1; i >= 0; i--) {
+      s = s.replace(new RegExp(`@@SWGFRT${i}@@`, "g"), stash[i]);
+    }
+    return s;
+  }
+
+  function swgFormatRichText(raw) {
+    if (raw === null || raw === undefined) return "";
+    const str = String(raw);
+    if (!str) return "";
+    // Fast path: skip only if no LaTeX, no math delimiters, no ASCII arrows/cmp, and no Greek keywords
+    if (!/[\\$^_<>!=~+\-]|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
+      return swgEscHtml(str);
+    }
+    let s = swgEscHtml(str);
+
+    // Protect explicit math delimiters first: $$...$$, \[...\], \(...\), $...$
+    const blocks = [];
+    const stashBlock = (inner) => {
+      const id = blocks.length;
+      blocks.push(`<span class="swg-formula">${_swgConvertLatexExpr(inner)}</span>`);
+      return `@@SWGMATH${id}@@`;
+    };
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(m));
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stashBlock(m));
+    s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stashBlock(m));
+    s = s.replace(/\$([^$\n]+?)\$/g, (_, m) => stashBlock(m));
+
+    // Also render bare LaTeX & chem formulas outside $...$ (e.g. \text{HCOOC}_2\text{H}_5)
+    s = _swgConvertLatexExpr(s);
+
+    // Restore explicit math blocks
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      s = s.replace(new RegExp(`@@SWGMATH${i}@@`, "g"), blocks[i]);
+    }
+    return s;
+  }
+
   global.swgEscHtml = swgEscHtml;
   global.swgRenderFormulaHtml = swgRenderFormulaHtml;
+  global.swgFormatRichText = swgFormatRichText;
 })(typeof window !== "undefined" ? window : globalThis);

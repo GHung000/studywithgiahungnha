@@ -4170,6 +4170,12 @@
 
           <!-- TAB 4: UPLOAD EXAM & AUTO-SOLVE (COMBINED MODE) -->
           <div class="studio-view active" id="view-upload" role="tabpanel">
+            <div style="display:flex; justify-content:center; margin:4px 0 14px;">
+              <button type="button" id="swgToggleUploadBtn" aria-expanded="false" class="btn btn-primary" style="min-width:min(340px,100%); justify-content:center; padding:14px 26px; font-size:1.05rem; font-weight:800; letter-spacing:0.06em; border:2.5px solid var(--ink); box-shadow:4px 4px 0 var(--ink); cursor:pointer;">
+                ===&gt; [TẢI ĐỀ] &lt;===
+              </button>
+            </div>
+            <div id="swgUploadCollapsibleBody" style="display:none;">
             <div class="upload-grid">
               <!-- Dropzone -->
               <div>
@@ -4275,6 +4281,8 @@
               <button type="button" class="btn btn-secondary" id="copyPromptExamBtn" style="padding: 11px 18px; font-size: 0.9rem;">
                 Copy đề + Prompt 8 bước
               </button>
+            </div>
+
             </div>
 
             <!-- Editable Parsed Questions Preview with Collapse/Expand Toggle -->
@@ -4642,11 +4650,7 @@
       <form id="authForm" style="display:flex; flex-direction:column; gap:12px;">
         <div>
           <label class="field-label" for="authNameInput" style="display:block; margin-bottom:5px;">Tên học sinh / Tài khoản</label>
-          <input type="text" class="studio-input" id="authNameInput" placeholder="Ví dụ: Gia Hưng 12A1" required />
-        </div>
-        <div>
-          <label class="field-label" for="authEmailInput" style="display:block; margin-bottom:5px;">Gmail (để nhận nhắc lịch học, tùy chọn)</label>
-          <input type="email" class="studio-input" id="authEmailInput" placeholder="tenban@gmail.com" />
+          <input type="text" class="studio-input" id="authNameInput" lang="vi" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Ví dụ: Trần Gia Hưng 12A1 (hỗ trợ đầy đủ dấu tiếng Việt)" required />
         </div>
         <div>
           <label class="field-label" for="authPinInput" style="display:block; margin-bottom:5px;">Mã PIN / Mật khẩu (tùy chọn)</label>
@@ -5617,7 +5621,7 @@
 
         row.innerHTML = `
           <div class="tf-statement">
-            <span class="tf-label">${item.id})</span>${escapeHtml(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
+            <span class="tf-label">${item.id})</span>${_swgFmt(item.statement)}${item.image ? `<img src="${escapeHtml(item.image)}" alt="Ảnh ý ${escapeHtml(item.id)}" class="swg-tf-opt-img" />` : ""}
           </div>
           <div class="tf-controls">
             <button type="button" class="tf-choice ${trueBtnCls}" data-id="${item.id}" data-val="true">ĐÚNG</button>
@@ -7510,6 +7514,19 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
       customTfGroups = setObj.tfs && setObj.tfs.length > 0 ? JSON.parse(JSON.stringify(setObj.tfs)) : null;
       customTheoryData = setObj.theory && setObj.theory.length > 0 ? JSON.parse(JSON.stringify(setObj.theory)) : null;
+      if (typeof _fcSessionCards !== "undefined") {
+        if (Array.isArray(setObj.flashcards) && setObj.flashcards.length > 0) {
+          _fcActiveDeckName = String(setObj.name || "Flashcard").trim() || "Flashcard";
+          _fcSessionCards = setObj.flashcards
+            .filter((c) => c && (c.front || c.back))
+            .map((c) => ({ front: String(c.front || ""), back: String(c.back || "") }));
+          _fcQueue = _fcSessionCards.map((_, i) => i);
+          _fcMasteredSet = new Set();
+          _fcHistory = [];
+          fcIndex = 0;
+          fcFlipped = false;
+        }
+      }
 
       quizIndex = 0;
       quizScore = 0;
@@ -7646,6 +7663,27 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       return (customTheoryData && customTheoryData.length > 0) ? customTheoryData : theoryData;
     }
 
+    function _swgFmt(raw) {
+      return (typeof window.swgFormatRichText === "function")
+        ? window.swgFormatRichText(raw)
+        : escapeHtml(raw);
+    }
+
+    function _swgUpdateFocusTabVisibility(forceShowFlashcard = false) {
+      const hasMcq = Array.isArray(focusMcqPool) && focusMcqPool.length > 0;
+      const hasTf = Array.isArray(focusTfPool) && focusTfPool.length > 0;
+      const hasFc = forceShowFlashcard || (typeof _fcSessionCards !== "undefined" && Array.isArray(_fcSessionCards) && _fcSessionCards.length > 0);
+      const any = hasMcq || hasTf || hasFc;
+      const map = { quiz: hasMcq, truefalse: hasTf, flashcard: hasFc };
+      document.querySelectorAll(".focus-tab-btn").forEach((b) => {
+        const t = b.dataset.focusTab;
+        if (t in map) {
+          b.style.display = (!any || map[t]) ? "" : "none";
+        }
+      });
+      return { hasMcq, hasTf, hasFc };
+    }
+
     function openFocusMode() {
       focusRetryWrongOnly = false;
       if (parsedAnswers.length > 0 && (customQuizData || customTfGroups)) {
@@ -7668,7 +7706,11 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       focusOverlay.classList.add("open");
       focusOverlay.setAttribute("aria-hidden", "false");
 
-      switchFocusTab(focusMcqPool.length > 0 ? "quiz" : "truefalse");
+      const _availTabs = _swgUpdateFocusTabVisibility(false);
+      const _defaultTab = _availTabs.hasMcq
+        ? "quiz"
+        : (_availTabs.hasTf ? "truefalse" : (_availTabs.hasFc ? "flashcard" : "quiz"));
+      switchFocusTab(_defaultTab);
     }
 
     function closeFocusMode() {
@@ -7755,6 +7797,12 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
     }
 
     function updateFocusScoreBadge() {
+      if (typeof focusTab !== "undefined" && focusTab === "flashcard") {
+        const badgeEl = document.getElementById("focusScoreBadge");
+        const rc = (typeof _fcRateCounts === "object" && _fcRateCounts) ? _fcRateCounts : { bad: 0, good: 0, ok: 0 };
+        if (badgeEl) badgeEl.textContent = `Tệ: ${rc.bad || 0} · Tốt: ${rc.good || 0} · Tạm: ${rc.ok || 0}`;
+        return;
+      }
       if (typeof isExamMode !== "undefined" && isExamMode) {
         const mcqDone = Object.keys(focusMcqAnswered || {}).filter((k) => focusMcqAnswered[k]).length;
         const tfDone = (focusTfPool || []).reduce((acc, grp, idx) => {
@@ -7790,7 +7838,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       document.getElementById("focusQuizCounter").textContent = `Câu ${focusMcqIdx + 1} / ${focusMcqPool.length}`;
       const _fqEl = document.getElementById("focusQuizQuestion");
       const _fqTxt = String(item.question || "").replace(/^Câu\s*\d+\s*[:.)]\s*/i, "").trim();
-      _fqEl.textContent = _fqTxt;
+      _fqEl.innerHTML = _swgFmt(_fqTxt);
       if (item.image) {
         const _img = document.createElement("img");
         _img.src = item.image;
@@ -7813,7 +7861,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       (item.options || []).forEach((opt, i) => {
         const b = document.createElement("button");
         b.className = "option-btn";
-        b.innerHTML = `<span class="opt-key">${keys[i] || i + 1}</span><span>${escapeHtml(opt)}</span>`;
+        b.innerHTML = `<span class="opt-key">${keys[i] || i + 1}</span><span>${_swgFmt(opt)}</span>`;
         if (examHideFeedback) {
           if (done && i === chosen) {
             b.style.background = "var(--ink)";
@@ -7892,7 +7940,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       document.getElementById("focusTfSubject").textContent = (grp.subject || "ĐÚNG / SAI").toUpperCase();
       document.getElementById("focusTfCounter").textContent = `Câu ${focusTfIdx + 1} / ${focusTfPool.length}`;
       const _ftfsEl = document.getElementById("focusTfStem");
-      _ftfsEl.textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      _ftfsEl.innerHTML = _swgFmt(grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:");
       if (grp.image) {
         const _img = document.createElement("img");
         _img.src = grp.image;
@@ -8144,6 +8192,57 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       if (!soundEnabled) return;
       playSoftTone(246.94, 0.28, 0.07, "triangle"); // B3
       setTimeout(() => playSoftTone(196.0, 0.45, 0.07, "sine"), 140); // G3
+    }
+
+    function playFcFlipSfx() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Soft crisp paper-flick swoosh using short filtered white noise
+        const bufSize = Math.floor(ctx.sampleRate * 0.085);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + 0.08);
+        filter.Q.value = 1.4;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.09);
+      } catch (e) {}
+    }
+
+    function playFcBadSfx() {
+      if (!soundEnabled) return;
+      playSoftTone(220.0, 0.16, 0.075, "triangle"); // A3
+      setTimeout(() => playSoftTone(174.61, 0.24, 0.07, "sine"), 95); // F3
+    }
+
+    function playFcGoodSfx() {
+      if (!soundEnabled) return;
+      playSoftTone(523.25, 0.16, 0.07, "triangle"); // C5
+      setTimeout(() => playSoftTone(659.25, 0.18, 0.07, "triangle"), 75); // E5
+      setTimeout(() => playSoftTone(783.99, 0.28, 0.08, "sine"), 155); // G5
+    }
+
+    function playFcOkSfx() {
+      if (!soundEnabled) return;
+      playSoftTone(329.63, 0.14, 0.065, "sine"); // E4
+      setTimeout(() => playSoftTone(440.0, 0.18, 0.06, "triangle"), 85); // A4
     }
 
     function updateSoundUI() {
@@ -9719,7 +9818,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
     const _authFormEl = document.getElementById("authForm");
     if (_authFormEl) {
       _authFormEl.addEventListener("submit", () => {
-        const emailVal = (document.getElementById("authEmailInput").value || "").trim();
+        const emailVal = (document.getElementById("authEmailInput")?.value || "").trim();
         setTimeout(() => {
           if (emailVal && currentUser) {
             currentUser.email = emailVal;
@@ -10262,6 +10361,7 @@ Yêu cầu:
     let _fcEditingSetId = null;
     let _fcActiveDeckName = "";
     let _fcSessionCards = [];
+    let _fcRateCounts = { bad: 0, good: 0, ok: 0 };
     let _fcQueue = [];
     let _fcMasteredSet = new Set();
     let _fcHistory = [];
@@ -10300,10 +10400,12 @@ Yêu cầu:
       _fcQueue = _fcSessionCards.map((_, i) => i);
       _fcMasteredSet = new Set();
       _fcHistory = [];
+      _fcRateCounts = { bad: 0, good: 0, ok: 0 };
       fcIndex = 0;
       fcFlipped = false;
       if (openModal) {
         if (typeof openFocusMode === "function") openFocusMode();
+        if (typeof _swgUpdateFocusTabVisibility === "function") _swgUpdateFocusTabVisibility(true);
         if (typeof switchFocusTab === "function") switchFocusTab("flashcard");
         const titleBar = document.getElementById("focusSetTitle");
         if (titleBar && _fcActiveDeckName) titleBar.textContent = _fcActiveDeckName;
@@ -10376,8 +10478,8 @@ Yêu cầu:
       const item = _fcSessionCards[curIdx] || { front: "", back: "" };
       inner.classList.toggle("flipped", fcFlipped);
       counter.textContent = `Còn ${_fcQueue.length} thẻ · Đã thuộc ${_fcMasteredSet.size}/${total}`;
-      front.textContent = item.front || `Thẻ ${curIdx + 1}`;
-      back.textContent = item.back || "";
+      front.innerHTML = _swgFmt(item.front || `Thẻ ${curIdx + 1}`);
+      back.innerHTML = _swgFmt(item.back || "");
       if (form) form.textContent = "";
     }
 
@@ -10390,21 +10492,28 @@ Yêu cầu:
 
       if (rating === "good") {
         _fcMasteredSet.add(curIdx);
+        _fcRateCounts.good++;
+        if (typeof playFcGoodSfx === "function") playFcGoodSfx();
       } else if (rating === "bad") {
         // Frequent repeat: re-insert after 2 cards (2–3 cards later)
         const pos = Math.min(_fcQueue.length, 2);
         _fcQueue.splice(pos, 0, curIdx);
+        _fcRateCounts.bad++;
+        if (typeof playFcBadSfx === "function") playFcBadSfx();
       } else if (rating === "ok") {
         // Occasional repeat: re-insert after 5 cards (5–6 cards later)
         const pos = Math.min(_fcQueue.length, 5);
         _fcQueue.splice(pos, 0, curIdx);
+        _fcRateCounts.ok++;
+        if (typeof playFcOkSfx === "function") playFcOkSfx();
       }
 
       fcFlipped = false;
       renderFlashcard();
+      if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
     }
 
-    document.getElementById("flashcardInner")?.addEventListener("click", () => { fcFlipped = !fcFlipped; renderFlashcard(); });
+    document.getElementById("flashcardInner")?.addEventListener("click", () => { fcFlipped = !fcFlipped; if (typeof playFcFlipSfx === "function") playFcFlipSfx(); renderFlashcard(); });
     document.getElementById("fcRateBadBtn")?.addEventListener("click", () => rateCurrentFlashcard("bad"));
     document.getElementById("fcRateGoodBtn")?.addEventListener("click", () => rateCurrentFlashcard("good"));
     document.getElementById("fcRateOkBtn")?.addEventListener("click", () => rateCurrentFlashcard("ok"));
@@ -10413,8 +10522,10 @@ Yêu cầu:
       const last = _fcHistory.pop();
       _fcQueue = last.prevQueue;
       _fcMasteredSet = last.prevMastered;
+      if (last.rating && _fcRateCounts[last.rating] > 0) _fcRateCounts[last.rating]--;
       fcFlipped = false;
       renderFlashcard();
+      if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
     });
     document.getElementById("fcRestartDeckBtn")?.addEventListener("click", () => {
       startFlashcardDeck(_fcActiveDeckName, _fcSessionCards, false);
@@ -10429,6 +10540,7 @@ Yêu cầu:
       if (fcView && fcView.style.display === "block") {
         e.preventDefault();
         fcFlipped = !fcFlipped;
+        if (typeof playFcFlipSfx === "function") playFcFlipSfx();
         renderFlashcard();
       }
     });
@@ -10511,10 +10623,18 @@ Yêu cầu:
       showToast("Đã xóa bộ Flashcard tự tạo.");
     });
 
+    function _swgToggleFlashcardChrome(isFc) {
+      ["focusAutoNextToggle", "focusShuffleToggle", "focusExamModeToggle", "focusGridToggle", "finishFocusBtn"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = isFc ? "none" : "";
+      });
+    }
+
     // Extend switchFocusTab to support "flashcard" and redirect legacy "theory" to "quiz"
     const _origSwitchFocusTabV3 = switchFocusTab;
     switchFocusTab = function(tab) {
       if (tab === "theory") tab = "quiz";
+      _swgToggleFlashcardChrome(tab === "flashcard");
       const fcView = document.getElementById("focusViewFlashcard");
       if (tab === "flashcard") {
         document.querySelectorAll(".focus-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.focusTab === "flashcard"));
@@ -10525,6 +10645,7 @@ Yêu cầu:
         if (fcView) fcView.style.display = "block";
         fcFlipped = false;
         renderFlashcard();
+        if (typeof updateFocusScoreBadge === "function") updateFocusScoreBadge();
         return;
       }
       if (fcView) fcView.style.display = "none";
@@ -12740,8 +12861,10 @@ Yêu cầu:
           const restoredChunk = (typeof window._swgRestoreChunkState === "function" && resumeProg.chunkState)
             ? window._swgRestoreChunkState(resumeProg.chunkState, savedIdx)
             : false;
-          // Strictly restore exact saved question index (never jump away to firstUnans!)
-          focusMcqIdx = savedIdx;
+          // Only force savedIdx when chunkState wasn't restored/repaired
+          if (!restoredChunk) {
+            focusMcqIdx = savedIdx;
+          }
           if (!restoredChunk && typeof _updateChunkBarUI === "function") {
             try { _updateChunkBarUI(); } catch (e) {}
           }
@@ -13479,14 +13602,26 @@ Yêu cầu:
       // STRICTLY skip BOTH mastered questions AND any already-answered question (green/red)!
       // Only genuinely unanswered questions enter Pass 1.
       const pending = indices.filter((i) => !_chunkMastered.has(i) && !focusMcqAnswered[i]);
-      _clearAnsweredForIndices(pending);
-
-      _chunkQueue = pending.map((idx) => ({ idx, isRetry: false }));
-      _chunkCursor = 0;
       _chunkRetryBuffer = [];
       _chunkRetryHits = 0;
-      _chunkInRetryPhase = false;
       _chunkActiveRetry = false;
+      _chunkCursor = 0;
+
+      if (pending.length > 0) {
+        _clearAnsweredForIndices(pending);
+        _chunkInRetryPhase = false;
+        _chunkQueue = pending.map((idx) => ({ idx, isRetry: false }));
+      } else {
+        const unmasteredWrong = indices.filter((i) => !_chunkMastered.has(i));
+        if (unmasteredWrong.length > 0) {
+          _clearAnsweredForIndices(unmasteredWrong);
+          _chunkInRetryPhase = true;
+          _chunkQueue = unmasteredWrong.map((idx) => ({ idx, isRetry: true }));
+        } else {
+          _chunkInRetryPhase = false;
+          _chunkQueue = indices.map((idx) => ({ idx, isRetry: false }));
+        }
+      }
 
       if (_chunkQueue.length > 0) {
         focusMcqIdx = _chunkQueue[0].idx;
@@ -13582,25 +13717,70 @@ Yêu cầu:
       _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
       _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, Number(cs.currentChunkIdx) || 0));
       _chunkMastered = new Set(Array.isArray(cs.chunkMastered) ? cs.chunkMastered.filter((i) => i >= 0 && i < total) : []);
-      let _restoredQ = Array.isArray(cs.chunkQueue) && cs.chunkQueue.length > 0
+      // Sync any correctly answered questions into _chunkMastered
+      focusMcqPool.forEach((q, i) => {
+        if (focusMcqAnswered[i] && (q.answer < 0 || focusMcqChoices[i] === q.answer)) {
+          _chunkMastered.add(i);
+        }
+      });
+
+      const _rawValidQ = Array.isArray(cs.chunkQueue) && cs.chunkQueue.length > 0
         ? cs.chunkQueue.filter((q) => q && Number(q.idx) >= 0 && Number(q.idx) < total).map((q) => ({ idx: Number(q.idx), isRetry: !!q.isRetry }))
         : [];
-      if (_restoredQ.length === 0) {
-        const _cInd = _getChunkIndices(_currentChunkIdx);
+
+      // Healthy saved chunkState (non-empty queue)
+      if (_rawValidQ.length > 0) {
+        _chunkQueue = _rawValidQ;
+        _chunkCursor = Math.max(0, Math.min(_chunkQueue.length - 1, Number(cs.chunkCursor) || 0));
+        _chunkRetryBuffer = Array.isArray(cs.chunkRetryBuffer) ? cs.chunkRetryBuffer : [];
+        _chunkRetryHits = Number(cs.chunkRetryHits) || 0;
+        _chunkInRetryPhase = !!cs.chunkInRetryPhase;
+        _chunkActiveRetry = !!cs.chunkActiveRetry;
+        // If queue is in retry mode, ensure current unmastered retry question is clickable
+        if (_chunkInRetryPhase && _chunkQueue[_chunkCursor]) {
+          const curIdx = _chunkQueue[_chunkCursor].idx;
+          if (!_chunkMastered.has(curIdx) && focusMcqAnswered[curIdx]) {
+            _clearAnsweredForIndices([curIdx]);
+          }
+        }
+        if (typeof savedMcqIdx === "number" && savedMcqIdx >= 0 && savedMcqIdx < total && _chunkQueue.some((q) => q.idx === savedMcqIdx)) {
+          focusMcqIdx = savedMcqIdx;
+          _chunkCursor = _chunkQueue.findIndex((q) => q.idx === savedMcqIdx);
+        } else if (_chunkQueue[_chunkCursor]) {
+          focusMcqIdx = _chunkQueue[_chunkCursor].idx;
+        }
+        _updateChunkBarUI();
+        return true;
+      }
+
+      // Corrupted/empty chunkQueue (e.g. saved by the old V50 bug): auto-repair cleanly!
+      const _cInd = _getChunkIndices(_currentChunkIdx);
+      const _cUnans = _cInd.filter((i) => !focusMcqAnswered[i] && !_chunkMastered.has(i));
+      if (_cUnans.length > 0) {
+        _chunkInRetryPhase = false;
+        _chunkQueue = _cUnans.map((idx) => ({ idx, isRetry: false }));
+      } else {
+        // Check if there is a genuinely unanswered question later in the deck (e.g. user was on Chặng 4)
+        const _firstGlobalUnans = focusMcqPool.findIndex((_, i) => !focusMcqAnswered[i] && !_chunkMastered.has(i));
+        if (_firstGlobalUnans >= 0 && _chunkSize > 0) {
+          _currentChunkIdx = Math.floor(_firstGlobalUnans / _chunkSize);
+          _startChunk(_currentChunkIdx, true);
+          return true;
+        }
         const _unmast = _cInd.filter((i) => !_chunkMastered.has(i));
-        _restoredQ = (_unmast.length > 0 ? _unmast : _cInd).map((idx) => ({ idx, isRetry: _unmast.length > 0 && !!focusMcqAnswered[idx] }));
+        if (_unmast.length > 0) {
+          _clearAnsweredForIndices(_unmast);
+          _chunkInRetryPhase = true;
+          _chunkQueue = _unmast.map((idx) => ({ idx, isRetry: true }));
+        } else {
+          _chunkInRetryPhase = false;
+          _chunkQueue = _cInd.map((idx) => ({ idx, isRetry: false }));
+        }
       }
-      _chunkQueue = _restoredQ;
-      _chunkCursor = Math.max(0, Math.min(Math.max(0, _chunkQueue.length - 1), Number(cs.chunkCursor) || 0));
-      _chunkRetryBuffer = Array.isArray(cs.chunkRetryBuffer) ? cs.chunkRetryBuffer : [];
-      _chunkRetryHits = Number(cs.chunkRetryHits) || 0;
-      _chunkInRetryPhase = !!cs.chunkInRetryPhase;
-      _chunkActiveRetry = !!cs.chunkActiveRetry;
-      if (typeof savedMcqIdx === "number" && savedMcqIdx >= 0 && savedMcqIdx < total) {
-        focusMcqIdx = savedMcqIdx;
-      } else if (_chunkQueue[_chunkCursor]) {
-        focusMcqIdx = _chunkQueue[_chunkCursor].idx;
-      }
+      _chunkCursor = 0;
+      _chunkRetryBuffer = [];
+      _chunkActiveRetry = false;
+      focusMcqIdx = _chunkQueue[0] ? _chunkQueue[0].idx : 0;
       _updateChunkBarUI();
       return true;
     };
@@ -13649,13 +13829,14 @@ Yêu cầu:
           const anchorIdx = savedIdx >= 0 ? savedIdx : (firstUnans >= 0 ? firstUnans : 0);
           const cIdx = (_chunkSize > 0) ? Math.floor(anchorIdx / _chunkSize) : 0;
           _startChunk(cIdx, true);
-          // Guarantee _chunkQueue is NEVER empty (prevents "Câu 1/0")
+          // Guarantee _chunkQueue is NEVER empty and retry questions are clickable
           if (!Array.isArray(_chunkQueue) || _chunkQueue.length === 0) {
             const indices = _getChunkIndices(cIdx);
             const unmasteredWrong = indices.filter((i) => !_chunkMastered.has(i));
             if (unmasteredWrong.length > 0) {
+              _clearAnsweredForIndices(unmasteredWrong);
               _chunkInRetryPhase = true;
-              _chunkQueue = unmasteredWrong.map((idx) => ({ idx, isRetry: !!focusMcqAnswered[idx] }));
+              _chunkQueue = unmasteredWrong.map((idx) => ({ idx, isRetry: true }));
             } else {
               _chunkInRetryPhase = false;
               _chunkQueue = indices.map((idx) => ({ idx, isRetry: false }));
@@ -15823,5 +16004,19 @@ Yêu cầu:
     })();
   </script>
 
+<script>
+    // Collapse/expand "TẢI ĐỀ" panel (collapsed by default)
+    (function(){
+      const btn = document.getElementById("swgToggleUploadBtn");
+      const body = document.getElementById("swgUploadCollapsibleBody");
+      if (!btn || !body) return;
+      btn.addEventListener("click", () => {
+        const isOpen = body.style.display !== "none";
+        body.style.display = isOpen ? "none" : "block";
+        btn.setAttribute("aria-expanded", String(!isOpen));
+        btn.innerHTML = isOpen ? "===&gt; [TẢI ĐỀ] &lt;===" : "▲ THU GỌN [TẢI ĐỀ]";
+      });
+    })();
+</script>
 </body>
 </html>
