@@ -449,6 +449,45 @@
       return coef + put(formula.replace(/([A-Za-z\)])(\d+)/g, "$1<sub>$2</sub>"));
     });
 
+
+    // 16b. Plain physics proportional symbol (~ between spaces) & variable subscripts (p1V1 = p3V3, T1, V2, m1v1, ...)
+    s = s.replace(/(\s)~(\s)/g, "$1∝$2");
+    // Physics variable pairs/singles with trailing digit (e.g. p1V1 -> p<sub>1</sub>V<sub>1</sub>, p3V3 -> p<sub>3</sub>V<sub>3</sub>)
+    s = s.replace(/(?<![\p{L}\d@>])((?:[pVTvmRUIFsaEnldhkQWfPcxyzqrSBNMg]\d){1,5})(?![\p{L}\d@<])/gu, (tok) => {
+      // Avoid touching unit/code combos like "5G", "3D", "A4" (already require letter-first + physics letters)
+      if (/^(?:[A-Z]\d)$/.test(tok) && /^(?:A[1-5]|B[1-5]|C[1-5]|D[1-5]|M\d|Q\d|N\d)$/.test(tok)) return tok;
+      return put(tok.replace(/([pVTvmRUIFsaEnldhkQWfPcxyzqrSBNMg])(\d)/g, "$1<sub>$2</sub>"));
+    });
+
+
+    // 16c. Safe plain-text fractions outside $...$ (e.g. 1/p, 1/V, 1/2, s/t, k/m, l/g, V1/T1, p1/T1)
+    //      Strictly ignores Vietnamese prose & units: Đúng/Sai, km/h, m/s, g/mol, A/B, C/D, ...
+    const _skipSlashDen = /^(?:s|h|ph|phút|giờ|ngày|tháng|năm|mol|l|L|mL|ml|g|kg|mg|cm|mm|dm|km|Sai|sai|B|C|D|b|c|d|chặng|câu|điểm|thẻ|bài)$/i;
+    const _skipSlashNum = /^(?:km|m|cm|mm|dm|g|kg|mg|J|kJ|cal|kcal|N|kN|Pa|kPa|W|kW|V|mV|A|mA|C|Đúng|đúng|A|B|C|a|b|c|Câu|câu|Chặng|chặng|Tệ|Tốt|Tạm)$/i;
+    s = s.replace(/(^|[\s=+\-×·∝(])(\d+(?:[.,]\d+)?|[pVTvmRUIFsaEnldhkQWfPcxyzqrSBNMg](?:\d|@@SWGFRT\d+@@)?)\s*\/\s*(\d+(?:[.,]\d+)?|[pVTvmRUIFsaEnldhkQWfPcxyzqrSBNMg](?:\d|@@SWGFRT\d+@@)?)(?=$|[\s=+\-×·∝),.;!?])/g,
+      (full, lead, num, den) => {
+        if (_skipSlashNum.test(num) && _skipSlashDen.test(den)) return full;
+        if (/^(?:Đúng|đúng|km|cm|mm|mg|kg|mol|kJ|kN|kPa|kW|mV|mA|mL)$/i.test(num)) return full;
+        if (/^(?:Sai|sai|mol|km|cm|mm|mg|kg|mL|phút|giờ|ngày|tháng|năm)$/i.test(den)) return full;
+        if (num === "m" && den === "s") return full;
+        if (num === "1" && /^(?:2|3|4|5|6|7|8|9|10|p|V|T|f|t|x|y|n|m|R|C|L|a)$/.test(den)) {
+          return `${lead}${put(`<span class="swg-frac"><span class="swg-num">${num}</span><span class="swg-den">${den}</span></span>`)}`;
+        }
+        if (/^\d+$/.test(num) && /^\d+$/.test(den)) {
+          // Avoid converting dates like 12/2026 or question counters like 5/20 unless small textbook fraction
+          if (Number(num) <= 99 && Number(den) <= 99 && Number(den) > 0 && !(Number(num) >= 1 && Number(den) === 20)) {
+            return `${lead}${put(`<span class="swg-frac"><span class="swg-num">${num}</span><span class="swg-den">${den}</span></span>`)}`;
+          }
+          return full;
+        }
+        // Variable/variable fraction like V1/T1, p1/T1, s/t, k/m, l/g, m/M, U/R
+        if (/(?:[pVTvmRUIFsaEnldhkQWfPcxyzqrSBNMg](?:\d|@@SWGFRT\d+@@))/.test(num + den) || /^(?:s\/t|k\/m|l\/g|m\/M|m\/V|n\/V|F\/S|U\/R|U\/I|P\/I|Q\/t|W\/t|A\/t|1\/p|1\/V)$/.test(`${num}/${den}`)) {
+          return `${lead}${put(`<span class="swg-frac"><span class="swg-num">${num}</span><span class="swg-den">${den}</span></span>`)}`;
+        }
+        return full;
+      }
+    );
+
     // 17. Unstash nested HTML tags in reverse order
     for (let i = stash.length - 1; i >= 0; i--) {
       s = s.replace(new RegExp(`@@SWGFRT${i}@@`, "g"), stash[i]);
@@ -460,20 +499,38 @@
     if (raw === null || raw === undefined) return "";
     const str = String(raw);
     if (!str) return "";
-    if (!/[\\$^_<>!=~+\-]|[A-Z][a-z]?\d|\)\d|sqrt\(|cbrt\(|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
+    if (!/[\\$^_<>!=~+\-]|[A-Za-z]\d|\)\d|sqrt\(|cbrt\(|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
       return swgEscHtml(str);
     }
     let s = swgEscHtml(str);
 
     // Protect explicit math delimiters first: $$...$$, \[...\], \(...\), $...$
     const blocks = [];
-    const stashBlock = (inner) => {
+    const stashBlock = (inner, isDisplay = false) => {
       const id = blocks.length;
+      // Decode minimal HTML entities back for KaTeX raw input
+      if (typeof global !== "undefined" && global.katex && typeof global.katex.renderToString === "function") {
+        try {
+          const rawTex = String(inner || "")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&amp;/g, "&");
+          const rendered = global.katex.renderToString(rawTex, {
+            displayMode: !!isDisplay,
+            throwOnError: false,
+            strict: false,
+            trust: false
+          });
+          blocks.push(rendered);
+          return `@@SWGMATH${id}@@`;
+        } catch (e) {}
+      }
       blocks.push(`<span class="swg-formula">${_swgConvertLatexExpr(inner, true)}</span>`);
       return `@@SWGMATH${id}@@`;
     };
-    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(m));
-    s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stashBlock(m));
+    s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(m, true));
+    s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, m) => stashBlock(m, true));
     s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stashBlock(m));
     s = s.replace(/\$([^$\n]+?)\$/g, (_, m) => stashBlock(m));
 

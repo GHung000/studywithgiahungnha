@@ -3735,6 +3735,8 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👽</text></svg>" />
   <link rel="stylesheet" href="./swg-formula.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script src="./swg-formula.js"></script>
 </head>
 <body>
@@ -5029,13 +5031,6 @@
         <h3 class="question-text" id="focusQuizQuestion">...</h3>
         <div class="options-grid" id="focusQuizOptions"></div>
         <div class="feedback-box" id="focusQuizFeedback"></div>
-        <!-- Question Quick Note (#12) -->
-        <div class="q-note-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span class="font-mono" style="font-size:0.7rem; color:var(--ink-muted);">Ghi chú nhanh cho câu này (tự lưu)</span>
-          </div>
-          <textarea id="focusQuizNoteInput" placeholder="Ghi mẹo nhớ ngắn cho câu hỏi này..."></textarea>
-        </div>
         <div class="countdown-wrap" id="focusQuizCountdown">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span id="focusQuizCountdownText">Tự chuyển sang câu tiếp theo sau 5s...</span>
@@ -10420,16 +10415,22 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
         const res = await fetchLeaderboardEntries();
         const sorted = [...res.entries].sort((a, b) => getEntryPoints(b) - getEntryPoints(a));
         const myName = getDisplayName();
-        const myPts = loadTotalPoints();
         const myIdx = sorted.findIndex((e) => (e.deviceId && e.deviceId === deviceId) || (e.name && e.name === myName));
+        const myEntryPts = (myIdx >= 0) ? getEntryPoints(sorted[myIdx]) : 0;
+        const myPts = Math.max(loadTotalPoints(), myEntryPts);
         if (myIdx === 0) {
           rw.style.display = "flex";
           rt.innerHTML = `🏆 Bạn đang đứng <strong>#1 Top bảng xếp hạng</strong> (${myPts} điểm)! Giữ vững phong độ nhé.`;
         } else if (myIdx > 0) {
           const above = sorted[myIdx - 1];
-          const gap = Math.max(1, getEntryPoints(above) - myPts);
+          const abovePts = getEntryPoints(above);
+          const diff = Math.max(0, abovePts - myPts);
           rw.style.display = "flex";
-          rt.innerHTML = `⚔ Bạn đang ở hạng <strong>#${myIdx + 1}</strong>. Chỉ cần <strong>+${gap} điểm</strong> nữa để vượt <strong>${escapeHtml(above.name || "hạng trên")}</strong> (${getEntryPoints(above)} điểm)!`;
+          if (diff === 0) {
+            rt.innerHTML = `⚔ Bạn đang ở hạng <strong>#${myIdx + 1}</strong> (<strong>${myPts} điểm</strong>), ngang điểm <strong>${escapeHtml(above.name || "hạng trên")}</strong> (${abovePts} điểm)! Chỉ cần <strong>+1 điểm</strong> để vượt lên!`;
+          } else {
+            rt.innerHTML = `⚔ Bạn đang ở hạng <strong>#${myIdx + 1}</strong> (<strong>${myPts} điểm</strong>). Chỉ cần <strong>+${diff} điểm</strong> nữa để bằng hạng <strong>${escapeHtml(above.name || "hạng trên")}</strong> (${abovePts} điểm)!`;
+          }
         } else {
           rw.style.display = "none";
         }
@@ -13693,13 +13694,27 @@ Yêu cầu:
       return (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1).replace(".", ",")) + "%";
     }
 
+    function _calcTotalChunks(total, chunkSize) {
+      if (!chunkSize || chunkSize <= 0 || total <= chunkSize) return 1;
+      const full = Math.floor(total / chunkSize);
+      const rem = total % chunkSize;
+      // Merge small trailing remainder (< half of chunkSize, e.g. 1..9 for size 20) into the final chunk
+      // Example: 81 questions / 20 -> 4 chunks: 20, 20, 20, 21!
+      if (rem > 0 && rem < Math.ceil(chunkSize / 2)) {
+        return Math.max(1, full);
+      }
+      return Math.ceil(total / chunkSize);
+    }
+
     function _getChunkIndices(chunkIdx) {
       const total = Array.isArray(focusMcqPool) ? focusMcqPool.length : 0;
       if (!_chunkEnabled || _chunkSize <= 0 || total <= 0) {
         return Array.from({ length: total }, (_, i) => i);
       }
-      const start = chunkIdx * _chunkSize;
-      const end = Math.min(total, start + _chunkSize);
+      const nChunks = _calcTotalChunks(total, _chunkSize);
+      const safeIdx = Math.max(0, Math.min(nChunks - 1, chunkIdx));
+      const start = safeIdx * _chunkSize;
+      const end = (safeIdx >= nChunks - 1) ? total : Math.min(total, start + _chunkSize);
       const res = [];
       for (let i = start; i < end; i++) res.push(i);
       return res;
@@ -13738,7 +13753,7 @@ Yêu cầu:
         _chunkMastered = new Set();
       }
       _chunkEnabled = (total > 10 && _chunkSize > 0 && _chunkSize < total);
-      _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
+      _totalChunks = _chunkEnabled ? _calcTotalChunks(total, _chunkSize) : 1;
       _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, chunkIdx));
 
       const indices = _getChunkIndices(_currentChunkIdx);
@@ -13857,7 +13872,7 @@ Yêu cầu:
       if (!cs || typeof cs !== "object" || total === 0) return false;
       _chunkSize = Number(cs.chunkSize) > 0 ? Number(cs.chunkSize) : (total > 20 ? 20 : 0);
       _chunkEnabled = (total > 10 && _chunkSize > 0 && _chunkSize < total);
-      _totalChunks = _chunkEnabled ? Math.ceil(total / _chunkSize) : 1;
+      _totalChunks = _chunkEnabled ? _calcTotalChunks(total, _chunkSize) : 1;
       _currentChunkIdx = Math.max(0, Math.min(_totalChunks - 1, Number(cs.currentChunkIdx) || 0));
       _chunkMastered = new Set(Array.isArray(cs.chunkMastered) ? cs.chunkMastered.filter((i) => i >= 0 && i < total) : []);
       // Sync any correctly answered questions into _chunkMastered
