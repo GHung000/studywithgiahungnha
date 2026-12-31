@@ -10981,13 +10981,15 @@ Yêu cầu:
       return `${activeStudySetId || "default"}::${simpleHash(item.question || focusMcqIdx)}`;
     }
     const qNoteEl = document.getElementById("focusQuizNoteInput");
-    qNoteEl.addEventListener("input", () => {
-      const k = getCurrentQNoteKey();
-      if (!k) return;
-      const map = loadQNotes();
-      map[k] = qNoteEl.value;
-      saveQNotes(map);
-    });
+    if (qNoteEl) {
+      qNoteEl.addEventListener("input", () => {
+        const k = getCurrentQNoteKey();
+        if (!k) return;
+        const map = loadQNotes();
+        map[k] = qNoteEl.value;
+        saveQNotes(map);
+      });
+    }
 
     const _origRenderFocusQuizV3 = renderFocusQuiz;
     renderFocusQuiz = function() {
@@ -12010,7 +12012,7 @@ Yêu cầu:
           if (typeof renderAccountModalInfo === "function") renderAccountModalInfo();
           const _spModal = document.getElementById("studentProfileModal");
           if (_spModal && _spModal.classList.contains("open") && window._swgActiveProfileEntry) {
-            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1);
+            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1, true);
           }
         }
       }
@@ -12504,7 +12506,7 @@ Yêu cầu:
           try { localStorage.setItem("swg_cached_medals_v1", JSON.stringify(_swgCustomMedals)); } catch (e) {}
           const _spModalMed = document.getElementById("studentProfileModal");
           if (_spModalMed && _spModalMed.classList.contains("open") && window._swgActiveProfileEntry) {
-            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1);
+            openStudentProfileModal(window._swgActiveProfileEntry, window._swgActiveProfileIdx ?? -1, true);
           }
         }
         if (schData && typeof schData === "object") {
@@ -12699,9 +12701,9 @@ Yêu cầu:
     // Also refresh medals & achievements right when opening any student profile modal
     if (typeof openStudentProfileModal === "function") {
       const _origOpenSpV11 = openStudentProfileModal;
-      openStudentProfileModal = function(entry, rankIndex) {
+      openStudentProfileModal = function(entry, rankIndex, skipRefresh) {
         _origOpenSpV11(entry, rankIndex);
-        if (typeof loadExtraAdminDataV7 === "function") loadExtraAdminDataV7();
+        if (!skipRefresh && typeof loadExtraAdminDataV7 === "function") loadExtraAdminDataV7();
       };
     }
 
