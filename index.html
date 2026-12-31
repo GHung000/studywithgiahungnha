@@ -4712,6 +4712,15 @@
               <input type="file" id="accAvatarFileInput" accept="image/*" style="display:none;" />
             </label>
             <button type="button" class="mini-btn" id="accAvatarClearBtn" style="padding:3px 8px; font-size:0.72rem; display:none;">Xóa ảnh</button>
+            <button type="button" class="mini-btn" id="accRenameToggleBtn" style="padding:3px 9px; font-size:0.72rem; display:none;">✏️ Đổi tên</button>
+          </div>
+          <div id="accRenameBox" style="display:none; margin-top:8px; padding:8px; border:1.5px dashed var(--ink); border-radius:8px; background:var(--paper);">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" id="accRenameInput" class="studio-input" lang="vi" autocomplete="off" spellcheck="false" placeholder="Nhập tên mới (có dấu)..." style="flex:1; min-width:0; padding:6px 9px; font-size:0.82rem;" />
+              <button type="button" class="btn btn-primary" id="accRenameSaveBtn" style="padding:6px 10px; font-size:0.78rem; white-space:nowrap;">Lưu</button>
+              <button type="button" class="mini-btn" id="accRenameCancelBtn" style="padding:6px 8px; font-size:0.76rem;">Hủy</button>
+            </div>
+            <div id="accRenameMsg" class="font-mono" style="font-size:0.72rem; margin-top:5px; display:none;"></div>
           </div>
         </div>
       </div>
@@ -16149,6 +16158,290 @@ Yêu cầu:
         body.style.display = isOpen ? "none" : "block";
         btn.setAttribute("aria-expanded", String(!isOpen));
         btn.innerHTML = isOpen ? "===&gt; [TẢI ĐỀ] &lt;===" : "▲ THU GỌN [TẢI ĐỀ]";
+      });
+    })();
+</script>
+<script>
+    // === V59: Local account rename with online + local duplicate prevention & data migration ===
+    (function(){
+      function _normName(s) {
+        return String(s || "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+      }
+      function _isRenameableLocalUser() {
+        if (!currentUser || !currentUser.name) return false;
+        if (typeof currentGoogleUser !== "undefined" && currentGoogleUser && (currentGoogleUser.uid || currentGoogleUser.email)) return false;
+        if (currentUser.email) return false;
+        if (typeof isLocalAdminUser === "function" && isLocalAdminUser(currentUser)) return false;
+        if (String(currentUser.name).trim().toUpperCase() === (typeof LOCAL_ADMIN_NAME !== "undefined" ? LOCAL_ADMIN_NAME : "ADMIN")) return false;
+        return true;
+      }
+      function _setRenameMsg(txt, color) {
+        const msg = document.getElementById("accRenameMsg");
+        if (!msg) return;
+        if (!txt) { msg.style.display = "none"; msg.textContent = ""; return; }
+        msg.textContent = txt;
+        msg.style.color = color || "var(--ink-muted)";
+        msg.style.display = "block";
+      }
+      function _syncRenameBtnVisibility() {
+        const btn = document.getElementById("accRenameToggleBtn");
+        const box = document.getElementById("accRenameBox");
+        if (!btn) return;
+        const ok = _isRenameableLocalUser();
+        btn.style.display = ok ? "inline-flex" : "none";
+        if (!ok && box) box.style.display = "none";
+      }
+
+      // Hook openAccountInfoModal if present, and also refresh on modal click
+      if (typeof window.openAccountInfoModal === "function") {
+        const _origOpenAcc = window.openAccountInfoModal;
+        window.openAccountInfoModal = function() {
+          const r = _origOpenAcc.apply(this, arguments);
+          _syncRenameBtnVisibility();
+          const box = document.getElementById("accRenameBox");
+          if (box) box.style.display = "none";
+          _setRenameMsg("");
+          return r;
+        };
+      }
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("#openAuthBtn, #mobileAuthBtn, #authBtnLabel")) {
+          setTimeout(_syncRenameBtnVisibility, 60);
+        }
+      });
+      // Also watch class change on #accountInfoModal
+      const accModalEl = document.getElementById("accountInfoModal");
+      if (accModalEl && typeof MutationObserver !== "undefined") {
+        new MutationObserver(() => {
+          if (accModalEl.classList.contains("open")) {
+            _syncRenameBtnVisibility();
+          }
+        }).observe(accModalEl, { attributes: true, attributeFilter: ["class"] });
+      }
+
+      document.getElementById("accRenameToggleBtn")?.addEventListener("click", () => {
+        if (!_isRenameableLocalUser()) return;
+        const box = document.getElementById("accRenameBox");
+        const inp = document.getElementById("accRenameInput");
+        if (!box || !inp) return;
+        const opening = box.style.display === "none";
+        box.style.display = opening ? "block" : "none";
+        _setRenameMsg("");
+        if (opening) {
+          inp.value = currentUser.name || "";
+          setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        }
+      });
+
+      document.getElementById("accRenameCancelBtn")?.addEventListener("click", () => {
+        const box = document.getElementById("accRenameBox");
+        if (box) box.style.display = "none";
+        _setRenameMsg("");
+      });
+
+      document.getElementById("accRenameInput")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("accRenameSaveBtn")?.click();
+        }
+      });
+
+      async function _checkNameTaken(newName, oldKey) {
+        const normNew = _normName(newName);
+        // 1. Check local leaderboard cache
+        try {
+          if (typeof loadLocalLeaderboard === "function") {
+            const localArr = loadLocalLeaderboard() || [];
+            for (const entry of localArr) {
+              if (!entry || !entry.name) continue;
+              if (_normName(entry.name) === normNew) {
+                if (typeof currentUser !== "undefined" && currentUser && _normName(currentUser.name) === normNew) continue;
+                return true;
+              }
+            }
+          }
+        } catch (e) {}
+
+        // 2. Check live Firebase leaderboard.json
+        const fbRoot = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL : "";
+        if (fbRoot) {
+          try {
+            const res = await fetch(`${fbRoot}/leaderboard.json?_t=${Date.now()}`, { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && typeof data === "object") {
+                for (const [k, entry] of Object.entries(data)) {
+                  if (k === oldKey) continue;
+                  if (!entry || typeof entry !== "object" || !entry.name) continue;
+                  if (_normName(entry.name) === normNew) {
+                    return true;
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        return false;
+      }
+
+      document.getElementById("accRenameSaveBtn")?.addEventListener("click", async () => {
+        if (!_isRenameableLocalUser()) return;
+        const inp = document.getElementById("accRenameInput");
+        const saveBtn = document.getElementById("accRenameSaveBtn");
+        const rawNew = inp ? inp.value.normalize("NFC").trim().replace(/\s+/g, " ") : "";
+        const oldName = String(currentUser.name || "").normalize("NFC").trim();
+        const normNew = _normName(rawNew);
+        const normOld = _normName(oldName);
+
+        if (!rawNew || rawNew.length < 2) {
+          _setRenameMsg("⚠ Tên phải có ít nhất 2 ký tự.", "#b91c1c");
+          return;
+        }
+        if (rawNew.length > 40) {
+          _setRenameMsg("⚠ Tên tối đa 40 ký tự.", "#b91c1c");
+          return;
+        }
+        if (rawNew.toUpperCase() === (typeof LOCAL_ADMIN_NAME !== "undefined" ? LOCAL_ADMIN_NAME : "ADMIN")) {
+          _setRenameMsg("⚠ Không được đặt tên trùng tài khoản hệ thống.", "#b91c1c");
+          return;
+        }
+        if (normNew === normOld) {
+          _setRenameMsg("Tên mới giống tên hiện tại.", "var(--ink-muted)");
+          return;
+        }
+
+        const oldKey = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "";
+        if (saveBtn) saveBtn.disabled = true;
+        _setRenameMsg("Đang kiểm tra tên trên hệ thống...", "var(--ink-muted)");
+
+        try {
+          const taken = await _checkNameTaken(rawNew, oldKey);
+          if (taken) {
+            _setRenameMsg("✕ Tên này đã tồn tại! Vui lòng chọn tên khác.", "#b91c1c");
+            if (saveBtn) saveBtn.disabled = false;
+            return;
+          }
+
+          // Backup old remote leaderboard entry so medals/title/points/streak aren't lost
+          let oldRemote = null;
+          const fbRoot = (typeof FB_ROOT_URL !== "undefined" && FB_ROOT_URL) ? FB_ROOT_URL : "";
+          if (fbRoot && oldKey && oldKey !== "guest") {
+            try {
+              const r = await fetch(`${fbRoot}/leaderboard/${oldKey}.json?_t=${Date.now()}`, { cache: "no-store" });
+              if (r.ok) oldRemote = await r.json();
+            } catch (e) {}
+          }
+
+          // Migrate localStorage scoped keys from oldKey -> newKey
+          const oldSuffix = `_${oldKey}`;
+          const lsSnapshot = [];
+          if (oldKey && oldKey !== "guest") {
+            for (let i = 0; i < localStorage.length; i++) {
+              const k = localStorage.key(i);
+              if (k && k.endsWith(oldSuffix)) {
+                lsSnapshot.push([k, localStorage.getItem(k)]);
+              }
+            }
+          }
+
+          // Apply new name to currentUser
+          currentUser.name = rawNew;
+          currentUser.renamedFrom = oldName;
+          currentUser.renamedAt = new Date().toISOString();
+          try {
+            localStorage.setItem(typeof AUTH_USER_KEY !== "undefined" ? AUTH_USER_KEY : "swg_auth_user_v1", JSON.stringify(currentUser));
+          } catch (e) {}
+
+          const newKey = (typeof getUserIdentityKey === "function") ? getUserIdentityKey() : "";
+          if (oldKey && newKey && oldKey !== newKey) {
+            const newSuffix = `_${newKey}`;
+            lsSnapshot.forEach(([k, val]) => {
+              try {
+                const nk = k.slice(0, -oldSuffix.length) + newSuffix;
+                if (val !== null) localStorage.setItem(nk, val);
+              } catch (e) {}
+            });
+          }
+
+          // Update local leaderboard cache
+          try {
+            const lbKey = (typeof LOCAL_LB_KEY !== "undefined") ? LOCAL_LB_KEY : "swg_local_leaderboard_v1";
+            const rawLb = localStorage.getItem(lbKey);
+            if (rawLb) {
+              const arr = JSON.parse(rawLb);
+              if (Array.isArray(arr)) {
+                arr.forEach((it) => {
+                  if (it && _normName(it.name) === normOld) it.name = rawNew;
+                });
+                localStorage.setItem(lbKey, JSON.stringify(arr));
+              }
+            }
+          } catch (e) {}
+
+          // Push preserved profile under newKey & delete oldKey on Firebase
+          if (fbRoot && newKey && newKey !== "guest") {
+            const pts = (typeof loadTotalPoints === "function") ? loadTotalPoints() : ((oldRemote && Number(oldRemote.points)) || 0);
+            const rank = (typeof getRankInfo === "function") ? getRankInfo(pts) : { title: "Tân Binh" };
+            const payload = Object.assign({}, (oldRemote && typeof oldRemote === "object") ? oldRemote : {}, {
+              name: rawNew,
+              deviceId: (typeof deviceId !== "undefined") ? deviceId : (oldRemote && oldRemote.deviceId) || "",
+              points: pts,
+              rank: (rank && rank.title) || (oldRemote && oldRemote.rank) || "Tân Binh",
+              ts: Date.now(),
+              updatedAt: new Date().toISOString()
+            });
+            try {
+              await fetch(`${fbRoot}/leaderboard/${newKey}.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+              });
+              if (oldKey && oldKey !== newKey && oldKey.startsWith("name_")) {
+                await fetch(`${fbRoot}/leaderboard/${oldKey}.json`, { method: "DELETE" });
+              }
+            } catch (e) {}
+
+            // Best-effort migrate Admin-set progress key
+            if (oldKey && oldKey !== newKey && oldKey.startsWith("name_")) {
+              try {
+                const pr = await fetch(`${fbRoot}/admin_progress/${oldKey}.json?_t=${Date.now()}`, { cache: "no-store" });
+                if (pr.ok) {
+                  const pdata = await pr.json();
+                  if (pdata && typeof pdata === "object") {
+                    await fetch(`${fbRoot}/admin_progress/${newKey}.json`, {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify(pdata)
+                    });
+                    await fetch(`${fbRoot}/admin_progress/${oldKey}.json`, { method: "DELETE" });
+                  }
+                }
+              } catch (e) {}
+            }
+          }
+
+          // Refresh UI immediately
+          if (typeof updateAuthUI === "function") updateAuthUI();
+          const accTitle = document.getElementById("accInfoTitle");
+          const accInit = document.getElementById("accInfoInitials");
+          const accKey = document.getElementById("accInfoKey");
+          if (accTitle) accTitle.textContent = rawNew;
+          if (accInit) accInit.textContent = rawNew.charAt(0).toUpperCase();
+          if (accKey) accKey.textContent = newKey || "—";
+          if (typeof renderSavedSets === "function") renderSavedSets();
+          if (typeof renderLeaderboard === "function") renderLeaderboard();
+          if (typeof showToast === "function") showToast(`✓ Đã đổi tên thành "${rawNew}"!`);
+          _setRenameMsg(`✓ Đã đổi tên thành "${rawNew}"!`, "#15803d");
+          setTimeout(() => {
+            const box = document.getElementById("accRenameBox");
+            if (box) box.style.display = "none";
+            _setRenameMsg("");
+          }, 900);
+        } catch (err) {
+          _setRenameMsg("⚠ Có lỗi khi đổi tên, vui lòng thử lại.", "#b91c1c");
+        } finally {
+          if (saveBtn) saveBtn.disabled = false;
+        }
       });
     })();
 </script>
