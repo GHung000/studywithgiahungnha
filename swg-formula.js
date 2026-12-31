@@ -132,7 +132,7 @@
       return `<span class="swg-formula">${s}</span>`;
     }
 
-  function _swgConvertLatexExpr(expr) {
+  function _swgConvertLatexExpr(expr, inMathMode = false) {
     let s = String(expr || "");
     const stash = [];
     const put = (html) => {
@@ -141,21 +141,60 @@
       return `@@SWGFRT${id}@@`;
     };
 
-    // Unwrap text/chemical wrappers (repeat for simple nesting)
-    for (let p = 0; p < 3; p++) {
-      s = s.replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|ce|textbf|textit)\{([^{}]*)\}/g, "$1");
+    // 0. Normalize double-escaped LaTeX backslashes from JSON imports (e.g. \\frac -> \frac)
+    s = s.replace(/\\\\(?=[A-Za-z{}_^])/g, "\\");
+
+    // 0b. Piecewise / systems of equations (BEFORE \\ spacing replacement!)
+    s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
+      const rows = body.split(/\\\\/).map((r) => r.replace(/&amp;|&/g, " ").trim()).filter(Boolean);
+      return put(`<span style="display:inline-flex; align-items:center; vertical-align:middle; gap:3px;"><span style="font-size:1.5em; line-height:1;">{</span><span style="display:inline-flex; flex-direction:column; text-align:left; font-size:0.92em; line-height:1.25;">${rows.map((r) => `<span>${r}</span>`).join("")}</span></span>`);
+    });
+
+    // 1. Escaped literal braces/percent
+    s = s.replace(/\\%/g, "%").replace(/\\&amp;/g, "&amp;");
+
+    // 2. Strip sizing & spacing commands
+    s = s
+      .replace(/\\(?:left|right|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr|displaystyle|textstyle|scriptstyle|limits|nolimits)\b/g, "")
+      .replace(/\\(?:quad|qquad)\b/g, "  ")
+      .replace(/\\[,;:! ]/g, " ");
+
+    // 3. Blackboard bold sets (\mathbb{R}, \mathbb{N}, ...)
+    const bbMap = { R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ", P: "ℙ", E: "𝔼" };
+    s = s.replace(/\\mathbb\{([RNZQCPE])\}/g, (_, ch) => bbMap[ch] || ch);
+
+    // 4. Accents & vectors: \vec, \overrightarrow, \overline, \bar, \widehat, \hat, \dot, \ddot
+    s = s.replace(/\\(?:overrightarrow|vec)\{([^{}]+)\}/g, (_, inner) =>
+      put(`<span style="position:relative; display:inline-block; padding-top:0.15em;">${inner.trim()}<span style="position:absolute; left:50%; top:-0.42em; transform:translateX(-50%); font-size:0.68em; line-height:1;">→</span></span>`)
+    );
+    s = s.replace(/\\vec\s*([A-Za-z])/g, (_, ch) =>
+      put(`<span style="position:relative; display:inline-block; padding-top:0.15em;">${ch}<span style="position:absolute; left:50%; top:-0.42em; transform:translateX(-50%); font-size:0.68em; line-height:1;">→</span></span>`)
+    );
+    s = s.replace(/\\(?:overline|bar)\{([^{}]+)\}/g, (_, inner) =>
+      put(`<span style="text-decoration:overline;">${inner.trim()}</span>`)
+    );
+    s = s.replace(/\\bar\s*([A-Za-z])/g, (_, ch) =>
+      put(`<span style="text-decoration:overline;">${ch}</span>`)
+    );
+    s = s.replace(/\\(?:widehat|hat)\{([^{}]+)\}/g, (_, inner) =>
+      put(`<span style="position:relative; display:inline-block; padding-top:0.15em;">${inner.trim()}<span style="position:absolute; left:50%; top:-0.46em; transform:translateX(-50%); font-size:0.75em; line-height:1;">ˆ</span></span>`)
+    );
+    s = s.replace(/\\ddot\{([^{}]+)\}/g, (_, inner) => `${inner.trim()}\u0308`);
+    s = s.replace(/\\dot\{([^{}]+)\}/g, (_, inner) => `${inner.trim()}\u0307`);
+
+    // 5. Unwrap text/font/chemical wrappers (nested up to 4 passes)
+    for (let p = 0; p < 4; p++) {
+      s = s.replace(/\\(?:text|mathrm|mathbf|mathit|mathsf|mathtt|mathcal|operatorname|ce|textbf|textit|textrm|underline|boxed)\{([^{}]*)\}/g, "$1");
     }
 
-    // Remove common LaTeX sizing/spacing commands
-    s = s
-      .replace(/\\left\b|\\right\b/g, "")
-      .replace(/\\[,;:!]/g, " ")
-      .replace(/\\quad\b|\\qquad\b/g, "  ");
+    // 6. Standard math function names (remove backslash cleanly)
+    s = s.replace(/\\(arcsin|arccos|arctan|sinh|cosh|tanh|sin|cos|tan|cot|sec|csc|log|ln|lg|exp|lim|sup|inf|max|min|det|dim|ker|gcd|lcm|mod|bmod|deg|arg)(?![A-Za-z])/g, "$1");
 
-    // Handle degree superscripts ^\circ, ^{\circ}
+    // 7. Handle degree superscripts ^\circ, ^{\circ}
     s = s.replace(/\^\s*\{\s*\\circ\s*\}|\^\s*\\circ\b/g, "°");
+    s = s.replace(/\\not\s*\\in\b/g, "∉").replace(/\\not\s*=/g, "≠");
 
-    // Symbols, arrows, logic, operators, Greek letters (longest first)
+    // 8. Comprehensive LaTeX symbols, arrows, operators & Greek letters (longest first!)
     const symMap = [
       ["\\rightleftharpoons", "⇌"],
       ["\\Longleftrightarrow", "⇔"],
@@ -169,36 +208,72 @@
       ["\\leftarrow", "←"],
       ["\\Rightarrow", "⇒"],
       ["\\Leftarrow", "⇐"],
-      ["\\uparrow", "↑"],
-      ["\\downarrow", "↓"],
+      ["\\implies", "⇒"],
+      ["\\nparallel", "∦"],
+      ["\\varepsilon", "ε"],
+      ["\\varnothing", "∅"],
       ["\\therefore", "∴"],
       ["\\because", "∵"],
-      ["\\varepsilon", "ε"],
-      ["\\varphi", "φ"],
       ["\\triangle", "△"],
       ["\\parallel", "∥"],
-      ["\\approx", "≈"],
-      ["\\equiv", "≡"],
-      ["\\infty", "∞"],
-      ["\\degree", "°"],
-      ["\\notin", "∉"],
-      ["\\subset", "⊂"],
+      ["\\emptyset", "∅"],
+      ["\\setminus", "∖"],
       ["\\subseteq", "⊆"],
-      ["\\supset", "⊃"],
       ["\\supseteq", "⊇"],
+      ["\\uparrow", "↑"],
+      ["\\downarrow", "↓"],
+      ["\\nearrow", "↗"],
+      ["\\searrow", "↘"],
+      ["\\nexists", "∄"],
+      ["\\partial", "∂"],
+      ["\\approx", "≈"],
+      ["\\propto", "∝"],
+      ["\\bullet", "·"],
+      ["\\degree", "°"],
+      ["\\mapsto", "↦"],
+      ["\\varphi", "φ"],
+      ["\\square", "□"],
       ["\\forall", "∀"],
       ["\\exists", "∃"],
+      ["\\iiint", "∭"],
+      ["\\iint", "∬"],
+      ["\\oint", "∮"],
+      ["\\equiv", "≡"],
+      ["\\infty", "∞"],
+      ["\\simeq", "≃"],
+      ["\\notin", "∉"],
+      ["\\nabla", "∇"],
+      ["\\hbar", "ℏ"],
+      ["\\oplus", "⊕"],
+      ["\\otimes", "⊗"],
+      ["\\prime", "′"],
+      ["\\cdotp", "·"],
       ["\\cdots", "…"],
       ["\\ldots", "…"],
-      ["\\dots", "…"],
+      ["\\vdots", "⋮"],
+      ["\\ddots", "⋱"],
       ["\\times", "×"],
       ["\\cdot", "·"],
+      ["\\cong", "≅"],
+      ["\\perp", "⊥"],
+      ["\\angle", "∠"],
+      ["\\star", "⋆"],
+      ["\\prod", "∏"],
+      ["\\dots", "…"],
       ["\\div", "÷"],
       ["\\neq", "≠"],
       ["\\leq", "≤"],
       ["\\geq", "≥"],
-      ["\\perp", "⊥"],
-      ["\\angle", "∠"],
+      ["\\iff", "⇔"],
+      ["\\sim", "∼"],
+      ["\\ell", "ℓ"],
+      ["\\int", "∫"],
+      ["\\sum", "∑"],
+      ["\\cup", "∪"],
+      ["\\cap", "∩"],
+      ["\\ast", "∗"],
+      ["\\subset", "⊂"],
+      ["\\supset", "⊃"],
       ["\\Delta", "Δ"],
       ["\\Sigma", "Σ"],
       ["\\Omega", "Ω"],
@@ -216,11 +291,6 @@
       ["\\zeta", "ζ"],
       ["\\epsilon", "ε"],
       ["\\circ", "°"],
-      ["\\deg", "°"],
-      ["\\sum", "∑"],
-      ["\\int", "∫"],
-      ["\\cup", "∪"],
-      ["\\cap", "∩"],
       ["\\phi", "φ"],
       ["\\Phi", "Φ"],
       ["\\Psi", "Ψ"],
@@ -239,6 +309,8 @@
       ["\\ne", "≠"],
       ["\\le", "≤"],
       ["\\ge", "≥"],
+      ["\\ll", "≪"],
+      ["\\gg", "≫"],
       ["\\in", "∈"],
       ["\\to", "→"]
     ];
@@ -246,7 +318,7 @@
       s = s.split(k).join(v);
     }
 
-    // ASCII arrows & comparisons (safe outside HTML tags)
+    // 9. ASCII arrows & comparisons
     s = s
       .replace(/&lt;=&gt;/g, "⇔")
       .replace(/&lt;-&gt;/g, "↔")
@@ -258,7 +330,7 @@
       .replace(/~=/g, "≈")
       .replace(/\+-/g, "±");
 
-    // Plain Greek & math words WITHOUT backslash (Unicode-safe boundaries so Vietnamese words stay intact)
+    // 10. Plain Greek & math words WITHOUT backslash (Unicode-safe boundaries so Vietnamese prose stays intact)
     const plainGreek = [
       ["varepsilon", "ε"],
       ["varphi", "φ"],
@@ -286,30 +358,44 @@
       ["infty", "∞"]
     ];
     for (const [word, sym] of plainGreek) {
-      const re = new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "gu");
-      s = s.replace(re, sym);
+      s = s.replace(new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "gu"), sym);
     }
-    // Plain "pi" (including 2pi, 3pi, pi/2) without breaking words like "pin", "pisa", "copy"
     s = s.replace(/(?<!\p{L})pi(?!\p{L})/gu, "π");
-    // Avoid colliding with common Vietnamese words ("phi kim", "mu bàn tay", "xi măng"):
-    // only convert phi/mu/nu/eta when clearly used in math (with =, _, ^, or inside trig/parens)
-    s = s.replace(/(?<!\p{L})(phi|mu|nu|eta)(?=\s*[_^=+\-*/)]|\d)/gu, (_, w) => {
-      return ({ phi: "φ", mu: "μ", nu: "ν", eta: "η" })[w] || w;
-    });
-    s = s.replace(/(\b(?:sin|cos|tan|cot)\s*\(\s*)phi(\s*\))/gi, "$1φ$2");
-    // Also convert "2pi", "3pi" etc. where digit precedes "pi"
     s = s.replace(/(\d)\s*pi(?!\p{L})/gu, "$1π");
+    s = s.replace(/(?<!\p{L})(phi|mu|nu|eta)(?=\s*[_^=+\-*/)]|\d)/gu, (_, w) => ({ phi: "φ", mu: "μ", nu: "ν", eta: "η" })[w] || w);
+    s = s.replace(/(\b(?:sin|cos|tan|cot)\s*\(\s*)phi(\s*\))/gi, "$1φ$2");
 
-
-    // Superscripts & Subscripts FIRST (so x^2 inside \sqrt{x^2+1} or \frac{x^2}{y_1} renders cleanly!)
+    // 11. Superscripts & Subscripts FIRST (supports Greek/Unicode letters, braced expressions, ions, negative exponents)
     s = s.replace(/\^\{([^{}]+)\}/g, (_, e) => put(`<sup>${e}</sup>`));
     s = s.replace(/_\{([^{}]+)\}/g, (_, b) => put(`<sub>${b}</sub>`));
     s = s.replace(/([\p{L}0-9)\]}@])\^(\d+[+\-]?|[+\-]|[A-Za-z])/gu, (_, pre, e) => `${pre}${put(`<sup>${e}</sup>`)}`);
     s = s.replace(/([\p{L}0-9)\]}@])_(\d+)(?![a-z])/gu, (_, pre, b) => `${pre}${put(`<sub>${b}</sub>`)}`);
     s = s.replace(/([\p{L}0-9)\]}@])_([A-Za-z])(?![A-Za-z])/gu, (_, pre, b) => `${pre}${put(`<sub>${b}</sub>`)}`);
 
-    // Roots: \sqrt[n]{x} and \sqrt{x}
-    for (let p = 0; p < 3; p++) {
+    // 11b. Reaction arrows with conditions: \xrightarrow{t°}, \overset{xt}{\rightarrow}
+    s = s.replace(/\\xrightarrow\[([^\[\]]*)\]\{([^{}]*)\}/g, (_, bot, top) =>
+      put(`<span style="display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1; margin:0 2px;"><span style="font-size:0.65em;">${top.trim()}</span><span>→</span>${bot.trim() ? `<span style="font-size:0.65em;">${bot.trim()}</span>` : ""}</span>`)
+    );
+    s = s.replace(/\\xrightarrow\{([^{}]*)\}/g, (_, top) =>
+      put(`<span style="display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1; margin:0 2px;"><span style="font-size:0.65em;">${top.trim()}</span><span>→</span></span>`)
+    );
+    s = s.replace(/\\overset\{([^{}]*)\}\{([^{}]*)\}/g, (_, top, base) =>
+      put(`<span style="display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1; margin:0 1px;"><span style="font-size:0.65em;">${top.trim()}</span><span>${base.trim()}</span></span>`)
+    );
+    s = s.replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, (_, n, k) =>
+      put(`<span style="display:inline-flex; align-items:center; vertical-align:middle;">(<span style="display:inline-flex; flex-direction:column; align-items:center; font-size:0.8em; line-height:1.05; margin:0 1px;"><span>${n.trim()}</span><span>${k.trim()}</span></span>)</span>`)
+    );
+
+    // 11c. Plain sqrt(...) and cbrt(...) outside LaTeX backslash
+    s = s.replace(/(?<![\p{L}\\])sqrt\(([^()]+)\)/giu, (_, inner) =>
+      put(`<span class="swg-sqrt-wrap"><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">${inner.trim()}</span></span>`)
+    );
+    s = s.replace(/(?<![\p{L}\\])cbrt\(([^()]+)\)/giu, (_, inner) =>
+      put(`<span class="swg-sqrt-wrap"><sup class="swg-sqrt-deg" style="font-size:0.7em;">3</sup><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">${inner.trim()}</span></span>`)
+    );
+
+    // 12. Roots: \sqrt[n]{x} and \sqrt{x} (nested up to 4 passes)
+    for (let p = 0; p < 4; p++) {
       s = s.replace(/\\sqrt\[([^\[\]]+)\]\{([^{}]+)\}/g, (_, n, inner) =>
         put(`<span class="swg-sqrt-wrap"><sup class="swg-sqrt-deg" style="font-size:0.7em;">${n.trim()}</sup><span class="swg-sqrt-rad">√</span><span class="swg-sqrt-body">${inner.trim()}</span></span>`)
       );
@@ -318,17 +404,27 @@
       );
     }
 
-    // Fractions: \frac, \dfrac, \tfrac (3 passes for nested fractions)
-    for (let p = 0; p < 3; p++) {
-      s = s.replace(/\\[dt]?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, num, den) =>
+    // 13. Fractions: \frac, \dfrac, \tfrac, \cfrac (nested up to 4 passes)
+    for (let p = 0; p < 4; p++) {
+      s = s.replace(/\\[dtc]?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, num, den) =>
         put(`<span class="swg-frac"><span class="swg-num">${num.trim()}</span><span class="swg-den">${den.trim()}</span></span>`)
       );
     }
 
+    // 14. Inside explicit $...$ math mode ONLY: convert plain slashes a/b into stacked fractions!
+    if (inMathMode) {
+      s = s.replace(/(^|[\s=+\-×·(])([^\s=+\-×·(),.;\/]+)\s*\/\s*([^\s=+\-×·(),.;\/]+)(?=$|[\s=+\-×·),.;])/g,
+        (_, lead, num, den) => `${lead}${put(`<span class="swg-frac"><span class="swg-num">${num.trim()}</span><span class="swg-den">${den.trim()}</span></span>`)}`
+      );
+    }
 
-    // Auto-detect plain chemical formulas without LaTeX/underscores:
-    // e.g. (C17H33COO)3C3H5 -> (C<sub>17</sub>H<sub>33</sub>COO)<sub>3</sub>C<sub>3</sub>H<sub>5</sub>
-    //      H2SO4 -> H<sub>2</sub>SO<sub>4</sub>, Ca(OH)2 -> Ca(OH)<sub>2</sub>, O2 -> O<sub>2</sub>
+    // 15. Clean up any stray curly braces left from unwrapped LaTeX groups inside math mode
+    if (inMathMode) {
+      s = s.replace(/\\([{}])/g, "$1");
+    }
+
+    // 16. Auto-detect plain chemical formulas without LaTeX/underscores:
+    //     (C17H33COO)3C3H5 -> (C<sub>17</sub>H<sub>33</sub>COO)<sub>3</sub>C<sub>3</sub>H<sub>5</sub>
     const _chemElemRe = /^(?:(?:[A-Z][a-z]?\d*)|\((?:[A-Z][a-z]?\d*)+\)\d*)+$/;
     const _diatomicSet = new Set(["O2", "O3", "H2", "N2", "F2", "Cl2", "Br2", "I2", "P4", "S8"]);
     const _validElems = new Set([
@@ -341,12 +437,8 @@
       if (!tok || !/\d/.test(tok)) return false;
       if (_diatomicSet.has(tok)) return true;
       if (!_chemElemRe.test(tok)) return false;
-      // Extract all element symbols and verify they're real periodic table elements
       const elems = tok.match(/[A-Z][a-z]?/g) || [];
       if (elems.length < 2) return false;
-      // Avoid matching common code/class tokens with digits before letters like "12A1" (already rejected by regex)
-      // Also avoid single uppercase + digit + single uppercase? e.g. "C1H"? real chem is fine;
-      // Reject if every element is missing from table
       for (const el of elems) {
         if (!_validElems.has(el)) return false;
       }
@@ -357,7 +449,7 @@
       return coef + put(formula.replace(/([A-Za-z\)])(\d+)/g, "$1<sub>$2</sub>"));
     });
 
-    // Unstash nested tags in reverse order
+    // 17. Unstash nested HTML tags in reverse order
     for (let i = stash.length - 1; i >= 0; i--) {
       s = s.replace(new RegExp(`@@SWGFRT${i}@@`, "g"), stash[i]);
     }
@@ -368,8 +460,7 @@
     if (raw === null || raw === undefined) return "";
     const str = String(raw);
     if (!str) return "";
-    // Fast path: skip only if no LaTeX, no math delimiters, no ASCII arrows/cmp, and no Greek keywords
-    if (!/[\\$^_<>!=~+\-]|[A-Z][a-z]?\d|\)\d|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
+    if (!/[\\$^_<>!=~+\-]|[A-Z][a-z]?\d|\)\d|sqrt\(|cbrt\(|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
       return swgEscHtml(str);
     }
     let s = swgEscHtml(str);
@@ -378,7 +469,7 @@
     const blocks = [];
     const stashBlock = (inner) => {
       const id = blocks.length;
-      blocks.push(`<span class="swg-formula">${_swgConvertLatexExpr(inner)}</span>`);
+      blocks.push(`<span class="swg-formula">${_swgConvertLatexExpr(inner, true)}</span>`);
       return `@@SWGMATH${id}@@`;
     };
     s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => stashBlock(m));
@@ -386,8 +477,8 @@
     s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, m) => stashBlock(m));
     s = s.replace(/\$([^$\n]+?)\$/g, (_, m) => stashBlock(m));
 
-    // Also render bare LaTeX & chem formulas outside $...$ (e.g. \text{HCOOC}_2\text{H}_5)
-    s = _swgConvertLatexExpr(s);
+    // Also render bare LaTeX, plain Greek, ASCII arrows & plain chemical formulas outside $...$
+    s = _swgConvertLatexExpr(s, false);
 
     // Restore explicit math blocks
     for (let i = blocks.length - 1; i >= 0; i--) {

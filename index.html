@@ -5503,7 +5503,7 @@
       document.getElementById("quizCounter").textContent = `Câu ${quizIndex + 1} / ${list.length}`;
       const _mqEl = document.getElementById("quizQuestion");
       const _mqTxt = String(item.question || "").replace(/^Câu\s*\d+\s*[:.)]\s*/i, "").trim();
-      _mqEl.textContent = _mqTxt;
+      _mqEl.innerHTML = _swgFmt(_mqTxt);
       if (item.image) {
         const _img = document.createElement("img");
         _img.src = item.image;
@@ -5529,7 +5529,7 @@
       (item.options || []).forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "option-btn";
-        btn.innerHTML = `<span class="opt-key">${keys[idx] || idx + 1}</span><span>${escapeHtml(opt)}</span>`;
+        btn.innerHTML = `<span class="opt-key">${keys[idx] || idx + 1}</span><span>${_swgFmt(opt)}</span>`;
 
         if (alreadyAnswered) {
           btn.disabled = true;
@@ -5624,7 +5624,7 @@
       document.getElementById("tfSubject").textContent = (grp.subject || "ĐÚNG / SAI 2 LỰA CHỌN").toUpperCase();
       document.getElementById("tfCounter").textContent = `Câu ${tfGroupIndex + 1} / ${groups.length}`;
       const _tfsEl = document.getElementById("tfStem");
-      _tfsEl.textContent = grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:";
+      _tfsEl.innerHTML = _swgFmt(grp.stem || "Chọn Đúng hoặc Sai cho từng nhận định sau:");
       if (grp.image) {
         const _img = document.createElement("img");
         _img.src = grp.image;
