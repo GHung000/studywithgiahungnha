@@ -10131,7 +10131,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       } catch (e) {}
     }
     syncAdminControls();
-    setInterval(pollAdminAnnouncementLive, 5000);
+    setInterval(() => { if (!document.hidden) pollAdminAnnouncementLive(); }, 5000);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {
         pollAdminAnnouncementLive();
@@ -11035,7 +11035,7 @@ Yêu cầu:
       chatPanel.classList.toggle("open", opening);
       if (opening) {
         loadGlobalChat();
-        chatPollTimer = setInterval(loadGlobalChat, 5000);
+        chatPollTimer = setInterval(() => { if (!document.hidden) loadGlobalChat(); }, 5000);
       } else if (chatPollTimer) {
         clearInterval(chatPollTimer);
         chatPollTimer = null;
@@ -11457,7 +11457,7 @@ Yêu cầu:
 
       renderLocalFcSets();
       syncAdminFlashcardSets();
-      setInterval(syncAdminFlashcardSets, 30000);
+      setInterval(() => { if (!document.hidden) syncAdminFlashcardSets(); }, 20000);
     })();
 
     // Random Exam Builder (Trang chủ)
@@ -11814,7 +11814,7 @@ Yêu cầu:
 
       window._swgPollInboxNow = () => { if (!document.hidden) renderInbox(false, true); };
       setTimeout(() => renderInbox(false, true), 1500);
-      setInterval(() => { if (!document.hidden) renderInbox(false, true); }, 10000);
+      setInterval(() => { if (!document.hidden) renderInbox(false, true); }, 8000);
     })();
 
 
@@ -12151,7 +12151,7 @@ Yêu cầu:
 
     // Load bridge data on startup & refresh every 60s
     loadAdminBridgeData();
-    setInterval(loadAdminBridgeData, 20000);
+    setInterval(() => { if (!document.hidden) loadAdminBridgeData(); }, 15000);
 
     // ============================================================
     //   UPGRADE: DYNAMIC MEDALS, PROFILE VIEWER, SEASON SCHEDULE
@@ -12524,7 +12524,7 @@ Yêu cầu:
     }
 
     loadExtraAdminDataV7();
-    setInterval(loadExtraAdminDataV7, 20000);
+    setInterval(() => { if (!document.hidden) loadExtraAdminDataV7(); }, 15000);
 
 
   </script>
@@ -14940,7 +14940,7 @@ Yêu cầu:
     }
 
     _checkMaintenanceMode();
-    setInterval(_checkMaintenanceMode, 5000);
+    setInterval(() => { if (!document.hidden) _checkMaintenanceMode(); }, 6000);
   })();
   </script>
 

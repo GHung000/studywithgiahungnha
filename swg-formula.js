@@ -132,6 +132,15 @@
       return `<span class="swg-formula">${s}</span>`;
     }
 
+  const _SWG_PLAIN_GREEK_RES = [
+    ["varepsilon", "ε"], ["varphi", "φ"], ["epsilon", "ε"], ["lambda", "λ"], ["Lambda", "Λ"],
+    ["alpha", "α"], ["gamma", "γ"], ["delta", "δ"], ["Delta", "Δ"], ["theta", "θ"], ["Theta", "Θ"],
+    ["sigma", "σ"], ["Sigma", "Σ"], ["omega", "ω"], ["Omega", "Ω"], ["beta", "β"], ["zeta", "ζ"],
+    ["rho", "ρ"], ["tau", "τ"], ["Phi", "Φ"], ["Psi", "Ψ"], ["psi", "ψ"], ["approx", "≈"], ["infty", "∞"]
+  ].map(([w, sym]) => [new RegExp(`(?<!\\p{L})${w}(?!\\p{L})`, "gu"), sym]);
+  const _SWG_FMT_CACHE = new Map();
+  const _SWG_FMT_CACHE_MAX = 300;
+
   function _swgConvertLatexExpr(expr, inMathMode = false) {
     let s = String(expr || "");
     const stash = [];
@@ -331,34 +340,8 @@
       .replace(/\+-/g, "±");
 
     // 10. Plain Greek & math words WITHOUT backslash (Unicode-safe boundaries so Vietnamese prose stays intact)
-    const plainGreek = [
-      ["varepsilon", "ε"],
-      ["varphi", "φ"],
-      ["epsilon", "ε"],
-      ["lambda", "λ"],
-      ["Lambda", "Λ"],
-      ["alpha", "α"],
-      ["gamma", "γ"],
-      ["delta", "δ"],
-      ["Delta", "Δ"],
-      ["theta", "θ"],
-      ["Theta", "Θ"],
-      ["sigma", "σ"],
-      ["Sigma", "Σ"],
-      ["omega", "ω"],
-      ["Omega", "Ω"],
-      ["beta", "β"],
-      ["zeta", "ζ"],
-      ["rho", "ρ"],
-      ["tau", "τ"],
-      ["Phi", "Φ"],
-      ["Psi", "Ψ"],
-      ["psi", "ψ"],
-      ["approx", "≈"],
-      ["infty", "∞"]
-    ];
-    for (const [word, sym] of plainGreek) {
-      s = s.replace(new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "gu"), sym);
+    for (let i = 0; i < _SWG_PLAIN_GREEK_RES.length; i++) {
+      s = s.replace(_SWG_PLAIN_GREEK_RES[i][0], _SWG_PLAIN_GREEK_RES[i][1]);
     }
     s = s.replace(/(?<!\p{L})pi(?!\p{L})/gu, "π");
     s = s.replace(/(\d)\s*pi(?!\p{L})/gu, "$1π");
@@ -488,10 +471,35 @@
       }
     );
 
-    // 17. Unstash nested HTML tags in reverse order
-    for (let i = stash.length - 1; i >= 0; i--) {
-      s = s.replace(new RegExp(`@@SWGFRT${i}@@`, "g"), stash[i]);
+    // 17. Unstash nested HTML tags cleanly (single-pass while nested placeholders exist)
+    if (stash.length > 0) {
+      for (let pass = 0; pass < 4 && s.indexOf("@@SWGFRT") !== -1; pass++) {
+        s = s.replace(/@@SWGFRT(\d+)@@/g, (_, idx) => stash[Number(idx)] || "");
+      }
     }
+    return s;
+  }
+
+
+  function _swgInsertListLineBreaks(s) {
+    // Only split when the question contains >= 2 distinct list markers like (a), (b) or (1), (2)
+    // Require whitespace/colon before and whitespace after so f(a) + f(b) or (1)+(2) are untouched.
+    const markerRe = /(?:^|[\s:;,.!?])(\((?:[a-hA-H]|[1-9]|10)\))\s+(?=[\p{L}\d"(])/gu;
+    const found = [];
+    let m;
+    while ((m = markerRe.exec(s)) !== null) {
+      found.push(m[1]);
+    }
+    if (new Set(found).size < 2) return s;
+
+    // Insert <br> right before each marker (e.g. "(a) ", "(b) ", "(1) ", "(2) ")
+    s = s.replace(/([^\n>])\s+(?=\((?:[a-hA-H]|[1-9]|10)\)\s+[\p{L}\d"(])/gu, "$1<br>");
+
+    // Also put common Vietnamese summary/question endings on a fresh line after a period
+    s = s.replace(
+      /([.?!])\s+(?=(?:Số\s+(?:phát\s+biểu|nhận\s+định|phản\s+ứng|thí\s+nghiệm|chất|cặp|trường\s+hợp|mệnh\s+đề|kết\s+luận|ý)|Các\s+(?:phát\s+biểu|nhận\s+định|chất|mệnh\s+đề)|Phát\s+biểu\s+(?:đúng|sai)|Nhận\s+định\s+(?:đúng|sai)|Thứ\s+tự\s+đúng|Có\s+bao\s+nhiêu|Trong\s+các\s+(?:phát\s+biểu|nhận\s+định)|Hãy\s+cho\s+biết))/giu,
+      "$1<br>"
+    );
     return s;
   }
 
@@ -499,7 +507,12 @@
     if (raw === null || raw === undefined) return "";
     const str = String(raw);
     if (!str) return "";
-    if (!/[\\$^_<>!=~+\-]|[A-Za-z]\d|\)\d|sqrt\(|cbrt\(|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
+    const _hasKatex = (typeof global !== "undefined" && global.katex && typeof global.katex.renderToString === "function") ? "1:" : "0:";
+    const _cacheKey = str.length <= 800 ? (_hasKatex + str) : null;
+    if (_cacheKey && _SWG_FMT_CACHE.has(_cacheKey)) {
+      return _SWG_FMT_CACHE.get(_cacheKey);
+    }
+    if (!/[\\$^_<>!=~+\-]|[A-Za-z]\d|\)\d|\((?:[a-hA-H]|[1-9]|10)\)\s|sqrt\(|cbrt\(|alpha|beta|gamma|delta|epsilon|lambda|theta|sigma|omega|zeta|rho|tau|phi|psi|mu|nu|eta|approx|infty|pi/i.test(str)) {
       return swgEscHtml(str);
     }
     let s = swgEscHtml(str);
@@ -537,9 +550,19 @@
     // Also render bare LaTeX, plain Greek, ASCII arrows & plain chemical formulas outside $...$
     s = _swgConvertLatexExpr(s, false);
 
-    // Restore explicit math blocks
-    for (let i = blocks.length - 1; i >= 0; i--) {
-      s = s.replace(new RegExp(`@@SWGMATH${i}@@`, "g"), blocks[i]);
+    // Auto-break lines for numbered/lettered statements (1), (2) or (a), (b)
+    s = _swgInsertListLineBreaks(s);
+
+    // Restore explicit math blocks (single-pass)
+    if (blocks.length > 0) {
+      s = s.replace(/@@SWGMATH(\d+)@@/g, (_, idx) => blocks[Number(idx)] || "");
+    }
+    if (_cacheKey) {
+      if (_SWG_FMT_CACHE.size >= _SWG_FMT_CACHE_MAX) {
+        const firstKey = _SWG_FMT_CACHE.keys().next().value;
+        _SWG_FMT_CACHE.delete(firstKey);
+      }
+      _SWG_FMT_CACHE.set(_cacheKey, s);
     }
     return s;
   }
