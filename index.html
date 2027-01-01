@@ -8526,6 +8526,11 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
       }
       if (origAns < 0 || origAns >= origOpts.length) return item;
 
+      // Keep existing generated variant intact when reviewing previous questions
+      if (!forceNew && item._crossMcqApplied === true && Array.isArray(item.options) && item.options.length >= Math.min(4, origOpts.length)) {
+        return item;
+      }
+
       const qKey = `${idx}::${_swgNormAns(item.question)}::${_swgNormAns(origOpts[origAns])}`;
       if (!forceNew && _swgCrossMcqCache.has(qKey)) {
         const cached = _swgCrossMcqCache.get(qKey);
@@ -8578,6 +8583,14 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
             seenNorms.add(nm);
             distractors.push(txt);
           }
+        }
+      }
+      // Hard safety: ensure final option count never drops below original (up to 4)
+      if (distractors.length < Math.min(3, origOpts.length - 1)) {
+        const rawFallback = origOpts.filter((t, i) => i !== origAns);
+        for (let i = 0; i < rawFallback.length && distractors.length < Math.min(3, origOpts.length - 1); i++) {
+          const txt = String(rawFallback[i] || "").trim();
+          if (txt && !distractors.includes(txt)) distractors.push(txt);
         }
       }
 
@@ -10023,7 +10036,7 @@ d) Tổng ba góc trong tam giác bằng 180°.`;
 
         // Shared online study sets (ADMIN-ASSIGNED → +2 điểm mỗi câu đúng 1 lần)
         if (sharedRes && sharedRes.ok) {
-          if (typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
+          if (!document.body.classList.contains("focus-mode-open") && typeof _swgClearCrossMcqCache === "function") _swgClearCrossMcqCache();
           const sharedData = await sharedRes.json();
           const wrap = document.getElementById("onlineSharedSetsWrap");
           const grid = document.getElementById("onlineSharedSetsGrid");
@@ -14070,6 +14083,10 @@ Yêu cầu:
             });
           }
 
+          const prevBtnChunk = document.getElementById("focusQuizPrevBtn");
+          if (prevBtnChunk) {
+            prevBtnChunk.disabled = _chunkCursor <= 0;
+          }
           const nextBtn = document.getElementById("focusQuizNextBtn");
           if (nextBtn) {
             const isAtEndOfPass = _chunkCursor >= _chunkQueue.length - 1;
@@ -14148,6 +14165,27 @@ Yêu cầu:
         }
       }
     });
+
+    // Strict capture-phase handler for Prev button inside chunk mode (keeps _chunkCursor in sync!)
+    const _fqPrevEl = document.getElementById("focusQuizPrevBtn");
+    if (_fqPrevEl) {
+      _fqPrevEl.addEventListener("click", (e) => {
+        if (!_chunkEnabled || (typeof isExamMode !== "undefined" && isExamMode)) return;
+        if (!Array.isArray(_chunkQueue) || _chunkQueue.length === 0) return;
+        e.stopImmediatePropagation();
+        if (_autoEndTimer) { clearTimeout(_autoEndTimer); _autoEndTimer = null; }
+        if (typeof clearAutoCountdown === "function") clearAutoCountdown();
+        if (_chunkCursor > 0) {
+          _chunkCursor--;
+          const prevEntry = _chunkQueue[_chunkCursor];
+          if (prevEntry && typeof prevEntry.idx === "number") {
+            focusMcqIdx = prevEntry.idx;
+          }
+          if (typeof renderFocusQuiz === "function") renderFocusQuiz();
+          if (typeof saveCurrentAdminSetProgress === "function") saveCurrentAdminSetProgress();
+        }
+      }, true);
+    }
 
     // Strict capture-phase handler for Next button inside chunk mode
     const _fqNextEl = document.getElementById("focusQuizNextBtn");

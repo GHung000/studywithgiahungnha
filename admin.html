@@ -603,7 +603,7 @@
 
       <!-- CREATE / MANAGE MEDALS (HUY CHƯƠNG) -->
       <div class="box-card" style="margin-top:18px;">
-        <h3 style="margin:0 0 10px; font-size:1rem;">🏅 Tạo &amp; Quản lý Huy chương (đồng bộ trang học sinh)</h3>
+        <h3 style="margin:0 0 10px; font-size:1rem;">🏅 Tạo &amp; Quản lý Huy chương <span id="medalsCountBadge" style="font-size:0.78rem; color:var(--ink-muted); font-weight:600;">(0 · không giới hạn)</span></h3>
         <form id="medalForm" class="grid-3" style="align-items:end; gap:10px;">
           <div>
             <label for="medalIconInput">Biểu tượng (Emoji / Ký tự)</label>
@@ -2965,6 +2965,8 @@
       const tbody = document.getElementById("medalsListBody");
       if (!tbody) return;
       const custom = Object.entries(medalsMap || {}).filter(([, v]) => v && typeof v === "object");
+      const countBadge = document.getElementById("medalsCountBadge");
+      if (countBadge) countBadge.textContent = `(${custom.length} · không giới hạn)`;
       if (!custom.length) {
         tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-muted); padding:14px;">Chưa có huy chương tự tạo nào (trang học sinh vẫn đang hiện 8 huy chương mặc định).</td></tr>`;
         return;
@@ -3010,7 +3012,7 @@
       const moThreshold = Math.max(0, Math.round(Number(document.getElementById("medalMoThresholdInput")?.value) || 0));
       const threshold = type === "mo_count" ? moThreshold : ((type === "streak" || type === "missed_days") ? streakThreshold : pointsThreshold);
       const desc = document.getElementById("medalDescInput").value.trim();
-      const id = editingMedalId || `med_${Date.now()}`;
+      const id = editingMedalId || `med_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const payload = { icon, name, type, pointsThreshold, streakThreshold, moThreshold, threshold, desc, updatedAt: Date.now() };
       medalsMap[id] = payload;
       try { localStorage.setItem("swg_admin_medals_v1", JSON.stringify(medalsMap)); } catch (err) {}
