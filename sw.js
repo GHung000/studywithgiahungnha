@@ -1,12 +1,16 @@
-const SWG_CACHE = "swg-pwa-v1";
+const SWG_CACHE = "swg-pwa-v2";
 const SWG_SHELL = [
   "./",
   "./index.html",
+  "./admin.html",
   "./swg-formula.css",
   "./swg-formula.js",
   "./manifest.json",
+  "./admin-manifest.json",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./admin-icon-192.png",
+  "./admin-icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

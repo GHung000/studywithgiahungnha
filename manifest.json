@@ -1,12 +1,13 @@
 {
-  "name": "STUDY WITH GIAHUNG",
-  "short_name": "SWG",
+  "id": "./index.html",
+  "name": "STUDY",
+  "short_name": "STUDY",
   "description": "Sổ tay ôn tập trắc nghiệm, Đúng/Sai và Flashcard dành cho học sinh.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#faf9f5",
+  "background_color": "#ffffff",
   "theme_color": "#111111",
   "lang": "vi",
   "icons": [
