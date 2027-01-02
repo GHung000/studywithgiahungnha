@@ -527,7 +527,8 @@
         <button type="submit" class="btn btn-primary" style="padding:11px;">Vào trang quản trị</button>
         <div id="loginErr" style="color:var(--bad); font-size:0.82rem; font-weight:700; display:none;"></div>
       </form>
-      <div style="margin-top:14px; text-align:center;">
+      <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px; align-items:center;">
+        <button type="button" class="btn btn-sm" id="admLoginInstallBtn" style="width:100%; justify-content:center;" title="Cài app ADMIN về điện thoại">📲 Tải app ADMIN</button>
         <a href="index.html" style="font-size:0.82rem; color:var(--ink-muted); font-weight:600;">← Quay lại trang học sinh</a>
       </div>
     </div>
@@ -542,6 +543,7 @@
         <span class="font-mono" id="connBadge" style="font-size:0.72rem; color:var(--ink-muted);">● Đang kết nối...</span>
       </div>
       <div class="row-actions">
+        <button type="button" class="btn btn-sm" id="admInstallAppBtn" title="Cài app ADMIN về điện thoại">📲 Tải app</button>
         <a href="index.html" class="btn btn-sm">↗ Trang học sinh</a>
         <button type="button" class="btn btn-sm" id="admViewModeBtn" title="Chuyển chế độ Điện thoại / Máy tính">📱 ĐT</button>
         <button type="button" class="btn btn-sm" id="syncAllBtn">⟳ Đồng bộ lại</button>
@@ -4692,12 +4694,120 @@
     })();
   </script>
 
+  <!-- PWA INSTALL MODAL (ADMIN — Android & iOS Guide) -->
+  <div class="modal-backdrop" id="admPwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="admPwaModalTitle">
+    <div class="modal-card" style="max-width:420px; background:var(--card); border:2px solid var(--ink); border-radius:16px; padding:18px; box-shadow:6px 6px 0 var(--ink);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h3 id="admPwaModalTitle" style="margin:0; font-size:1.05rem;">📲 Tải app ADMIN về điện thoại</h3>
+        <button type="button" class="btn btn-sm" id="admClosePwaModalBtn" aria-label="Đóng" style="padding:3px 9px;">×</button>
+      </div>
+      <div id="admPwaModalBody" style="font-size:0.88rem; line-height:1.55; color:var(--ink-muted);"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn btn-primary btn-sm" id="admPwaNativeInstallBtn" style="display:none; padding:9px 16px; font-size:0.86rem;">Cài đặt ngay</button>
+        <button type="button" class="btn btn-sm" id="admPwaModalCloseOkBtn" style="padding:9px 16px; font-size:0.86rem;">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+    (function () {
+      const loginBtn = document.getElementById("admLoginInstallBtn");
+      const topBtn = document.getElementById("admInstallAppBtn");
+      const modal = document.getElementById("admPwaInstallModal");
+      const bodyEl = document.getElementById("admPwaModalBody");
+      const nativeBtn = document.getElementById("admPwaNativeInstallBtn");
+      const closeBtn = document.getElementById("admClosePwaModalBtn");
+      const okBtn = document.getElementById("admPwaModalCloseOkBtn");
+
+      const isStandalone = () =>
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+
+      const setButtonsVisible = (show) => {
+        if (loginBtn) loginBtn.style.display = show ? "" : "none";
+        if (topBtn) topBtn.style.display = show ? "" : "none";
+      };
+
+      if (isStandalone()) {
+        setButtonsVisible(false);
+      }
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone()) setButtonsVisible(true);
       });
-    }
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        setButtonsVisible(false);
+        modal?.classList.remove("open");
+      });
+
+      const openGuide = () => {
+        if (!modal || !bodyEl) return;
+        const ua = navigator.userAgent || "";
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+
+        if (deferredPrompt) {
+          nativeBtn.style.display = "";
+          bodyEl.innerHTML =
+            "<p style='margin:0 0 8px;'>Bấm <strong>Cài đặt ngay</strong> để thêm biểu tượng <strong>ADMIN</strong> ra màn hình chính — mở toàn màn hình, đăng nhập nhanh và cập nhật realtime.</p>";
+        } else if (isIOS) {
+          nativeBtn.style.display = "none";
+          bodyEl.innerHTML =
+            "<p style='margin:0 0 8px;'>Trên <strong>iPhone / iPad (Safari)</strong>, làm theo 3 bước:</p>" +
+            "<ol style='margin:0; padding-left:18px;'>" +
+              "<li>Bấm nút <strong>Chia sẻ (⎋)</strong> ở thanh dưới cùng Safari.</li>" +
+              "<li>Chọn <strong>Thêm vào MH chính</strong> (Add to Home Screen).</li>" +
+              "<li>Giữ tên <strong>ADMIN</strong> rồi bấm <strong>Thêm</strong> ở góc phải trên.</li>" +
+            "</ol>";
+        } else if (isAndroid) {
+          nativeBtn.style.display = "none";
+          bodyEl.innerHTML =
+            "<p style='margin:0 0 8px;'>Trên <strong>Android (Chrome / Edge)</strong>, làm theo 2 bước:</p>" +
+            "<ol style='margin:0; padding-left:18px;'>" +
+              "<li>Bấm menu <strong>⋮</strong> ở góc phải trên trình duyệt.</li>" +
+              "<li>Chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong>.</li>" +
+            "</ol>";
+        } else {
+          nativeBtn.style.display = "none";
+          bodyEl.innerHTML =
+            "<p style='margin:0;'>Mở trang <strong>admin.html</strong> bằng <strong>Chrome / Edge</strong> trên máy tính hoặc Android, rồi bấm biểu tượng cài đặt ở thanh địa chỉ (hoặc mở trên Safari iPhone → Chia sẻ → Thêm vào MH chính).</p>";
+        }
+        modal.classList.add("open");
+      };
+
+      const handleInstallClick = async () => {
+        if (deferredPrompt) {
+          try {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              deferredPrompt = null;
+              setButtonsVisible(false);
+              modal?.classList.remove("open");
+              return;
+            }
+          } catch (_) {}
+        }
+        openGuide();
+      };
+
+      loginBtn?.addEventListener("click", handleInstallClick);
+      topBtn?.addEventListener("click", handleInstallClick);
+      nativeBtn?.addEventListener("click", handleInstallClick);
+      closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
+      okBtn?.addEventListener("click", () => modal?.classList.remove("open"));
+      modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    })();
   </script>
 </body>
 </html>
