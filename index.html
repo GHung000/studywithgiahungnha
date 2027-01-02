@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>STUDY WITH GIAHUNG — Sổ Tay Vũ Trụ Dành Cho Học Sinh</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SWG" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -3770,6 +3777,10 @@
         </nav>
 
         <div class="nav-actions">
+          <button type="button" class="auth-btn" id="navInstallAppBtn" title="Cài app STUDY WITH GIAHUNG về màn hình chính điện thoại">
+            <span>📲</span>
+            <span>Tải app</span>
+          </button>
           <button type="button" class="auth-btn" id="viewModeToggleBtn" title="Chuyển chế độ giao diện Điện thoại / Máy tính">
             <span id="viewModeIcon">📱</span>
             <span id="viewModeLabel">ĐT</span>
@@ -3812,6 +3823,7 @@
         <a href="#luyen-tap">Luyện tập</a>
         <a href="#xep-hang">Bảng xếp hạng</a>
         <a href="#cta">Nhận lộ trình</a>
+        <button type="button" class="auth-btn" id="mobileInstallAppBtn" style="justify-content:center; margin-top:4px;">📲 Tải app về điện thoại</button>
         <button type="button" class="auth-btn" id="mobileTempleBtn" style="justify-content:center; margin-top:4px;">🪷 Đi chùa online</button>
         <button type="button" class="auth-btn" id="mobileAuthBtn" style="justify-content:center; margin-top:4px;">Đăng nhập / ID máy</button>
         <button type="button" class="btn btn-primary" id="mobileStartStudyBtn" style="width:100%;">Bắt đầu học ngay</button>
@@ -16500,5 +16512,115 @@ Yêu cầu:
       });
     })();
 </script>
+  <!-- PWA INSTALL MODAL (Android & iOS Guide) -->
+  <div class="modal-backdrop" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+    <div class="modal-card" style="max-width:420px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h3 id="pwaModalTitle" style="margin:0; font-size:1.05rem;">📲 Tải app về điện thoại</h3>
+        <button type="button" class="mini-btn" id="closePwaModalBtn" aria-label="Đóng">×</button>
+      </div>
+      <div id="pwaModalBody" style="font-size:0.88rem; line-height:1.55; color:var(--ink-soft);"></div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn btn-primary" id="pwaNativeInstallBtn" style="display:none; padding:9px 16px; font-size:0.86rem;">Cài đặt ngay</button>
+        <button type="button" class="btn btn-secondary" id="pwaModalCloseOkBtn" style="padding:9px 16px; font-size:0.86rem;">Đã hiểu</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function initSwgPwa() {
+      let deferredPrompt = null;
+      const navBtn = document.getElementById("navInstallAppBtn");
+      const mobBtn = document.getElementById("mobileInstallAppBtn");
+      const modal = document.getElementById("pwaInstallModal");
+      const bodyEl = document.getElementById("pwaModalBody");
+      const nativeBtn = document.getElementById("pwaNativeInstallBtn");
+      const closeBtn = document.getElementById("closePwaModalBtn");
+      const okBtn = document.getElementById("pwaModalCloseOkBtn");
+
+      const isStandalone = () =>
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true;
+      const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent || "") && !window.MSStream;
+
+      function hideInstallButtons() {
+        if (navBtn) navBtn.style.display = "none";
+        if (mobBtn) mobBtn.style.display = "none";
+      }
+
+      if (isStandalone()) {
+        hideInstallButtons();
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone()) {
+          if (navBtn) navBtn.style.display = "";
+          if (mobBtn) mobBtn.style.display = "";
+        }
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        hideInstallButtons();
+        if (modal) modal.classList.remove("open");
+        if (typeof showToast === "function") showToast("Đã cài app STUDY WITH GIAHUNG về màn hình chính!");
+      });
+
+      function openGuideModal() {
+        if (!modal || !bodyEl) return;
+        if (nativeBtn) nativeBtn.style.display = deferredPrompt ? "inline-flex" : "none";
+        if (deferredPrompt) {
+          bodyEl.innerHTML = `<p style="margin:0;">Bấm <strong>Cài đặt ngay</strong> để thêm <strong>STUDY WITH GIAHUNG</strong> ra màn hình chính — mở toàn màn hình như ứng dụng thật, không cần thanh địa chỉ trình duyệt.</p>`;
+        } else if (isIOS()) {
+          bodyEl.innerHTML = `
+            <p style="margin:0 0 8px;">Trên <strong>iPhone / iPad (Safari)</strong>, bạn làm 3 bước nhanh:</p>
+            <ol style="margin:0; padding-left:20px;">
+              <li>Bấm nút <strong>Chia sẻ</strong> (biểu tượng ô vuông có mũi tên lên ⎋) ở thanh dưới Safari.</li>
+              <li>Cuộn xuống và chọn <strong>Thêm vào MH chính</strong>.</li>
+              <li>Bấm <strong>Thêm</strong> ở góc trên phải là xong!</li>
+            </ol>`;
+        } else {
+          bodyEl.innerHTML = `
+            <p style="margin:0 0 8px;">Bạn có thể ghim <strong>STUDY WITH GIAHUNG</strong> ra màn hình chính như app thật:</p>
+            <ul style="margin:0; padding-left:18px;">
+              <li><strong>Android (Chrome / Edge):</strong> Bấm menu <strong>⋮</strong> ở góc trên phải → chọn <strong>Cài đặt ứng dụng</strong> (hoặc <em>Thêm vào màn hình chính</em>).</li>
+              <li><strong>iPhone (Safari):</strong> Bấm nút <strong>Chia sẻ</strong> → <strong>Thêm vào MH chính</strong> → <strong>Thêm</strong>.</li>
+            </ul>`;
+        }
+        modal.classList.add("open");
+      }
+
+      async function handleInstallClick() {
+        const mm = document.getElementById("mobileMenu");
+        if (mm) mm.classList.remove("open");
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          try {
+            const choice = await deferredPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              deferredPrompt = null;
+              hideInstallButtons();
+            }
+          } catch (e) {}
+          return;
+        }
+        openGuideModal();
+      }
+
+      navBtn?.addEventListener("click", handleInstallClick);
+      mobBtn?.addEventListener("click", handleInstallClick);
+      nativeBtn?.addEventListener("click", handleInstallClick);
+      closeBtn?.addEventListener("click", () => modal?.classList.remove("open"));
+      okBtn?.addEventListener("click", () => modal?.classList.remove("open"));
+      modal?.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
