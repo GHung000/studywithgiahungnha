@@ -529,7 +529,7 @@
       </form>
       <div style="margin-top:14px; display:flex; flex-direction:column; gap:10px; align-items:center;">
         <button type="button" class="btn btn-sm" id="admLoginInstallBtn" style="width:100%; justify-content:center;" title="Cài app ADMIN về điện thoại">📲 Tải app ADMIN</button>
-        <a href="index.html" style="font-size:0.82rem; color:var(--ink-muted); font-weight:600;">← Quay lại trang học sinh</a>
+        <a href="index.html" target="_blank" rel="noopener" style="font-size:0.82rem; color:var(--ink-muted); font-weight:600;">← Quay lại trang học sinh</a>
       </div>
     </div>
   </div>
@@ -544,7 +544,7 @@
       </div>
       <div class="row-actions">
         <button type="button" class="btn btn-sm" id="admInstallAppBtn" title="Cài app ADMIN về điện thoại">📲 Tải app</button>
-        <a href="index.html" class="btn btn-sm">↗ Trang học sinh</a>
+        <a href="index.html" target="_blank" rel="noopener" class="btn btn-sm">↗ Trang học sinh</a>
         <button type="button" class="btn btn-sm" id="admViewModeBtn" title="Chuyển chế độ Điện thoại / Máy tính">📱 ĐT</button>
         <button type="button" class="btn btn-sm" id="syncAllBtn">⟳ Đồng bộ lại</button>
         <button type="button" class="btn btn-sm" id="logoutBtn">Đăng xuất</button>
@@ -4722,12 +4722,21 @@
         window.matchMedia("(display-mode: standalone)").matches ||
         window.navigator.standalone === true;
 
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("app") === "admin") {
+        try { sessionStorage.setItem("swg_admin_pwa", "1"); } catch (_) {}
+      }
+      const isAdminApp = () => {
+        try { if (sessionStorage.getItem("swg_admin_pwa") === "1") return true; } catch (_) {}
+        return params.get("app") === "admin";
+      };
+
       const setButtonsVisible = (show) => {
         if (loginBtn) loginBtn.style.display = show ? "" : "none";
         if (topBtn) topBtn.style.display = show ? "" : "none";
       };
 
-      if (isStandalone()) {
+      if (isStandalone() && isAdminApp()) {
         setButtonsVisible(false);
       }
 
@@ -4754,6 +4763,11 @@
           nativeBtn.style.display = "";
           bodyEl.innerHTML =
             "<p style='margin:0 0 8px;'>Bấm <strong>Cài đặt ngay</strong> để thêm biểu tượng <strong>ADMIN</strong> ra màn hình chính — mở toàn màn hình, đăng nhập nhanh và cập nhật realtime.</p>";
+        } else if (isStandalone() && !isAdminApp()) {
+          nativeBtn.style.display = "none";
+          bodyEl.innerHTML =
+            "<p style='margin:0 0 8px;'>Bạn đang mở trang Admin <strong>bên trong app STUDY</strong>.</p>" +
+            "<p style='margin:0;'>Để tách thành app <strong>ADMIN</strong> riêng, hãy mở link <code>https://ghung000.github.io/studywithgiahungnha/admin.html</code> trực tiếp bằng <strong>Chrome / Safari</strong> rồi bấm <strong>📲 Tải app ADMIN</strong> nhé.</p>";
         } else if (isIOS) {
           nativeBtn.style.display = "none";
           bodyEl.innerHTML =
